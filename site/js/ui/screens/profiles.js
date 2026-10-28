@@ -136,6 +136,15 @@ export async function runImport(text, { after } = {}) {
     return;
   }
   const s = res.summary;
+  // A Store owns the active profile's writer session. A different destination
+  // must be restored from Profiles, after the player has explicitly switched out.
+  // Refuse before looking up or opening that destination, including failure paths.
+  if (app.profile && app.profile.profileId !== s.profileId) {
+    openDialog({ title: 'This backup belongs to another profile',
+      body: h('p', {}, 'Your current profile is still open and safe to play. Return to the House, choose Switch profile, then restore this backup from the Profiles screen.'),
+      actions: [{ label: 'OK', kind: '' }] });
+    return;
+  }
   const existing = (await listProfiles()).find((p) => p.profileId === s.profileId);
   const lines = [
     `Profile: ${s.nickname}`,
