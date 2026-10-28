@@ -240,3 +240,29 @@ test('closing a profile while its worker checks a write prevents persistence', a
   const before=new Map(data),pending=store.write({...p,nickname:'Pending'});
   await store.close();assert.equal((await pending).reason,'not-open');assert.deepEqual(data,before);
 });
+
+test('another profile cannot replace active or pending writer ownership', async()=>{
+  for (const webLocks of [false,true]) {
+    const {data,store}=fixture(),p=mk(),id=p.profileId,held=new Set();
+    if(webLocks)store.locks={async request(name,options,callback){
+      if(typeof options==='function')callback=options;
+      if(held.has(name))return callback(null);
+      held.add(name);try{return await callback({name});}finally{held.delete(name);}
+    }};
+    data.set(keyMain(id),JSON.stringify(p));
+    try {
+      const opening=store.admit(id);
+      assert.equal((await store.open('p-other001')).ok,false);
+      const admitted=await opening;assert.equal(admitted.ok,true);
+      const sequence=store.lastSeq;
+      assert.equal((await store.open('p-other001')).ok,false);
+      assert.equal(store.openId,id);assert.equal(store.lastSeq,sequence);
+      const other=new Store({storage:store.storage,locks:store.locks,sessionId:'other-test'});
+      try {assert.equal((await other.open(id)).reason,'other-tab');}finally{await other.close();}
+      const saved=await store.write({...admitted.profile,nickname:'Still saving'});
+      assert.equal(saved.ok,true);
+      assert.equal(JSON.parse(data.get(keyMain(id))).nickname,'Still saving');
+      await store.close();assert.equal((await store.open('p-other001')).ok,true);
+    }finally{await store.close();}
+  }
+});

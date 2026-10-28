@@ -30,6 +30,8 @@ with explicit rollover for legacy ceiling values. Exact-byte checks still reject
 Settings can restore only its currently open profile. A backup for a different profile is refused
 before destination lookup or lock acquisition; restore it from Profiles after switching out. This
 keeps the active profile's writer ownership intact on success, cancellation and failure paths.
+The storage layer also refuses another open while a writer is active or being acquired. Switching
+profiles requires an explicit close, so overlapping UI operations cannot silently release that writer.
 
 ## Remaining platform acceptance
 
