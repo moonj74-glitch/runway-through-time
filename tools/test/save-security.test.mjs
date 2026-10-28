@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './helpers/browser-worker.mjs';
-import { newProfile, createShow, startShow, commitAttempt, purchase, saveToLookbook, removeFromLookbook, surpriseDraw, surpriseOutcome, clone } from '../../site/js/core/game.js';
+import { newProfile, createShow, startShow, closeShow, openShow, commitAttempt, purchase, saveToLookbook, removeFromLookbook, surpriseDraw, surpriseOutcome, clone } from '../../site/js/core/game.js';
 import { defaultAvatar, defaultSettings } from '../../site/js/content/identity.js';
 import { validateProfile, encodeBackup, decodeImport } from '../../site/js/save/validate.js';
 import { hashPin, checkPin, authorizeReplacement } from '../../site/js/save/pin.js';
@@ -26,6 +26,36 @@ function storage() {
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k,v) => data.set(k,v), removeItem: (k) => data.delete(k) };
 }
 const imports = (p) => decodeImport(encodeBackup(p, '0.1.0'));
+
+test('superseded shows cannot be resumed through an edited backup or runtime attempt', () => {
+  let p = walked();
+  p = walked(p, 'HB', 's-security-0002');
+  assert.equal(imports(p).ok, true, 'only the newest show is open');
+  const mutations = [
+    q => { q.shows[0].status = 'open'; q.shows[0].closedReason = null; q.shows[1].status = 'closed'; q.shows[1].closedReason = 'left'; },
+    q => { q.shows[1].closedReason = 'left'; },
+    q => { q.shows[0].closedReason = null; },
+    q => { q.shows[1].status = 'closed'; q.shows[1].closedReason = 'new-show'; },
+  ];
+  for (const mutate of mutations) {
+    const q = clone(p); mutate(q);
+    assert.equal(imports(q).ok, false, 'impossible lifecycle is rejected before restore');
+  }
+  const q = clone(p); mutations[0](q);
+  assert.equal(openShow(q), null);
+  assert.equal(commitAttempt(q, q.shows[0].showId, q.shows[0].rivals[0].look).ok, false);
+});
+
+test('new-show, left and version closures preserve valid historical backup sequences', () => {
+  let p = walked();
+  p = walked(p, 'HB', 's-security-0002');
+  p = closeShow(p, 's-security-0002', 'left');
+  p = walked(p, 'FA', 's-security-0003');
+  p = closeShow(p, 's-security-0003', 'version');
+  assert.equal(imports(p).ok, true, 'all shows may be closed');
+  p = walked(p, 'FB', 's-security-0004');
+  assert.equal(imports(p).ok, true, 'latest open show follows valid closed history');
+});
 
 test('canonical PIN records still authenticate and survive export/import', async () => {
   const p = mk(); p.pin = await hashPin('3141');
