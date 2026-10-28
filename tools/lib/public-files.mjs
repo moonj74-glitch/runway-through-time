@@ -1,0 +1,70 @@
+// Reviewed public files. New assets require an explicit source-review update to this list.
+import { regularFiles } from './files.mjs';
+export const PUBLIC_SITE_FILES = Object.freeze([
+  "_headers",
+  "css/app.css",
+  "icons/apple-touch-icon.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/icon-maskable-512.png",
+  "index.html",
+  "js/art/bodies.js",
+  "js/art/garments.js",
+  "js/art/geom.js",
+  "js/art/person.js",
+  "js/art/render.js",
+  "js/art/stage.js",
+  "js/audio/music.js",
+  "js/audio/speech.js",
+  "js/content/briefs.js",
+  "js/content/cards.js",
+  "js/content/cast.js",
+  "js/content/comments.js",
+  "js/content/fit.js",
+  "js/content/identity.js",
+  "js/content/index.js",
+  "js/content/items.js",
+  "js/content/progression.js",
+  "js/content/swatches.js",
+  "js/core/feedback.js",
+  "js/core/game.js",
+  "js/core/hash.js",
+  "js/core/rivals.js",
+  "js/core/scorer.js",
+  "js/core/suggest.js",
+  "js/main.js",
+  "js/save/import-worker.js",
+  "js/save/importer.js",
+  "js/save/pin.js",
+  "js/save/restore.js",
+  "js/save/store.js",
+  "js/save/validate.js",
+  "js/ui/app.js",
+  "js/ui/dom.js",
+  "js/ui/export.js",
+  "js/ui/screens/archive.js",
+  "js/ui/screens/avatar.js",
+  "js/ui/screens/brief.js",
+  "js/ui/screens/house.js",
+  "js/ui/screens/lookbook.js",
+  "js/ui/screens/profiles.js",
+  "js/ui/screens/research.js",
+  "js/ui/screens/results.js",
+  "js/ui/screens/runway.js",
+  "js/ui/screens/settings.js",
+  "js/ui/screens/shop.js",
+  "js/ui/screens/styling.js",
+  "js/ui/screens/title.js",
+  "manifest.webmanifest",
+  "privacy.html",
+  "sw-assets.js",
+  "sw.js"
+]);
+export function publicFiles(site) {
+ const actual = regularFiles(site);
+ const unexpected = actual.filter(name => !PUBLIC_SITE_FILES.includes(name));
+ const missing = PUBLIC_SITE_FILES.filter(name => name !== 'sw-assets.js' && !actual.includes(name));
+ if (unexpected.length || missing.length) throw new Error(`Unreviewed public files: ${unexpected.join(', ')}; missing: ${missing.join(', ')}`);
+ return actual;
+}
+

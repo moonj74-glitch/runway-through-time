@@ -9,6 +9,7 @@ import { STARTER } from '../content/index.js';
 import { PERSONAS } from '../content/cast.js';
 import { fnv1a32, hex32 } from '../core/hash.js';
 import { parsePinRecord } from './pin.js';
+import { credits } from '../core/game.js';
 
 export const MAX_TEXT_BYTES = 1_500_000;
 export const MAX_DEPTH = 12;
@@ -239,6 +240,9 @@ export function validateProfile(p, { allowSeq = true } = {}) {
       str(e.scorerVersion, /^[\w.-]{1,30}$/, 'lookbook.scorerVersion');
       str(e.contentVersion, /^[\w.-]{1,30}$/, 'lookbook.contentVersion');
       arr(e.credits, LIMITS.look, 'credits').forEach((c) => str(c, /^[^\u0000-\u001f<>]{1,200}$/u, 'credit', 200));
+      const show = p.shows.find(s => s.showId === e.showId);
+      const attempt = show?.attempts.find(a => a.n === e.attemptN);
+      if (!attempt || e.briefId !== show.briefId || e.scorerVersion !== show.scorerVersion || e.contentVersion !== show.contentVersion || e.placement !== attempt.placement || lookKey(e.look) !== lookKey(attempt.look) || !sameResult(e.result, attempt.result) || JSON.stringify(e.credits) !== JSON.stringify(credits(attempt.look))) fail('Lookbook entry does not match its saved attempt');
     }
     for (const list of ['cardsUnlocked', 'cardsRead']) {
       arr(p[list], 20, list).forEach((id) => { if (!CARDS[id]) fail('unknown card'); });

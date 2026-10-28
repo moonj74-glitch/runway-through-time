@@ -5,10 +5,11 @@ import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { regularFiles, readCheckedFile } from './lib/files.mjs';
+import { publicFiles } from './lib/public-files.mjs';
 
 export function generateAssets(site) {
 const skip = new Set(['sw.js', 'sw-assets.js', '_headers']);
-const files = regularFiles(site).filter((name) => !skip.has(name));
+const files = publicFiles(site).filter((name) => !skip.has(name));
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(readCheckedFile(site, f));
 hash.update(readCheckedFile(site, 'sw.js'));

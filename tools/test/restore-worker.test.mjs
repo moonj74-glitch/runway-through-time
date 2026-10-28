@@ -108,3 +108,75 @@ test('real worker validates a substantial history while caller event loop remain
   assert.ok(ticks > 1);
   assert.equal(JSON.parse(data.get(keyMain(profile.profileId))).shows.length, 30);
 });
+
+test('restore rolls both records back after quota and verification failures', async () => {
+  for (const mode of ['quota', 'verify', 'partial']) {
+    const { data, store } = fixture(), p = mk(), id = p.profileId;
+    data.set(keyMain(id), JSON.stringify(p));
+    data.set(keyBackup(id), JSON.stringify({ ...p, nickname: 'Previous' }));
+    const before = new Map(data), originalSet = store.storage.setItem;
+    let mainWrites = 0;
+    store.storage.setItem = (key, value) => {
+      if (key === keyMain(id) && ++mainWrites === 1) {
+        if (mode === 'verify') return originalSet(key, 'corrupted-by-provider');
+        throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+      }
+      if (mode === 'partial' && key === keyBackup(id) && value === before.get(key)) throw new Error('rollback blocked');
+      return originalSet(key, value);
+    };
+    const result = await store.restore({ ...p, nickname: 'Incoming' });
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, mode);
+    if (mode !== 'partial') assert.deepEqual(data, before);
+    else assert.notEqual(data.get(keyBackup(id)), before.get(keyBackup(id)));
+  }
+});
+
+test('failed ordinary save preserves both snapshots and blocked reads cannot write', async () => {
+  const { data, store } = fixture(), p = mk(), id = p.profileId;
+  data.set(keyMain(id), JSON.stringify(p));
+  data.set(keyBackup(id), JSON.stringify({ ...p, nickname: 'Previous' }));
+  store.openId = id; store.lastSeq = 0;
+  const before = new Map(data), originalSet = store.storage.setItem;
+  store.storage.setItem = (k,v) => { if (k === keyMain(id)) throw Object.assign(new Error('full'), { name:'QuotaExceededError' }); return originalSet(k,v); };
+  assert.equal((await store.write({ ...p, nickname: 'New' })).reason, 'quota');
+  assert.deepEqual(data, before);
+  store.storage.getItem = () => { throw new Error('blocked'); };
+  let writes = 0; store.storage.setItem = () => { writes++; };
+  assert.equal(store._replace(id, 'new', 'backup').reason, 'blocked');
+  assert.equal(writes, 0);
+});
+
+test('profile admission authenticates the snapshot obtained after the lock and releases failed admission', async () => {
+  const { data, store } = fixture(), p = mk(), id = p.profileId;
+  const oldPin = await hashPin('3141'), newPin = await hashPin('2718');
+  data.set(keyMain(id), JSON.stringify({ ...p, pin: oldPin }));
+  let releases = 0;
+  store.locks = { request: async (_name, _opts, callback) => {
+    data.set(keyMain(id), JSON.stringify({ ...p, pin: newPin, nickname:'Current' }));
+    await callback({}); releases++;
+  } };
+  assert.equal((await store.admit(id, '3141')).reason, 'pin');
+  assert.equal(store.openId, null);
+  await new Promise(r => setImmediate(r)); assert.equal(releases, 1);
+  const admitted = await store.admit(id, '2718');
+  assert.equal(admitted.ok, true); assert.equal(admitted.profile.nickname, 'Current');
+  await store.close();
+});
+
+test('snapshot change during PIN verification refuses admission and protected backup recovery', async () => {
+  const { data, store } = fixture(), p = mk(), id = p.profileId;
+  p.pin = await hashPin('3141');
+  const raw = JSON.stringify(p); data.set(keyMain(id), raw);
+  store.open = async () => { store.openId = id; return {ok:true}; };
+  const get = store._get.bind(store); let reads = 0;
+  store._get = key => { if (key === keyMain(id) && ++reads === 2) data.set(key, JSON.stringify({...p,nickname:'Changed'})); return get(key); };
+  assert.equal((await store.admit(id,'3141')).reason, 'stale');
+  store._get = get; store.openId = id; store.stale = false;
+  data.set(keyMain(id), '{damaged'); data.set(keyBackup(id), raw);
+  const before = new Map(data);
+  assert.equal((await store.useBackup(id, '0000')).reason, 'pin'); assert.deepEqual(data,before);
+  assert.equal((await store.useBackup(id, '3141')).ok, true);
+  assert.deepEqual(JSON.parse(data.get(keyMain(id))).pin, p.pin);
+  assert.equal(data.get(keyBackup(id)), raw);
+});

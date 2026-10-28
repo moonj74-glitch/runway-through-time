@@ -150,3 +150,30 @@ test('invalid writes and restores preserve main and previous-good backup bytes',
   assert.ok(mem.getItem(keyMain(good.profile.profileId)));
   assert.ok(mem.getItem(keyBackup(good.profile.profileId)));
 });
+
+test('Lookbook is bound to a real attempt including its score, look, versions and credits', () => {
+  let p = walked();
+  p = saveToLookbook(p, {showId:p.shows[0].showId,attemptN:1,avatar:p.avatar}).profile;
+  assert.equal(imports(p).ok, true);
+  const mutations = [e=>e.showId='s-missing-show',e=>e.attemptN=2,e=>e.briefId='HB',
+    e=>e.placement=e.placement===1?2:1,e=>e.result.total=0,e=>e.scorerVersion='old',e=>e.contentVersion='old',
+    e=>e.credits=['fabricated credit'],e=>e.look.pop()];
+  for (const mutate of mutations) { const q=clone(p); mutate(q.lookbook[0]); assert.equal(imports(q).ok,false); }
+});
+
+test('history accepts earned purchases across shows but rejects self-funded and future inventories', () => {
+  let p=walked(); p=walked(p,'HA','s-security-earns');
+  const bought=purchase(p,'harlem'); assert.equal(bought.ok,true);
+  p=walked(bought.profile,'HA','s-security-after-purchase');
+  assert.equal(imports(p).ok,true,imports(p).error);
+  // Rebuild the entire first show using its illicit future item, including deterministic rivals.
+  const phantom=mk(); phantom.owned=clone(bought.profile.owned);
+  const forged=createShow(phantom,'HA',p.shows[0].showId).show;
+  const q=clone(p); q.shows[0]={...q.shows[0],unlocked:forged.unlocked,rivals:forged.rivals};
+  assert.equal(imports(q).ok,false);
+  const omitted=clone(p); omitted.shows.at(-1).unlocked=omitted.shows.at(-1).unlocked.filter(id=>id!==bought.itemId);
+  assert.equal(imports(omitted).ok,false);
+  const a=walked(mk(),'HA',seed('archive','future-piece'));
+  const future=clone(a); future.shows[0].unlocked.push(a.shows[0].surprise.itemId);
+  assert.equal(imports(future).ok,false);
+});

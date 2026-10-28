@@ -8,11 +8,13 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { GAME_VERSION } from '../site/js/content/index.js';
 import { regularFiles, checkedPath } from './lib/files.mjs';
+import { publicFiles } from './lib/public-files.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const include = ['site', 'tools', 'docs', 'CLAUDE.md', 'README.md', 'package.json', '.gitignore'];
 // Reject links before generating or writing any release output.
 regularFiles(root, include);
+publicFiles(join(root, 'site'));
 execFileSync(process.execPath, [join(root, 'tools/gen-sw-assets.mjs')], { stdio: 'inherit' });
 
 // nothing private or generated may sit inside site/
