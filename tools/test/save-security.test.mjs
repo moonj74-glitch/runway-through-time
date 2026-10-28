@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { newProfile, createShow, startShow, commitAttempt, purchase, saveToLookbook, removeFromLookbook, surpriseDraw, surpriseOutcome, clone } from '../../site/js/core/game.js';
 import { defaultAvatar, defaultSettings } from '../../site/js/content/identity.js';
 import { validateProfile, encodeBackup, decodeImport } from '../../site/js/save/validate.js';
-import { hashPin, checkPin } from '../../site/js/save/pin.js';
+import { hashPin, checkPin, authorizeReplacement } from '../../site/js/save/pin.js';
 import { Store, keyMain, keyBackup } from '../../site/js/save/store.js';
 
 const mk = () => newProfile({ profileId: 'p-security001', nickname: 'Synthetic', avatar: defaultAvatar(), settings: defaultSettings() });
@@ -30,6 +30,31 @@ test('canonical PIN records still authenticate and survive export/import', async
   assert.equal(imports(p).ok, true);
   assert.equal(await checkPin('3141', p.pin), true);
   assert.equal(await checkPin('2718', p.pin), false);
+});
+
+test('memory-only replacement requires the destination PIN and retains it', async () => {
+  const destination = mk(); destination.pin = await hashPin('3141');
+  const memory = new Map([[destination.profileId, destination]]);
+  const incoming = walked(); incoming.pin = null;
+  for (const pin of [null, '0000']) {
+    const r = await authorizeReplacement(incoming, memory.get(incoming.profileId), pin);
+    if (r.ok) memory.set(incoming.profileId, r.profile);
+    assert.equal(r.ok, false);
+    assert.equal(memory.get(incoming.profileId), destination);
+  }
+  const r = await authorizeReplacement(incoming, destination, '3141');
+  assert.equal(r.ok, true);
+  memory.set(incoming.profileId, r.profile);
+  assert.deepEqual(memory.get(incoming.profileId).pin, destination.pin);
+  assert.equal(memory.get(incoming.profileId).shows.length, 1);
+  assert.equal(imports(r.profile).ok, true);
+});
+
+test('replacement preserves an unprotected destination and a new profile keeps its supplied PIN', async () => {
+  const incoming = mk(); incoming.pin = await hashPin('3141');
+  assert.equal((await authorizeReplacement(incoming, mk())).profile.pin, null);
+  assert.deepEqual((await authorizeReplacement(incoming, null)).profile.pin, incoming.pin);
+  assert.equal((await authorizeReplacement(incoming, { ...mk(), profileId:'p-another001' })).ok, false);
 });
 
 test('malformed PIN padding, lengths, pad bits and iterations fail without throwing', async () => {

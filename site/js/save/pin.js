@@ -47,3 +47,10 @@ export async function checkPin(pin, record) {
     return diff === 0;
   } catch { return false; }
 }
+
+// Backend-independent replacement policy: authenticate and retain the destination's PIN.
+export async function authorizeReplacement(snapshot, destination, pin = null) {
+  if (destination && destination.profileId !== snapshot.profileId) return { ok: false };
+  if (destination && destination.pin !== null && !(await checkPin(pin, destination.pin))) return { ok: false };
+  return { ok: true, profile: { ...snapshot, pin: destination ? destination.pin : snapshot.pin } };
+}
