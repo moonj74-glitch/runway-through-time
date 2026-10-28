@@ -2,7 +2,7 @@
 import { h, btn, openDialog, confirmDialog, toast } from '../dom.js';
 import { app, go, listProfiles, createProfile, openProfile, topbar, rerender } from '../app.js';
 import { NICKNAME_RE } from '../../save/validate.js';
-import { checkPin } from '../../save/pin.js';
+import { checkPin, authorizeReplacement } from '../../save/pin.js';
 import { importInWorker } from '../../save/importer.js';
 import { MAX_TEXT_BYTES } from '../../save/validate.js';
 
@@ -139,30 +139,36 @@ export async function runImport(text, { after } = {}) {
   ];
   const ok = await confirmDialog({ title: 'Restore this backup?', text: lines, yes: existing ? 'Replace and restore' : 'Restore', danger: !!existing });
   if (!ok) return;
+  const wasOpen = app.profile && app.profile.profileId === s.profileId;
+  if (!app.memoryOnly && !wasOpen) {
+    const o = await app.store.open(s.profileId);
+    if (!o.ok) { toast('That profile is open in another tab. Nothing was changed.'); return; }
+  }
+  const release = async () => { if (!app.memoryOnly && !wasOpen) await app.store.close(); };
+  const stored = app.memoryOnly ? null : app.store.read(s.profileId).main;
+  const destination = app.memoryOnly ? app.memoryProfiles.get(s.profileId) : (stored && stored.valid ? stored.profile : null);
+  let pin = null;
+  if (destination && destination.pin) {
+    pin = await pinPrompt({ title: 'PIN needed', text: `"${destination.nickname}" has a PIN. Enter it to replace that profile.` });
+    if (pin === null) { await release(); return; }
+  }
+  const authorized = await authorizeReplacement(res.profile, destination, pin);
+  if (!authorized.ok) { await release(); toast('That PIN didn\'t match. Nothing was changed.'); return; }
   if (app.memoryOnly) {
-    app.memoryProfiles.set(s.profileId, res.profile);
+    if (app.memoryProfiles.get(s.profileId) !== destination) { toast('That profile changed. Please try again.'); return; }
+    app.memoryProfiles.set(s.profileId, authorized.profile);
+    if (wasOpen) { app.profile = authorized.profile; app.pending = null; }
     toast('Restored for this session.');
     if (after) after(); else rerender();
     return;
   }
-  if (existing && existing.hasPin) {
-    const cur = app.store.read(s.profileId).main;
-    const pin = await pinPrompt({ title: 'PIN needed', text: `"${existing.nickname}" has a PIN. Enter it to replace that profile.` });
-    if (pin === null) return;
-    if (!cur || !cur.valid || !(await checkPin(pin, cur.profile.pin))) { toast('That PIN didn\'t match. Nothing was changed.'); return; }
-  }
-  const wasOpen = app.profile && app.profile.profileId === s.profileId;
-  if (!wasOpen) {
-    const o = await app.store.open(s.profileId);
-    if (!o.ok) { toast('That profile is open in another tab. Nothing was changed.'); return; }
-  }
-  const w = await app.store.restore(res.profile);
+  const w = await app.store.restore(authorized.profile);
   if (!w.ok) {
     toast(w.reason === 'quota' ? 'This device\'s storage is full. Nothing was changed.' : 'The restore couldn\'t be saved. Nothing was changed.');
     if (!wasOpen) await app.store.close();
     return;
   }
-  if (wasOpen) app.profile = w.profile; else await app.store.close();
+  if (wasOpen) { app.profile = w.profile; app.pending = null; } else await app.store.close();
   toast('Backup restored and saved.');
   if (after) after(); else rerender();
 }
