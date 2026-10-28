@@ -9,7 +9,7 @@ import { STARTER } from '../content/index.js';
 import { PERSONAS } from '../content/cast.js';
 import { fnv1a32, hex32 } from '../core/hash.js';
 import { parsePinRecord } from './pin.js';
-import { credits } from '../core/game.js';
+import { credits, showLifecycleValid } from '../core/game.js';
 
 export const MAX_TEXT_BYTES = 1_500_000;
 export const MAX_DEPTH = 12;
@@ -211,6 +211,7 @@ export function validateProfile(p, { allowSeq = true } = {}) {
       }
     }
     if (open > 1) fail('more than one open show');
+    if (!showLifecycleValid(p.shows)) fail('invalid show lifecycle');
     for (const s of p.shows) {
       if (!STARTER.every((id) => s.unlocked.includes(id))) fail('a show snapshot is missing starter items');
       const ownedNow = new Set(ownedItems(p));

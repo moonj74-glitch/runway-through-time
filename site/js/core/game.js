@@ -180,8 +180,19 @@ export function findShow(profile, showId) {
   return profile.shows.find((s) => s.showId === showId) || null;
 }
 
+// Starting a later show permanently supersedes an earlier one. Import admission
+// and runtime continuation share this chronological invariant.
+export function showLifecycleValid(shows) {
+  return shows.every((s, i) => s.status === 'open'
+    ? i === shows.length - 1 && s.closedReason === null
+    : s.status === 'closed' && ['new-show', 'version', 'left'].includes(s.closedReason)
+      && (s.closedReason !== 'new-show' || i < shows.length - 1));
+}
+
 export function openShow(profile) {
-  return profile.shows.find((s) => s.status === 'open') || null;
+  if (!showLifecycleValid(profile.shows)) return null;
+  const last = profile.shows.at(-1);
+  return last?.status === 'open' ? last : null;
 }
 
 export function closeShow(profile, showId, reason) {
@@ -228,7 +239,7 @@ export function judgeLook(show, look) {
 export function commitAttempt(profile, showId, look) {
   const show0 = findShow(profile, showId);
   if (!show0) return { ok: false, reason: 'no-show' };
-  if (show0.status !== 'open') return { ok: false, reason: 'show-closed' };
+  if (openShow(profile)?.showId !== showId) return { ok: false, reason: 'show-closed' };
   const norm = normalizeLook(look);
   const key = lookKey(norm);
   const dup = show0.attempts.find((a) => lookKey(a.look) === key);
