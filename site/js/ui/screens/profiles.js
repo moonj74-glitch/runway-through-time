@@ -64,8 +64,17 @@ function damaged(p) {
   openDialog({
     title: 'This save is damaged',
     body: h('div', {}, h('p', {}, hasBackup ? 'The main save didn\'t pass its checks, but the backup save (your previous good save) did. You can switch to the whole backup. Anything after it is lost.' : 'The main save didn\'t pass its checks, and there is no good backup. If you have a backup file or Save Code, restore it from this screen.')),
-    actions: hasBackup ? [{ label: 'Cancel', value: null }, { label: 'Use the backup save', value: 'use', kind: '' }] : [{ label: 'OK', kind: '' }],
+    actions: [
+      { label: 'Cancel', value: null },
+      ...(hasBackup ? [{ label: 'Use the backup save', value: 'use', kind: '' }] : []),
+      { label: 'Delete this damaged profile', value: 'delete', kind: 'danger' },
+    ],
     onClose: async (v) => {
+      if (v === 'delete') {
+        const ok = await confirmDialog({ title: 'Delete this damaged profile?', text: 'This removes only the selected damaged profile and its local backup. Other profiles and downloaded backup files are kept.', yes: 'Delete damaged profile', danger: true });
+        if (ok) { toast(app.store.remove(p.profileId) ? 'Damaged profile deleted.' : 'The profile could not be deleted.'); rerender(); }
+        return;
+      }
       if (v !== 'use') return;
       let pin = null;
       if (r.backup.profile.pin) {

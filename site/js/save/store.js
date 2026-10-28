@@ -172,6 +172,7 @@ export class Store {
         return { ok: false, reason: 'stale' };
       }
       const next = { ...profile, saveSeq: (storedSeq ?? 0) + 1, writer: this.sessionId };
+      if (!validateProfile(next).ok) return { ok: false, reason: 'invalid' };
       const text = JSON.stringify(next);
       try {
         if (curRaw != null && cur && validateProfile(cur).ok) this.storage.setItem(keyBackup(id), curRaw);
@@ -200,6 +201,7 @@ export class Store {
     let seq = 0;
     try { seq = JSON.parse(curRaw).saveSeq || 0; } catch { /* damaged */ }
     const next = { ...bak.profile, saveSeq: Math.max(seq, bak.profile.saveSeq) + 1, writer: this.sessionId, ...(keepPin !== undefined ? { pin: keepPin } : {}) };
+    if (!validateProfile(next).ok) return { ok: false, reason: 'invalid' };
     const text = JSON.stringify(next);
     try { this.storage.setItem(keyMain(id), text); } catch (e) { return { ok: false, reason: e && e.name === 'QuotaExceededError' ? 'quota' : 'blocked' }; }
     if (this._get(keyMain(id)) !== text) return { ok: false, reason: 'verify' };
@@ -210,6 +212,7 @@ export class Store {
   // Restores a validated snapshot as a whole. If a profile with this ID exists it is replaced, keeping
   // that destination's own PIN setting; the caller must already have checked the destination's PIN.
   async restore(snapshot) {
+    if (!validateProfile(snapshot).ok) return { ok: false, reason: 'invalid' };
     const id = snapshot.profileId;
     const existing = this.read(id).main;
     const pin = existing && existing.valid ? existing.profile.pin : snapshot.pin;
@@ -218,6 +221,7 @@ export class Store {
       let seq = 0;
       try { seq = JSON.parse(curRaw).saveSeq || 0; } catch { /* none or damaged */ }
       const next = { ...snapshot, pin, saveSeq: Math.max(seq, snapshot.saveSeq) + 1, writer: this.sessionId };
+      if (!validateProfile(next).ok) return { ok: false, reason: 'invalid' };
       const text = JSON.stringify(next);
       try {
         if (existing && existing.valid) this.storage.setItem(keyBackup(id), curRaw);

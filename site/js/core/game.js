@@ -97,6 +97,30 @@ function nextArchivePiece(profile, theme) {
   return { validated: manifest.validated === true, next: next || null };
 }
 
+// The same complete rule constructs live rewards and verifies imported rewards.
+export function surpriseRecord(profile, show) {
+  const d = surpriseDraw(show.showId);
+  const outcome = surpriseOutcome(d.r);
+  const s = { ...d, outcome, itemId: null, thread: 0, held: false, reason: null };
+  if (outcome === 'golden') {
+    s.thread = ECONOMY.goldenThread;
+  } else if (outcome === 'archive') {
+    const a = nextArchivePiece(profile, BRIEFS[show.briefId].theme);
+    if (a.missing || !a.validated) {
+      s.held = true;
+      s.reason = 'archive-manifest-unvalidated';
+      s.itemId = a.next || null;
+    } else if (a.next) {
+      s.itemId = a.next;
+    } else {
+      s.outcome = 'archive-exhausted';
+      s.thread = ECONOMY.goldenThread;
+    }
+  }
+  if (show.briefStatus !== 'candidate') { s.held = true; s.reason = s.reason || 'preview-brief'; }
+  return s;
+}
+
 // ---------- Shows ----------
 
 export function canStartShow(profile) {
@@ -232,27 +256,7 @@ export function commitAttempt(profile, showId, look) {
   if (delta > 0) { show.rewardPaid += delta; p.balance += delta; events.paid = delta; }
   // Surprise: decided once, at the first committed attempt.
   if (attempt.n === 1 && !show.surprise) {
-    const brief = BRIEFS[show.briefId];
-    const d = surpriseDraw(show.showId);
-    const outcome = surpriseOutcome(d.r);
-    const s = { u: d.u, r: d.r, draws: d.draws, outcome, itemId: null, thread: 0, held: false, reason: null };
-    const held = show.briefStatus !== 'candidate';
-    if (outcome === 'golden') {
-      s.thread = ECONOMY.goldenThread;
-    } else if (outcome === 'archive') {
-      const a = nextArchivePiece(p, brief.theme);
-      if (a.missing || !a.validated) {
-        s.held = true;
-        s.reason = 'archive-manifest-unvalidated';
-        s.itemId = a.next || null;
-      } else if (a.next) {
-        s.itemId = a.next;
-      } else {
-        s.outcome = 'archive-exhausted';
-        s.thread = ECONOMY.goldenThread;
-      }
-    }
-    if (held) { s.held = true; s.reason = s.reason || 'preview-brief'; }
+    const s = surpriseRecord(p, show);
     if (!s.held) {
       if (s.itemId) p.owned[s.itemId] = { source: 'surprise', ref: show.showId };
       p.balance += s.thread;
@@ -337,6 +341,9 @@ export function ledgerProblems(profile) {
   const problems = [];
   let sum = 0;
   const sources = new Map();
+  // Archive pieces are never sold. Replay only earlier earned Archive pieces,
+  // not the final owned map (which includes rewards from later shows).
+  const archiveState = { owned: {} };
   const addSource = (itemId, src) => {
     if (sources.has(itemId)) problems.push(`item ${itemId} has two sources`);
     sources.set(itemId, src);
@@ -346,11 +353,14 @@ export function ledgerProblems(profile) {
     if (s.attempts.length > 0 && s.rewardPaid !== showEntitlement(s)) problems.push(`show ${s.showId} rewardPaid ${s.rewardPaid} != entitlement ${showEntitlement(s)}`);
     if (s.attempts.length === 0 && (s.rewardPaid !== 0 || s.surprise)) problems.push(`show ${s.showId} paid without an attempt`);
     if (s.surprise) {
-      const d = surpriseDraw(s.showId);
-      if (s.surprise.u !== d.u || s.surprise.r !== d.r) problems.push(`show ${s.showId} surprise does not match its seed`);
-      if (!s.surprise.held) {
-        sum += s.surprise.thread;
-        if (s.surprise.itemId) addSource(s.surprise.itemId, `surprise:${s.showId}`);
+      const expected = surpriseRecord(archiveState, s);
+      if (Object.keys(expected).some((k) => s.surprise[k] !== expected[k])) problems.push(`show ${s.showId} surprise does not match the rules`);
+      if (!expected.held) {
+        sum += expected.thread;
+        if (expected.itemId) {
+          addSource(expected.itemId, `surprise:${s.showId}`);
+          archiveState.owned[expected.itemId] = { source: 'surprise', ref: s.showId };
+        }
       }
     } else if (s.attempts.length > 0) {
       problems.push(`show ${s.showId} has attempts but no surprise record`);

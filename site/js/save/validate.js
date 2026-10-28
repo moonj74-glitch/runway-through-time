@@ -8,6 +8,7 @@ import { ledgerProblems, judgeLook, lookKey, FORMAT_VERSION, LOOKBOOK_SIZE, riva
 import { STARTER } from '../content/index.js';
 import { PERSONAS } from '../content/cast.js';
 import { fnv1a32, hex32 } from '../core/hash.js';
+import { parsePinRecord } from './pin.js';
 
 export const MAX_TEXT_BYTES = 1_500_000;
 export const MAX_DEPTH = 12;
@@ -109,11 +110,7 @@ function sameResult(a, b) {
 function checkPin(pin) {
   if (pin === null) return;
   keys(pin, ['v', 'alg', 'iter', 'salt', 'hash']);
-  int(pin.v, 1, 1, 'pin.v');
-  oneOf(pin.alg, ['PBKDF2-SHA256'], 'pin.alg');
-  int(pin.iter, 10000, 1000000, 'pin.iter');
-  str(pin.salt, /^[A-Za-z0-9+/=]{16,44}$/, 'pin.salt');
-  str(pin.hash, /^[A-Za-z0-9+/=]{40,64}$/, 'pin.hash');
+  if (!parsePinRecord(pin)) fail('invalid PIN record');
 }
 
 // Validates a whole profile snapshot. Returns { ok, profile, summary } or { ok: false, error }.
@@ -150,6 +147,7 @@ export function validateProfile(p, { allowSeq = true } = {}) {
     for (const pu of p.purchases) {
       keys(pu, ['id', 'itemId', 'theme', 'cost']);
       str(pu.id, /^pu-\d{1,6}$/, 'purchase.id');
+      if (Number(pu.id.slice(3)) > p.counters.purchase) fail('purchase counter precedes an existing ID');
       if (puIds.has(pu.id)) fail('duplicate purchase id');
       puIds.add(pu.id);
       oneOf(pu.theme, Object.keys(PURCHASE_ORDER), 'purchase.theme');
@@ -228,6 +226,7 @@ export function validateProfile(p, { allowSeq = true } = {}) {
     for (const e of p.lookbook) {
       keys(e, ['id', 'showId', 'briefId', 'attemptN', 'look', 'avatar', 'result', 'placement', 'scorerVersion', 'contentVersion', 'credits']);
       str(e.id, /^lb-\d{1,6}$/, 'lookbook.id');
+      if (Number(e.id.slice(3)) > p.counters.lookbook) fail('Lookbook counter precedes an existing ID');
       if (lbIds.has(e.id)) fail('duplicate Lookbook entry');
       lbIds.add(e.id);
       str(e.showId, /^s-[a-z0-9-]{4,40}$/, 'lookbook.showId');
