@@ -3,8 +3,7 @@
 // One writer per profile: a Web Lock held for as long as the profile is open (or, where Web Locks are
 // missing, a localStorage lease with a heartbeat, which is best-effort), plus saveSeq checks before every
 // write and the storage event, which marks other tabs stale immediately. There is never any merging.
-import { validateProfile } from './validate.js';
-import { prepareRestoreInWorker } from './importer.js';
+import { prepareRestoreInWorker, prepareWriteInWorker, validateRawInWorker } from './importer.js';
 import { checkPin } from './pin.js';
 
 export const NS = 'rtt1';
@@ -49,18 +48,13 @@ export class Store {
     try { return this.storage ? this.storage.getItem(key) : null; } catch { return null; }
   }
 
-  _parse(raw) {
+  async _parse(raw, id, options) {
     if (raw == null) return null;
-    try {
-      if (raw.length > 1_500_000) return { valid: false, error: 'too large' };
-      const v = validateProfile(JSON.parse(raw));
-      return v.ok ? { valid: true, profile: v.profile } : { valid: false, error: v.error };
-    } catch {
-      return { valid: false, error: 'unreadable' };
-    }
+    const v = await validateRawInWorker(raw, id, options);
+    return v.ok ? { valid: true, profile: v.profile } : { valid: false, error: v.error, reason: v.reason, timeout: v.timeout };
   }
 
-  listProfiles() {
+  async listProfiles(options) {
     const out = [];
     if (!this.storage) return out;
     let n = 0;
@@ -72,8 +66,8 @@ export class Store {
       if (m) ids.add(m[2]);
     }
     for (const id of [...ids].sort()) {
-      const main = this._parse(this._get(keyMain(id)));
-      const bak = this._parse(this._get(keyBackup(id)));
+      if (options?.signal?.aborted) return [];
+      const { main, backup: bak } = await this.read(id, options);
       if (main && main.valid) out.push({ profileId: id, nickname: main.profile.nickname, hasPin: !!main.profile.pin, status: 'ok' });
       else if (bak && bak.valid) out.push({ profileId: id, nickname: bak.profile.nickname, hasPin: !!bak.profile.pin, status: 'needs-backup', error: main ? main.error : 'missing' });
       else out.push({ profileId: id, nickname: null, hasPin: false, status: 'damaged', error: (main && main.error) || 'missing' });
@@ -81,8 +75,12 @@ export class Store {
     return out;
   }
 
-  read(id) {
-    return { main: this._parse(this._get(keyMain(id))), backup: this._parse(this._get(keyBackup(id))) };
+  async read(id, options) {
+    const mainRaw = this._get(keyMain(id)), backupRaw = this._get(keyBackup(id));
+    const main = await this._parse(mainRaw, id, options);
+    const backup = await this._parse(backupRaw, id, options);
+    if (this._get(keyMain(id)) !== mainRaw || this._get(keyBackup(id)) !== backupRaw) return { main: { valid:false,error:'Save changed. Try again.',reason:'stale' }, backup:null };
+    return { main, backup };
   }
 
   // Claims the writer role for a profile. Returns { ok: true } or { ok: false, reason: 'other-tab' }.
@@ -109,8 +107,7 @@ export class Store {
       this._heartbeat = setInterval(() => this._writeLease(id), 2000);
     }
     this.openId = id;
-    const cur = this.read(id).main;
-    this.lastSeq = cur && cur.valid ? cur.profile.saveSeq : null;
+    this.lastSeq = null; // admission adopts a validated exact snapshot below
     return { ok: true };
   }
 
@@ -126,13 +123,16 @@ export class Store {
   }
 
   // Lock first, then authenticate and adopt the same exact current snapshot.
-  async admit(id, pin = null) {
+  async admit(id, pin = null, options) {
     const opened = await this.open(id);
     if (!opened.ok) return opened;
-    const raw = this._get(keyMain(id)), loaded = this._parse(raw);
-    if (!loaded?.valid) { await this.close(); return { ok: false, reason: 'damaged' }; }
+    if (options?.signal?.aborted) { await this.close(); return {ok:false,reason:'cancelled'}; }
+    const raw = this._get(keyMain(id)), loaded = await this._parse(raw, id, options);
+    if (!loaded?.valid) { await this.close(); return { ok: false, reason: loaded?.reason === 'cancelled' ? 'cancelled' : loaded?.timeout ? 'timeout' : 'damaged' }; }
     if (loaded.profile.pin && !(await checkPin(pin, loaded.profile.pin))) { await this.close(); return { ok: false, reason: 'pin' }; }
+    if (options?.signal?.aborted) { await this.close(); return {ok:false,reason:'cancelled'}; }
     if (this.stale || this._get(keyMain(id)) !== raw) { await this.close(); return { ok: false, reason: 'stale' }; }
+    this.lastSeq = loaded.profile.saveSeq;
     return { ok: true, profile: loaded.profile };
   }
 
@@ -193,33 +193,20 @@ export class Store {
     const id = profile.profileId;
     if (!create && this.openId !== id) return { ok: false, reason: 'not-open' };
     return this._withWriteLock(id, async () => {
-      const curRaw = this._get(keyMain(id));
-      let cur = null;
-      if (curRaw != null) {
-        try { cur = JSON.parse(curRaw); } catch { cur = null; }
-      }
-      const storedSeq = cur && Number.isSafeInteger(cur.saveSeq) ? cur.saveSeq : null;
-      if (create) {
-        if (curRaw != null) return { ok: false, reason: 'exists' };
-      } else if (storedSeq !== this.lastSeq) {
+      const mainRaw = this._get(keyMain(id)), backupRaw = this._get(keyBackup(id));
+      const ready = await prepareWriteInWorker({ profile, mainRaw, backupRaw, writer: this.sessionId, lastSeq: this.lastSeq, create });
+      if (!ready.ok) { if (ready.reason === 'stale') this._markStale(); return ready; }
+      if(!create && this.openId !== id) return {ok:false,reason:'not-open'};
+      if (this.stale || this._get(keyMain(id)) !== mainRaw || this._get(keyBackup(id)) !== backupRaw) {
         this._markStale();
         return { ok: false, reason: 'stale' };
       }
-      const next = { ...profile, saveSeq: (storedSeq ?? 0) + 1, writer: this.sessionId };
-      if (!validateProfile(next).ok) return { ok: false, reason: 'invalid' };
-      const text = JSON.stringify(next);
-      const written = this._replace(id, text, curRaw != null && cur && validateProfile(cur).ok ? curRaw : undefined);
+      const next = ready.profile;
+      const written = this._replace(id, ready.text, ready.backupRaw === null ? undefined : ready.backupRaw);
       if (!written.ok) return written;
       if (this.openId === id || create) this.lastSeq = next.saveSeq;
       return { ok: true, profile: next };
     });
-  }
-
-  // Keeps the backup snapshot's PIN in step with the main save, so an older backup can't undo a new PIN.
-  alignBackupPin(id, pin) {
-    const bak = this.read(id).backup;
-    if (!bak || !bak.valid) return;
-    try { this.storage.setItem(keyBackup(id), JSON.stringify({ ...bak.profile, pin })); } catch { /* the main save already holds the PIN */ }
   }
 
   // Replaces a damaged main save with the whole backup snapshot (never a partial merge).
@@ -227,8 +214,8 @@ export class Store {
     if (this.openId !== id || this.stale) return { ok: false, reason: 'not-open' };
     return this._withWriteLock(id, async () => {
       const mainRaw = this._get(keyMain(id)), backupRaw = this._get(keyBackup(id));
-      if (this._parse(mainRaw)?.valid) return { ok: false, reason: 'stale' };
-      const bak = this._parse(backupRaw);
+      if ((await this._parse(mainRaw, id))?.valid) return { ok: false, reason: 'stale' };
+      const bak = await this._parse(backupRaw, id);
       if (!bak?.valid) return { ok: false, reason: 'no-backup' };
       const ready = await prepareRestoreInWorker({ snapshot: bak.profile, mainRaw, backupRaw, writer: this.sessionId, pin });
       if (!ready.ok) return ready;

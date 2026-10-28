@@ -3,6 +3,7 @@
 import { Store, requestPersistence, newId } from '../save/store.js';
 import { validateProfile, encodeBackup, encodeSaveCode } from '../save/validate.js';
 import { checkPin } from '../save/pin.js';
+import { validateInWorker } from '../save/importer.js';
 import { closeStaleShows, newProfile, openShow } from '../core/game.js';
 import { defaultAvatar, defaultSettings } from '../content/identity.js';
 import { GAME_VERSION } from '../content/index.js';
@@ -48,12 +49,15 @@ export function reducedMotion() {
 
 // Writes a whole new snapshot. Resolves { ok } and adopts it only after a verified write.
 export async function commit(next, label = 'your progress') {
+  if(app.saving) { toast('Please wait for the current save.'); return {ok:false,reason:'busy'}; }
+  app.saving=true;
+  try { return await commitReady(next,label); } finally { app.saving=false; }
+}
+
+async function commitReady(next, label) {
   if (app.stale) return { ok: false, reason: 'stale' };
-  if (!validateProfile(next).ok) {
-    toast('This change could not be saved safely. Your saved progress was kept.');
-    return { ok: false, reason: 'invalid' };
-  }
   if (app.memoryOnly) {
+    if (!(await validateInWorker(next)).ok) { toast('This change could not be saved safely.'); return {ok:false,reason:'invalid'}; }
     app.profile = next;
     app.memoryProfiles.set(next.profileId, next);
     app.pending = null;
@@ -121,9 +125,9 @@ function showStale() {
 
 // ---------- profiles ----------
 
-export function listProfiles() {
+export async function listProfiles(options) {
   if (app.memoryOnly) return [...app.memoryProfiles.values()].map((p) => ({ profileId: p.profileId, nickname: p.nickname, hasPin: !!p.pin, status: 'ok' }));
-  return app.store.listProfiles();
+  return app.store.listProfiles(options);
 }
 
 export async function createProfile(nickname) {
@@ -139,16 +143,17 @@ export async function createProfile(nickname) {
 }
 
 // Opens a profile after its PIN (if any). Returns { ok } or { ok: false, reason }.
-export async function openProfile(id, { pin = null } = {}) {
+export async function openProfile(id, { pin = null, signal } = {}) {
   let loaded;
   if (app.memoryOnly) {
     loaded = app.memoryProfiles.get(id);
   } else {
-    const admitted = await app.store.admit(id, pin);
+    const admitted = await app.store.admit(id, pin, {signal});
     if (!admitted.ok) return admitted;
     loaded = admitted.profile;
   }
   if (!loaded) return { ok: false, reason: 'missing' };
+  if(signal?.aborted) { if(!app.memoryOnly)await app.store.close(); return {ok:false,reason:'cancelled'}; }
   if (app.memoryOnly && loaded.pin) {
     const good = await checkPin(pin || '', loaded.pin);
     if (!good) return { ok: false, reason: 'pin' };
@@ -224,6 +229,7 @@ export async function shareBackup(profile) {
 // ---------- navigation ----------
 
 export function go(screen, params = {}) {
+  if(screen !== 'profiles') app.profileListController?.abort();
   app.screen = screen;
   app.params = params;
   rerender();

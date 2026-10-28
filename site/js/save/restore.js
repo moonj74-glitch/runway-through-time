@@ -1,13 +1,35 @@
 // Worker-only: authenticate local identity, then validate and serialize the finalized save once.
-import { validateProfile, MAX_TEXT_BYTES } from './validate.js';
+import { validateProfile, MAX_TEXT_BYTES, safeParse } from './validate.js';
 import { authorizeReplacement } from './pin.js';
 
-function localProfile(raw, id) {
+export function localProfile(raw, id) {
   try {
     if (typeof raw !== 'string' || raw.length > MAX_TEXT_BYTES) return null;
-    const result = validateProfile(JSON.parse(raw));
+    const result = validateProfile(safeParse(raw));
     return result.ok && result.profile.profileId === id ? result.profile : null;
   } catch { return null; }
+}
+
+// Sequence numbers are local concurrency metadata, not imported progress. Legacy
+// ceiling-valued records roll over under the writer lock and exact-byte race checks.
+export function nextSaveSeq(current) {
+  return Number.isSafeInteger(current) && current >= 0 && current < Number.MAX_SAFE_INTEGER ? current + 1 : 1;
+}
+
+export function prepareWrite({ profile, mainRaw, backupRaw, writer, lastSeq, create }) {
+  try {
+    if (!profile || !/^p-[a-z0-9]+$/.test(profile.profileId)) return { ok: false, reason: 'invalid' };
+    if (create && (mainRaw !== null || backupRaw !== null)) return { ok: false, reason: 'exists' };
+    const current = localProfile(mainRaw, profile.profileId);
+    if (!create && (!current || current.saveSeq !== lastSeq || profile.saveSeq !== current.saveSeq)) return { ok: false, reason: 'stale' };
+    const next = { ...profile, saveSeq: nextSaveSeq(current?.saveSeq), writer };
+    if (!validateProfile(next).ok) return { ok: false, reason: 'invalid' };
+    const text = JSON.stringify(next);
+    // The previous progress keeps the CURRENT PIN, in the same verified transaction.
+    const previous = current ? JSON.stringify({ ...current, pin: next.pin }) : null;
+    if (text.length > MAX_TEXT_BYTES || (previous && previous.length > MAX_TEXT_BYTES)) return { ok: false, reason: 'invalid' };
+    return { ok: true, profile: next, text, backupRaw: previous };
+  } catch { return { ok: false, reason: 'invalid' }; }
 }
 
 export async function prepareRestore({ snapshot, mainRaw, backupRaw, writer, pin = null }) {
@@ -18,7 +40,7 @@ export async function prepareRestore({ snapshot, mainRaw, backupRaw, writer, pin
     const destination = main || backup;
     const authorized = await authorizeReplacement(snapshot, destination, pin);
     if (!authorized.ok) return { ok: false, reason: 'pin' };
-    const next = { ...authorized.profile, saveSeq: Math.max(destination?.saveSeq || 0, snapshot.saveSeq) + 1, writer };
+    const next = { ...authorized.profile, saveSeq: nextSaveSeq(destination?.saveSeq), writer };
     const checked = validateProfile(next);
     if (!checked.ok) return { ok: false, reason: 'invalid' };
     const text = JSON.stringify(next);

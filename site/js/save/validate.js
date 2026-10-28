@@ -1,6 +1,6 @@
 // Validation of profile snapshots, backups and Save Codes. Strict: unknown keys, unknown or future formats,
 // unsafe keys, out-of-range values, unknown permanent IDs, inconsistent scores and broken ledgers are all refused.
-// Runs in the import worker for untrusted text; the main thread uses it for its own saved data.
+// Semantic validation runs in bounded workers for imports, stored data, and gameplay writes.
 import { CONTENT, BRIEFS, ITEMS_BY_ID, CARDS, GAME_ID, CONTENT_VERSION, PURCHASE_ORDER } from '../content/index.js';
 import { SCORER_VERSION } from '../core/scorer.js';
 import { BODIES, SKIN_TONES, HAIR_STYLES, HAIR_VOLUMES, HAIR_COLORS, COVERINGS, COVERING_COLORS, PROSTHETICS, PRONOUNS, POSES } from '../content/identity.js';
@@ -85,7 +85,7 @@ function checkLook(look, name) {
   for (const e of look) {
     keys(e, ['id', 'cw']);
     const it = ITEMS_BY_ID[e.id];
-    if (!it) fail(`unknown item ${String(e.id).slice(0, 40)}`);
+    if (typeof e.id !== 'string' || !Object.hasOwn(ITEMS_BY_ID,e.id)) fail(`unknown item ${String(e.id).slice(0, 40)}`);
     if (!it.colorways.some((c) => c.id === e.cw)) fail(`unknown colorway for ${e.id}`);
     if (slots.has(it.slot)) fail(`two items in one slot in ${name}`);
     slots.add(it.slot);
@@ -138,7 +138,7 @@ export function validateProfile(p, { allowSeq = true } = {}) {
     if (!isObj(p.owned)) fail('bad owned');
     if (Object.keys(p.owned).length > 60) fail('too many owned items');
     for (const [id, src] of Object.entries(p.owned)) {
-      if (!ITEMS_BY_ID[id]) fail(`unknown owned item ${id.slice(0, 40)}`);
+      if (!Object.hasOwn(ITEMS_BY_ID,id)) fail(`unknown owned item ${id.slice(0, 40)}`);
       keys(src, ['source', 'ref']);
       oneOf(src.source, ['purchase', 'surprise'], 'owned.source');
       str(src.ref, /^(pu-\d{1,6}|s-[a-z0-9-]{4,40})$/, 'owned.ref');
@@ -163,13 +163,13 @@ export function validateProfile(p, { allowSeq = true } = {}) {
       str(s.showId, /^s-[a-z0-9-]{4,40}$/, 'showId');
       if (showIds.has(s.showId)) fail('duplicate show');
       showIds.add(s.showId);
-      if (!BRIEFS[s.briefId]) fail('unknown brief');
+      if (typeof s.briefId !== 'string' || !Object.hasOwn(BRIEFS,s.briefId)) fail('unknown brief');
       oneOf(s.status, ['open', 'closed'], 'show.status');
       if (s.status === 'open') open++;
       if (s.closedReason !== null) oneOf(s.closedReason, ['new-show', 'version', 'left'], 'closedReason');
       if (!KNOWN_SCORERS.has(s.scorerVersion) || !KNOWN_CONTENT.has(s.contentVersion)) fail('show scored under unknown rules');
       if (s.briefStatus !== BRIEFS[s.briefId].status) fail('show brief status does not match this version');
-      arr(s.unlocked, 80, 'unlocked').forEach((id) => { if (!ITEMS_BY_ID[id]) fail('unknown unlocked item'); });
+      arr(s.unlocked, 80, 'unlocked').forEach((id) => { if (typeof id !== 'string' || !Object.hasOwn(ITEMS_BY_ID,id)) fail('unknown unlocked item'); });
       arr(s.rivals, 3, 'rivals');
       if (s.rivals.length !== 3) fail('a show needs three rivals');
       const cast = rivalCast(s.showId);
@@ -204,7 +204,7 @@ export function validateProfile(p, { allowSeq = true } = {}) {
         int(s.surprise.r, 0, 9999, 'surprise.r');
         int(s.surprise.draws, 1, 1000, 'surprise.draws');
         oneOf(s.surprise.outcome, ['none', 'golden', 'archive', 'archive-exhausted'], 'surprise.outcome');
-        if (s.surprise.itemId !== null && !ITEMS_BY_ID[s.surprise.itemId]) fail('unknown surprise item');
+        if (s.surprise.itemId !== null && (typeof s.surprise.itemId !== 'string' || !Object.hasOwn(ITEMS_BY_ID,s.surprise.itemId))) fail('unknown surprise item');
         int(s.surprise.thread, 0, 10, 'surprise.thread');
         bool(s.surprise.held, 'surprise.held');
         if (s.surprise.reason !== null) oneOf(s.surprise.reason, ['preview-brief', 'archive-manifest-unvalidated'], 'surprise.reason');
@@ -231,7 +231,7 @@ export function validateProfile(p, { allowSeq = true } = {}) {
       if (lbIds.has(e.id)) fail('duplicate Lookbook entry');
       lbIds.add(e.id);
       str(e.showId, /^s-[a-z0-9-]{4,40}$/, 'lookbook.showId');
-      if (!BRIEFS[e.briefId]) fail('unknown Lookbook brief');
+      if (typeof e.briefId !== 'string' || !Object.hasOwn(BRIEFS,e.briefId)) fail('unknown Lookbook brief');
       int(e.attemptN, 1, LIMITS.attempts, 'lookbook.attemptN');
       checkLook(e.look, 'Lookbook look');
       checkAvatar(e.avatar);
@@ -245,7 +245,7 @@ export function validateProfile(p, { allowSeq = true } = {}) {
       if (!attempt || e.briefId !== show.briefId || e.scorerVersion !== show.scorerVersion || e.contentVersion !== show.contentVersion || e.placement !== attempt.placement || lookKey(e.look) !== lookKey(attempt.look) || !sameResult(e.result, attempt.result) || JSON.stringify(e.credits) !== JSON.stringify(credits(attempt.look))) fail('Lookbook entry does not match its saved attempt');
     }
     for (const list of ['cardsUnlocked', 'cardsRead']) {
-      arr(p[list], 20, list).forEach((id) => { if (!CARDS[id]) fail('unknown card'); });
+      arr(p[list], 20, list).forEach((id) => { if (typeof id !== 'string' || !Object.hasOwn(CARDS,id)) fail('unknown card'); });
       if (new Set(p[list]).size !== p[list].length) fail(`duplicate card in ${list}`);
     }
     const problems = ledgerProblems(p);

@@ -30,7 +30,10 @@ async function choose(p) {
     pin = await pinPrompt({ title: `Open ${p.nickname}`, text: 'This profile has a PIN.' });
     if (pin === null) return;
   }
-  const r = await openProfile(p.profileId, { pin });
+  const controller = new AbortController();
+  const wait = openDialog({ title: 'Opening profile', body: h('p', {}, 'Checking your saved progress…'), actions:[{label:'Cancel',value:'cancel'}], onClose:v=>{if(v!=='done')controller.abort();} });
+  const r = await openProfile(p.profileId, { pin, signal:controller.signal });
+  wait.close('done');
   if (r.ok) { go('house'); return; }
   if (r.reason === 'pin') {
     openDialog({
@@ -43,6 +46,8 @@ async function choose(p) {
     openDialog({ title: 'Open in another tab', body: h('p', {}, 'This profile is open in another tab or window. Close it there, then try again here. Only one tab can change a save at a time.'), actions: [{ label: 'OK', kind: '' }] });
   } else if (r.reason === 'damaged') {
     damaged(p);
+  } else if (r.reason !== 'cancelled') {
+    toast('This profile could not be checked. Your save was kept; please try again.');
   }
 }
 
@@ -58,8 +63,8 @@ async function forgot(p) {
   rerender();
 }
 
-function damaged(p) {
-  const r = app.store.read(p.profileId);
+async function damaged(p) {
+  const r = await app.store.read(p.profileId);
   const hasBackup = r.backup && r.backup.valid;
   openDialog({
     title: 'This save is damaged',
@@ -123,7 +128,7 @@ export async function runImport(text, { after } = {}) {
   if (text.length > MAX_TEXT_BYTES) { toast('That file is too large to be a save. Nothing was changed.'); return; }
   const cancelBtn = h('p', { class: 'small muted' }, 'Checking the backup…');
   const job = importInWorker(text);
-  const wait = openDialog({ title: 'Checking', body: cancelBtn, actions: [{ label: 'Cancel', value: 'cancel' }], onClose: (v) => { if (v === 'cancel') job.cancel(); } });
+  const wait = openDialog({ title: 'Checking', body: cancelBtn, actions: [{ label: 'Cancel', value: 'cancel' }], onClose: (v) => { if (v !== 'done') job.cancel(); } });
   const res = await job.promise;
   wait.close('done');
   if (!res.ok) {
@@ -131,7 +136,7 @@ export async function runImport(text, { after } = {}) {
     return;
   }
   const s = res.summary;
-  const existing = listProfiles().find((p) => p.profileId === s.profileId);
+  const existing = (await listProfiles()).find((p) => p.profileId === s.profileId);
   const lines = [
     `Profile: ${s.nickname}`,
     `${s.shows} shows, ${s.attempts} walks, ${s.balance} thread, ${s.lookbook} Lookbook looks, ${s.owned} unlocked pieces, ${s.cards} cards.`,
@@ -145,7 +150,7 @@ export async function runImport(text, { after } = {}) {
     if (!o.ok) { toast('That profile is open in another tab. Nothing was changed.'); return; }
   }
   const release = async () => { if (!app.memoryOnly && !wasOpen) await app.store.close(); };
-  const stored = app.memoryOnly ? null : app.store.read(s.profileId);
+  const stored = app.memoryOnly ? null : await app.store.read(s.profileId);
   const local = stored && (stored.main?.valid ? stored.main : stored.backup?.valid ? stored.backup : null);
   const destination = app.memoryOnly ? app.memoryProfiles.get(s.profileId) : (local ? local.profile : null);
   let pin = null;
@@ -164,7 +169,7 @@ export async function runImport(text, { after } = {}) {
     return;
   }
   const controller = new AbortController();
-  const finalCheck = openDialog({ title: 'Preparing restore', body: h('p', {}, 'Checking the final save. Nothing is replaced until this finishes.'), actions: [{ label: 'Cancel', value: 'cancel' }], onClose: (v) => { if (v === 'cancel') controller.abort(); } });
+  const finalCheck = openDialog({ title: 'Preparing restore', body: h('p', {}, 'Checking the final save. Nothing is replaced until this finishes.'), actions: [{ label: 'Cancel', value: 'cancel' }], onClose: (v) => { if (v !== 'done') controller.abort(); } });
   const w = await app.store.restore(authorized.profile, { pin, signal: controller.signal });
   finalCheck.close('done');
   if (!w.ok) {
@@ -202,15 +207,20 @@ export function pasteCodeDialog(after) {
 }
 
 export function profilesScreen() {
-  const list = listProfiles();
-  const rows = list.map((p) => h('button', { type: 'button', class: 'tile', onclick: () => (p.status === 'ok' ? choose(p) : damaged(p)) },
-    h('span', { class: 't' }, p.nickname || 'Damaged save', p.hasPin ? ' 🔒' : ''),
-    h('span', { class: 'small muted' }, p.status === 'ok' ? 'Tap to play' : p.status === 'needs-backup' ? 'Main save damaged; a backup is available' : 'Damaged; restore from a backup file')));
+  app.profileListController?.abort();
+  const controller = new AbortController(); app.profileListController=controller;
+  const rows = h('div', {class:'grid','aria-live':'polite'}, h('p', {}, 'Checking saved profiles…'));
+  listProfiles({signal:controller.signal}).then(list=>{
+    if(controller.signal.aborted || !rows.isConnected || app.screen!=='profiles')return;
+    rows.replaceChildren(...(list.length ? list.map((p) => h('button', { type: 'button', class: 'tile', onclick: () => (p.status === 'ok' ? choose(p) : damaged(p)) },
+      h('span', { class: 't' }, p.nickname || 'Damaged save', p.hasPin ? ' 🔒' : ''),
+      h('span', { class: 'small muted' }, p.status === 'ok' ? 'Tap to play' : p.status === 'needs-backup' ? 'Main save damaged; a backup is available' : 'Could not validate; check recovery options'))) : [h('p',{class:'muted'},'No profiles on this device yet.')]));
+  });
   return h('div', {},
     topbar('Profiles', { back: () => go('title'), thread: false }),
     h('main', { class: 'screen' },
       h('h2', {}, 'Who\'s styling?'),
-      list.length ? h('div', { class: 'grid' }, rows) : h('p', { class: 'muted' }, 'No profiles on this device yet.'),
+      rows,
       h('div', { class: 'row', style: null }, btn('New profile', () => newProfileDialog(), { id: 'new-profile' })),
       h('h3', {}, 'Bring a save to this device'),
       h('div', { class: 'row' },
