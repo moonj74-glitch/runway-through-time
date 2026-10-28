@@ -58,7 +58,6 @@ async function setPinFlow() {
   const next = clone(working());
   next.pin = await hashPin(a);
   const r = await commit(next, 'your PIN');
-  if (r.ok && !app.memoryOnly) app.store.alignBackupPin(next.profileId, next.pin);
   toast(r.ok ? 'PIN saved.' : 'Not saved yet.');
   rerender();
 }
@@ -71,7 +70,6 @@ async function removePinFlow() {
   const next = clone(working());
   next.pin = null;
   const r = await commit(next, 'your PIN');
-  if (r.ok && !app.memoryOnly) app.store.alignBackupPin(next.profileId, null);
   toast(r.ok ? 'PIN removed.' : 'Not saved yet.');
   rerender();
 }

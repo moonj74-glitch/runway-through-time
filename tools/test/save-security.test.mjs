@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './helpers/browser-worker.mjs';
 import { newProfile, createShow, startShow, commitAttempt, purchase, saveToLookbook, removeFromLookbook, surpriseDraw, surpriseOutcome, clone } from '../../site/js/core/game.js';
 import { defaultAvatar, defaultSettings } from '../../site/js/content/identity.js';
 import { validateProfile, encodeBackup, decodeImport } from '../../site/js/save/validate.js';
 import { hashPin, checkPin, authorizeReplacement } from '../../site/js/save/pin.js';
 import { Store, keyMain, keyBackup } from '../../site/js/save/store.js';
+import { CARDS } from '../../site/js/content/index.js';
 
 const mk = () => newProfile({ profileId: 'p-security001', nickname: 'Synthetic', avatar: defaultAvatar(), settings: defaultSettings() });
 function walked(p = mk(), brief = 'HA', id = 's-security-0001') {
@@ -176,4 +178,13 @@ test('history accepts earned purchases across shows but rejects self-funded and 
   const a=walked(mk(),'HA',seed('archive','future-piece'));
   const future=clone(a); future.shows[0].unlocked.push(a.shows[0].surprise.itemId);
   assert.equal(imports(future).ok,false);
+});
+
+test('card catalogs accept only real own string IDs',()=>{
+  for(const field of ['cardsRead','cardsUnlocked']) {
+    for(const id of ['toString','valueOf','constructor','__proto__','hasOwnProperty',null,{},[]]) {
+      const p=mk();p[field]=[id];assert.equal(imports(p).ok,false);
+    }
+    for(const id of Object.keys(CARDS)) {const p=mk();p[field]=[id];assert.equal(imports(p).ok,true);}
+  }
 });

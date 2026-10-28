@@ -23,7 +23,10 @@ PIN. The storage layer independently repeats authentication in the worker, valid
 snapshot, and serializes it before any write. Main and backup bytes must still match those checked
 after the asynchronous operation. Cancellation, timeout, invalid data, and changed storage do not
 write. Written bytes are compared exactly before adoption. There is no UI-thread semantic-validation
-fallback for importing. Ordinary gameplay validates locally generated state separately.
+fallback. Listing, admission, recovery and ordinary gameplay writes also validate in bounded workers.
+PIN changes update both recoverable records in the same verified transaction. Portable sequence
+numbers are ignored when restoring: the locked local destination determines the next sequence,
+with explicit rollover for legacy ceiling values. Exact-byte checks still reject concurrent changes.
 
 ## Remaining platform acceptance
 

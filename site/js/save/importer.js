@@ -40,3 +40,13 @@ export function importInWorker(text, options) {
 export function prepareRestoreInWorker(request, options) {
   return workerJob({ ...request, kind: 'restore' }, options).promise;
 }
+
+export function validateRawInWorker(raw, id, options) {
+  return workerJob({ kind: 'raw', raw, id }, options).promise;
+}
+export function validateInWorker(profile, options) {
+  return workerJob({ kind: 'validate', profile }, options).promise;
+}
+export function prepareWriteInWorker(request, options) {
+  return workerJob({ ...request, kind: 'write' }, options).promise;
+}

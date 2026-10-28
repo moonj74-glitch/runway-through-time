@@ -31,6 +31,7 @@ export function briefScreen(_app, { briefId }) {
   music(b.theme);
   const where = `${b.regions.map((r) => REGION_NAMES[r]).join(' and ')}, ${b.fromYear}–${b.toYear}`;
   const start = async () => {
+    if(app.saving)return;
     const showId = newId('s', 8);
     const created = createShow(working(), briefId, showId);
     if (!created.ok) { toast('The rivals couldn\'t be seated for this show.'); return; }

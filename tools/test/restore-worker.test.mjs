@@ -24,7 +24,7 @@ globalThis.Worker = BrowserWorker;
 const mk = () => newProfile({ profileId: 'p-restore001', nickname: 'Synthetic', avatar: defaultAvatar(), settings: defaultSettings() });
 function fixture() {
   const data = new Map();
-  const storage = { getItem: k => data.get(k) ?? null, setItem: (k,v) => data.set(k,v), removeItem: k => data.delete(k) };
+  const storage = { get length() { return data.size; }, key: i => [...data.keys()][i] ?? null, getItem: k => data.get(k) ?? null, setItem: (k,v) => data.set(k,v), removeItem: k => data.delete(k) };
   const store = new Store({ storage, locks: null, sessionId: 'restore-test' });
   return { data, store };
 }
@@ -179,4 +179,64 @@ test('snapshot change during PIN verification refuses admission and protected ba
   assert.equal((await store.useBackup(id, '3141')).ok, true);
   assert.deepEqual(JSON.parse(data.get(keyMain(id))).pin, p.pin);
   assert.equal(data.get(keyBackup(id)), raw);
+});
+
+test('portable sequence extremes normalize locally and legacy ceiling records remain repairable', async () => {
+  const {data,store}=fixture(), p=mk(), id=p.profileId;
+  for(const saveSeq of [Number.MAX_SAFE_INTEGER-1,Number.MAX_SAFE_INTEGER]) {
+    const restored=await store.restore({...p,saveSeq}); assert.equal(restored.ok,true); assert.ok(restored.profile.saveSeq<10);
+    store.openId=id; store.lastSeq=restored.profile.saveSeq;
+    assert.equal((await store.write({...restored.profile,nickname:'Still writable'})).ok,true);
+  }
+  const legacy={...p,saveSeq:Number.MAX_SAFE_INTEGER}; data.set(keyMain(id),JSON.stringify(legacy));
+  store.openId=id;store.lastSeq=legacy.saveSeq;
+  const repaired=await store.write(legacy); assert.equal(repaired.ok,true); assert.equal(repaired.profile.saveSeq,1);
+  data.set(keyMain(id),JSON.stringify(legacy));
+  assert.equal((await store.restore(p)).profile.saveSeq,1);
+});
+
+test('PIN changes atomically protect both records and roll both back on failure', async () => {
+  const oldPin=await hashPin('3141'),newPin=await hashPin('2718');
+  for(const failKey of [null,keyMain,keyBackup]) {
+    const {data,store}=fixture(),p={...mk(),pin:oldPin},id=p.profileId;
+    data.set(keyMain(id),JSON.stringify(p)); data.set(keyBackup(id),JSON.stringify({...p,nickname:'Old progress'}));
+    store.openId=id;store.lastSeq=0;
+    const before=new Map(data),set=store.storage.setItem;let failed=false;
+    store.storage.setItem=(k,v)=>{if(failKey&&k===failKey(id)&&!failed){failed=true;throw new Error('write refused');}return set(k,v);};
+    const changed=await store.write({...p,pin:newPin});
+    if(failKey) {assert.equal(changed.ok,false);assert.deepEqual(data,before);continue;}
+    assert.equal(changed.ok,true);
+    assert.deepEqual(JSON.parse(data.get(keyBackup(id))).pin,newPin);
+    data.set(keyMain(id),'{damaged');
+    assert.equal((await store.useBackup(id,'3141')).reason,'pin');
+    assert.equal((await store.useBackup(id,'2718')).ok,true);
+  }
+});
+
+test('near-limit stored history listing and admission stay off the caller thread', async () => {
+  let p=mk();
+  for(let n=0;n<400;n++) {const r=createShow(p,'HA',`s-list-${n}`);p=commitAttempt(startShow(p,r.show),r.show.showId,r.show.rivals[0].look).profile;}
+  const {data,store}=fixture();data.set(keyMain(p.profileId),JSON.stringify(p));
+  store.open=async id=>{store.openId=id;return{ok:true};};
+  for(const operation of [()=>store.listProfiles(),()=>store.admit(p.profileId)]) {
+    let ticks=0;const timer=setInterval(()=>ticks++,5);
+    const result=await operation();clearInterval(timer);
+    assert.ok(ticks>2);assert.ok(Array.isArray(result)?result[0]?.status==='ok':result.ok);
+  }
+  assert.equal((await store.admit(p.profileId,null,{timeoutMs:0})).reason,'timeout');assert.equal(store.openId,null);
+  const c=new AbortController();const pending=store.admit(p.profileId,null,{signal:c.signal});c.abort();
+  assert.equal((await pending).reason,'cancelled');assert.equal(store.openId,null);
+});
+
+test('listing never adopts a worker summary after raw storage changes', async () => {
+  const {data,store}=fixture(),p=mk();data.set(keyMain(p.profileId),JSON.stringify(p));
+  const pending=store.listProfiles();data.set(keyMain(p.profileId),'{changed');
+  const rows=await pending;assert.equal(rows[0].status,'damaged');assert.equal(rows[0].nickname,null);
+});
+
+test('closing a profile while its worker checks a write prevents persistence', async()=>{
+  const {data,store}=fixture(),p=mk();data.set(keyMain(p.profileId),JSON.stringify(p));
+  store.openId=p.profileId;store.lastSeq=0;
+  const before=new Map(data),pending=store.write({...p,nickname:'Pending'});
+  await store.close();assert.equal((await pending).reason,'not-open');assert.deepEqual(data,before);
 });
