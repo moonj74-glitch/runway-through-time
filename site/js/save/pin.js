@@ -6,6 +6,18 @@ export const PIN_ITERATIONS = 120000;
 const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
+// Shared admission boundary for imported and stored PIN metadata. Decoding is total.
+export function parsePinRecord(record) {
+  try {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) return null;
+    if (record.v !== 1 || record.alg !== 'PBKDF2-SHA256' || !Number.isSafeInteger(record.iter) || record.iter < 10000 || record.iter > 1000000) return null;
+    if (typeof record.salt !== 'string' || record.salt.length !== 24 || typeof record.hash !== 'string' || record.hash.length !== 44) return null;
+    const salt = unb64(record.salt), hash = unb64(record.hash);
+    if (salt.length !== 16 || hash.length !== 32 || b64(salt) !== record.salt || b64(hash) !== record.hash) return null;
+    return { salt, hash, iter: record.iter };
+  } catch { return null; }
+}
+
 export function isPinFormat(pin) {
   return typeof pin === 'string' && /^\d{4}$/.test(pin);
 }
@@ -23,12 +35,15 @@ export async function hashPin(pin) {
 }
 
 export async function checkPin(pin, record) {
-  if (!record) return true;
+  if (record === null) return true;
   if (!isPinFormat(pin)) return false;
-  const bits = new Uint8Array(await derive(pin, unb64(record.salt), record.iter));
-  const want = unb64(record.hash);
-  if (bits.length !== want.length) return false;
-  let diff = 0;
-  for (let i = 0; i < bits.length; i++) diff |= bits[i] ^ want[i];
-  return diff === 0;
+  const parsed = parsePinRecord(record);
+  if (!parsed) return false;
+  try {
+    const bits = new Uint8Array(await derive(pin, parsed.salt, parsed.iter));
+    if (bits.length !== parsed.hash.length) return false;
+    let diff = 0;
+    for (let i = 0; i < bits.length; i++) diff |= bits[i] ^ parsed.hash[i];
+    return diff === 0;
+  } catch { return false; }
 }

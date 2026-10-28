@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { newProfile, createShow, startShow, commitAttempt, purchase, saveToLookbook, removeFromLookbook, surpriseDraw, surpriseOutcome, clone } from '../../site/js/core/game.js';
+import { defaultAvatar, defaultSettings } from '../../site/js/content/identity.js';
+import { validateProfile, encodeBackup, decodeImport } from '../../site/js/save/validate.js';
+import { hashPin, checkPin } from '../../site/js/save/pin.js';
+import { Store, keyMain, keyBackup } from '../../site/js/save/store.js';
+
+const mk = () => newProfile({ profileId: 'p-security001', nickname: 'Synthetic', avatar: defaultAvatar(), settings: defaultSettings() });
+function walked(p = mk(), brief = 'HA', id = 's-security-0001') {
+  const r = createShow(p, brief, id);
+  assert.ok(r.ok);
+  return commitAttempt(startShow(p, r.show), id, r.show.rivals[0].look).profile;
+}
+function seed(outcome, prefix) {
+  for (let n = 0; n < 10000; n++) {
+    const id = `s-security-${prefix}-${n}`;
+    if (surpriseOutcome(surpriseDraw(id).r) === outcome) return id;
+  }
+  throw new Error('No seed found');
+}
+function storage() {
+  const data = new Map();
+  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k,v) => data.set(k,v), removeItem: (k) => data.delete(k) };
+}
+const imports = (p) => decodeImport(encodeBackup(p, '0.1.0'));
+
+test('canonical PIN records still authenticate and survive export/import', async () => {
+  const p = mk(); p.pin = await hashPin('3141');
+  assert.equal(imports(p).ok, true);
+  assert.equal(await checkPin('3141', p.pin), true);
+  assert.equal(await checkPin('2718', p.pin), false);
+});
+
+test('malformed PIN padding, lengths, pad bits and iterations fail without throwing', async () => {
+  const record = await hashPin('3141');
+  const bad = [
+    { salt: '='.repeat(24) }, { hash: '='.repeat(44) },
+    { salt: btoa('s'.repeat(15)) }, { salt: btoa('s'.repeat(17)) },
+    { hash: btoa('h'.repeat(31)) }, { hash: btoa('h'.repeat(33)) },
+    { salt: 'AAAAAAAAAAAAAAAAAAAAAB==' }, { hash: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB=' },
+    { iter: 0 }, { iter: 1000001 }, { alg: 'other' }, { v: 2 },
+  ];
+  for (const mutation of bad) {
+    const p = mk(); p.pin = { ...record, ...mutation };
+    assert.equal(imports(p).ok, false, JSON.stringify(mutation));
+    assert.equal(await checkPin('3141', p.pin), false);
+  }
+});
+
+test('PIN verification contains unavailable Web Crypto failures', async () => {
+  const record = await hashPin('3141');
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+  try {
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: { subtle: { importKey() { throw new Error('unavailable'); } } } });
+    assert.equal(await checkPin('3141', record), false);
+  } finally { Object.defineProperty(globalThis, 'crypto', descriptor); }
+});
+
+test('purchase and Lookbook counters cannot lag their IDs', () => {
+  let p = walked();
+  p = walked(p, 'HA', 's-security-0002');
+  p = purchase(p, 'harlem').profile;
+  p = saveToLookbook(p, { showId: p.shows[0].showId, attemptN: 1, avatar: p.avatar }).profile;
+  assert.equal(imports(p).ok, true);
+  for (const field of ['purchase', 'lookbook']) {
+    const q = clone(p); q.counters[field] = 0;
+    assert.equal(imports(q).ok, false, field);
+  }
+  const q = clone(p); q.lookbook[0].id = 'lb-7'; q.counters.lookbook = 6;
+  assert.equal(imports(q).ok, false);
+  q.counters.lookbook = 7;
+  assert.equal(imports(q).ok, true);
+  const next = saveToLookbook(q, { showId: q.shows[0].showId, attemptN: 1, avatar: q.avatar });
+  assert.equal(imports(next.profile).ok, true);
+  const deleted = removeFromLookbook(next.profile, 'lb-8');
+  assert.equal(imports(deleted).ok, true, 'deletion leaves legitimate gaps');
+});
+
+test('all surprise fields are recomputed even when checksum and ledger agree', () => {
+  const p = walked(mk(), 'HA', seed('none', 'none'));
+  const mutations = [
+    (s) => { s.draws++; }, (s) => { s.outcome = 'golden'; },
+    (s,q) => { s.thread = 10; q.balance += 10; },
+    (s) => { s.held = true; }, (s) => { s.reason = 'preview-brief'; },
+    (s,q) => { s.outcome = 'archive'; s.itemId = 'h-watch-chain'; q.owned[s.itemId] = { source: 'surprise', ref: q.shows[0].showId }; },
+  ];
+  assert.equal(imports(p).ok, true);
+  for (const mutate of mutations) {
+    const q = clone(p); mutate(q.shows[0].surprise, q);
+    assert.equal(imports(q).ok, false);
+  }
+});
+
+test('Archive order, exhaustion, golden rewards and preview holds survive validation', () => {
+  let p = mk();
+  for (const [brief, outcome, suffix] of [['HA','archive','one'],['HA','archive','two'],['HA','golden','gold'],['FA','archive','held'],['LB','golden','preview']]) {
+    p = walked(p, brief, seed(outcome, suffix));
+    assert.equal(imports(p).ok, true, imports(p).error);
+  }
+  assert.equal(p.shows[0].surprise.itemId, 'h-watch-chain');
+  assert.equal(p.shows[1].surprise.outcome, 'archive-exhausted');
+  for (const index of [3,4]) {
+    const q = clone(p); const s = q.shows[index]; s.surprise.held = false;
+    q.balance += s.surprise.thread;
+    if (s.surprise.itemId) q.owned[s.surprise.itemId] = { source: 'surprise', ref: s.showId };
+    assert.equal(imports(q).ok, false);
+  }
+});
+
+test('invalid writes and restores preserve main and previous-good backup bytes', async () => {
+  const mem = storage(); const store = new Store({ storage: mem, locks: null, sessionId: 'security-test' });
+  const first = await store.write(mk(), { create: true }); assert.ok(first.ok);
+  store.openId = first.profile.profileId;
+  const good = await store.write(walked(first.profile)); assert.ok(good.ok);
+  const before = new Map(mem.data);
+  const invalid = clone(good.profile); invalid.balance += 10;
+  assert.equal((await store.write(invalid)).ok, false);
+  assert.deepEqual(mem.data, before);
+  assert.equal((await store.restore(invalid)).ok, false);
+  assert.deepEqual(mem.data, before);
+  const newBad = mk(); newBad.profileId = 'p-invalid001'; newBad.pin = { v:1, alg:'PBKDF2-SHA256', iter:120000, salt:'='.repeat(24), hash:'='.repeat(44) };
+  assert.equal((await store.write(newBad, { create: true })).ok, false);
+  assert.deepEqual(mem.data, before);
+  assert.ok(mem.getItem(keyMain(good.profile.profileId)));
+  assert.ok(mem.getItem(keyBackup(good.profile.profileId)));
+});

@@ -49,6 +49,10 @@ export function reducedMotion() {
 // Writes a whole new snapshot. Resolves { ok } and adopts it only after a verified write.
 export async function commit(next, label = 'your progress') {
   if (app.stale) return { ok: false, reason: 'stale' };
+  if (!validateProfile(next).ok) {
+    toast('This change could not be saved safely. Your saved progress was kept.');
+    return { ok: false, reason: 'invalid' };
+  }
   if (app.memoryOnly) {
     app.profile = next;
     app.memoryProfiles.set(next.profileId, next);
