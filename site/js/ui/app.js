@@ -95,7 +95,7 @@ export function renderBanner() {
     const why = app.pending.reason === 'quota' ? ' (this device\'s storage is full)' : '';
     slot.append(h('div', { class: 'banner', role: 'alert' },
       h('strong', {}, 'Not saved yet. '),
-      h('span', {}, `Try again — closing this page now could lose this result${why}.`),
+      h('span', {}, app.pending.reason === 'partial' ? 'Storage and its recovery copy could not be verified. Download a backup now before reopening this game.' : `Try again — closing this page now could lose this result${why}.`),
       btn('Try again', () => retryPending(), { class: 'btn small secondary' }),
       btn('Download backup', () => downloadBackup(working()), { class: 'btn small secondary' })));
   }
@@ -135,29 +135,25 @@ export async function createProfile(nickname) {
   }
   const w = await app.store.write(p, { create: true });
   if (!w.ok) return w;
-  return openProfile(p.profileId, { skipPin: true });
+  return openProfile(p.profileId);
 }
 
 // Opens a profile after its PIN (if any). Returns { ok } or { ok: false, reason }.
-export async function openProfile(id, { skipPin = false, pin = null } = {}) {
+export async function openProfile(id, { pin = null } = {}) {
   let loaded;
   if (app.memoryOnly) {
     loaded = app.memoryProfiles.get(id);
   } else {
-    const r = app.store.read(id);
-    if (!r.main || !r.main.valid) return { ok: false, reason: 'damaged' };
-    loaded = r.main.profile;
+    const admitted = await app.store.admit(id, pin);
+    if (!admitted.ok) return admitted;
+    loaded = admitted.profile;
   }
   if (!loaded) return { ok: false, reason: 'missing' };
-  if (loaded.pin && !skipPin) {
+  if (app.memoryOnly && loaded.pin) {
     const good = await checkPin(pin || '', loaded.pin);
     if (!good) return { ok: false, reason: 'pin' };
   }
-  if (!app.memoryOnly) {
-    const o = await app.store.open(id);
-    if (!o.ok) return { ok: false, reason: o.reason };
-    loaded = app.store.read(id).main.profile;
-  }
+  if (app.memoryOnly && app.memoryProfiles.get(id) !== loaded) return { ok: false, reason: 'stale' };
   app.profile = loaded;
   app.pending = null;
   const { profile, changed } = closeStaleShows(loaded);

@@ -5,6 +5,7 @@
 // write and the storage event, which marks other tabs stale immediately. There is never any merging.
 import { validateProfile } from './validate.js';
 import { prepareRestoreInWorker } from './importer.js';
+import { checkPin } from './pin.js';
 
 export const NS = 'rtt1';
 export const keyMain = (id) => `${NS}:profile:${id}`;
@@ -124,6 +125,38 @@ export class Store {
     this.lastSeq = null;
   }
 
+  // Lock first, then authenticate and adopt the same exact current snapshot.
+  async admit(id, pin = null) {
+    const opened = await this.open(id);
+    if (!opened.ok) return opened;
+    const raw = this._get(keyMain(id)), loaded = this._parse(raw);
+    if (!loaded?.valid) { await this.close(); return { ok: false, reason: 'damaged' }; }
+    if (loaded.profile.pin && !(await checkPin(pin, loaded.profile.pin))) { await this.close(); return { ok: false, reason: 'pin' }; }
+    if (this.stale || this._get(keyMain(id)) !== raw) { await this.close(); return { ok: false, reason: 'stale' }; }
+    return { ok: true, profile: loaded.profile };
+  }
+
+  // Compensating transaction for the two localStorage records. Report partial mutation
+  // explicitly if the storage provider refuses rollback; never claim nothing changed then.
+  _replace(id, text, nextBackup) {
+    const keys = [keyMain(id), keyBackup(id)];
+    let before;
+    try { before = keys.map(k => this.storage.getItem(k)); } catch { return { ok: false, reason: 'blocked' }; }
+    const desired = [text, nextBackup === undefined ? before[1] : nextBackup];
+    const put = (key, value) => value === null ? this.storage.removeItem(key) : this.storage.setItem(key, value);
+    const matches = values => { try { return keys.every((k,i) => this.storage.getItem(k) === values[i]); } catch { return false; } };
+    let reason = 'verify';
+    try {
+      if (desired[1] !== before[1]) put(keys[1], desired[1]);
+      put(keys[0], desired[0]);
+      if (matches(desired)) return { ok: true };
+    } catch (e) { reason = e?.name === 'QuotaExceededError' ? 'quota' : 'blocked'; }
+    for (let i = 0; i < keys.length; i++) {
+      try { put(keys[i], before[i]); } catch { /* verified below */ }
+    }
+    return { ok: false, reason: matches(before) ? reason : 'partial' };
+  }
+
   _lease(id) {
     try { return JSON.parse(this._get(keyLease(id)) || 'null'); } catch { return null; }
   }
@@ -153,7 +186,7 @@ export class Store {
   }
 
   // Writes a whole snapshot. On success returns { ok: true, profile } (the adopted snapshot with its new saveSeq).
-  // Failure leaves storage as it was: { ok: false, reason: 'stale' | 'quota' | 'blocked' | 'verify' | 'not-open' }.
+  // Failure rolls back both records; 'partial' explicitly means rollback could not be verified.
   async write(profile, { create = false } = {}) {
     if (this.stale) return { ok: false, reason: 'stale' };
     if (!this.storage) return { ok: false, reason: 'blocked' };
@@ -175,13 +208,8 @@ export class Store {
       const next = { ...profile, saveSeq: (storedSeq ?? 0) + 1, writer: this.sessionId };
       if (!validateProfile(next).ok) return { ok: false, reason: 'invalid' };
       const text = JSON.stringify(next);
-      try {
-        if (curRaw != null && cur && validateProfile(cur).ok) this.storage.setItem(keyBackup(id), curRaw);
-        this.storage.setItem(keyMain(id), text);
-      } catch (e) {
-        return { ok: false, reason: e && e.name === 'QuotaExceededError' ? 'quota' : 'blocked' };
-      }
-      if (this._get(keyMain(id)) !== text) return { ok: false, reason: 'verify' };
+      const written = this._replace(id, text, curRaw != null && cur && validateProfile(cur).ok ? curRaw : undefined);
+      if (!written.ok) return written;
       if (this.openId === id || create) this.lastSeq = next.saveSeq;
       return { ok: true, profile: next };
     });
@@ -195,19 +223,21 @@ export class Store {
   }
 
   // Replaces a damaged main save with the whole backup snapshot (never a partial merge).
-  async useBackup(id, keepPin) {
-    const bak = this.read(id).backup;
-    if (!bak || !bak.valid) return { ok: false, reason: 'no-backup' };
-    const curRaw = this._get(keyMain(id));
-    let seq = 0;
-    try { seq = JSON.parse(curRaw).saveSeq || 0; } catch { /* damaged */ }
-    const next = { ...bak.profile, saveSeq: Math.max(seq, bak.profile.saveSeq) + 1, writer: this.sessionId, ...(keepPin !== undefined ? { pin: keepPin } : {}) };
-    if (!validateProfile(next).ok) return { ok: false, reason: 'invalid' };
-    const text = JSON.stringify(next);
-    try { this.storage.setItem(keyMain(id), text); } catch (e) { return { ok: false, reason: e && e.name === 'QuotaExceededError' ? 'quota' : 'blocked' }; }
-    if (this._get(keyMain(id)) !== text) return { ok: false, reason: 'verify' };
-    if (this.openId === id) this.lastSeq = next.saveSeq;
-    return { ok: true, profile: next };
+  async useBackup(id, pin = null) {
+    if (this.openId !== id || this.stale) return { ok: false, reason: 'not-open' };
+    return this._withWriteLock(id, async () => {
+      const mainRaw = this._get(keyMain(id)), backupRaw = this._get(keyBackup(id));
+      if (this._parse(mainRaw)?.valid) return { ok: false, reason: 'stale' };
+      const bak = this._parse(backupRaw);
+      if (!bak?.valid) return { ok: false, reason: 'no-backup' };
+      const ready = await prepareRestoreInWorker({ snapshot: bak.profile, mainRaw, backupRaw, writer: this.sessionId, pin });
+      if (!ready.ok) return ready;
+      if (this.stale || this._get(keyMain(id)) !== mainRaw || this._get(keyBackup(id)) !== backupRaw) return { ok: false, reason: 'stale' };
+      const written = this._replace(id, ready.text, undefined);
+      if (!written.ok) return written;
+      this.lastSeq = ready.profile.saveSeq;
+      return { ok: true, profile: ready.profile };
+    });
   }
 
   // Final authentication, semantic validation and serialization stay in a bounded worker.
@@ -221,14 +251,8 @@ export class Store {
       if (signal?.aborted) return { ok: false, reason: 'cancelled' };
       if (this._get(keyMain(id)) !== mainRaw || this._get(keyBackup(id)) !== backupRaw || (this.openId === id && this.stale)) return { ok: false, reason: 'stale' };
       const { text, profile: next } = ready;
-      try {
-        if (ready.backupRaw !== null) this.storage.setItem(keyBackup(id), ready.backupRaw);
-        this.storage.setItem(keyMain(id), text);
-      } catch (e) {
-        return { ok: false, reason: e && e.name === 'QuotaExceededError' ? 'quota' : 'blocked' };
-      }
-      const check = this._get(keyMain(id));
-      if (check !== text) return { ok: false, reason: 'verify' };
+      const written = this._replace(id, text, ready.backupRaw === null ? undefined : ready.backupRaw);
+      if (!written.ok) return written;
       if (this.openId === id) this.lastSeq = next.saveSeq;
       return { ok: true, profile: next };
     });

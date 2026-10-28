@@ -84,8 +84,8 @@ function damaged(p) {
       }
       const o = await app.store.open(p.profileId);
       if (!o.ok) { toast('This profile is open in another tab.'); return; }
-      const u = await app.store.useBackup(p.profileId);
-      if (!u.ok) { toast('The backup couldn\'t be written. Nothing was changed.'); await app.store.close(); return; }
+      const u = await app.store.useBackup(p.profileId, pin);
+      if (!u.ok) { toast(u.reason === 'partial' ? 'Recovery could not finish and storage could not be rolled back. Keep your downloaded backup and reopen the game before trying again.' : 'The backup could not be restored. Your existing saves were kept.'); await app.store.close(); return; }
       app.profile = u.profile;
       toast('Switched to the backup save.');
       go('house');
@@ -168,7 +168,7 @@ export async function runImport(text, { after } = {}) {
   const w = await app.store.restore(authorized.profile, { pin, signal: controller.signal });
   finalCheck.close('done');
   if (!w.ok) {
-    toast(w.reason === 'pin' ? 'The destination PIN changed or did not match. Nothing was changed.' : w.reason === 'quota' ? 'This device\'s storage is full. Nothing was changed.' : 'The restore could not be completed. Nothing was changed.');
+    toast(w.reason === 'partial' ? 'Storage failed and recovery could not be verified. Keep your downloaded backup, close this game, and reopen it to inspect the saved profile.' : w.reason === 'pin' ? 'The destination PIN changed or did not match. Nothing was changed.' : w.reason === 'quota' ? 'This device\'s storage is full. Nothing was changed.' : 'The restore could not be completed. Nothing was changed.');
     if (!wasOpen) await app.store.close();
     return;
   }

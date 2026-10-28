@@ -339,6 +339,30 @@ export function markCardRead(profile, cardId) {
 
 export function ledgerProblems(profile) {
   const problems = [];
+  // Format 1 freezes the COMPLETE inventory at each show's creation. This determines
+  // acquisition intervals without inventing timestamps for older saves. Purchases are
+  // replayed in their recorded order before the first show that contains each item.
+  const inventory = new Set(STARTER);
+  let purchaseIndex = 0, runningBalance = 0;
+  const applyPurchase = () => {
+    const pu = profile.purchases[purchaseIndex++];
+    if (runningBalance < pu.cost) problems.push(`purchase ${pu.id} precedes its funding`);
+    runningBalance -= pu.cost;
+    inventory.add(pu.itemId);
+  };
+  for (const show of profile.shows) {
+    let needed = purchaseIndex - 1;
+    profile.purchases.forEach((pu, i) => { if (show.unlocked.includes(pu.itemId)) needed = Math.max(needed, i); });
+    while (purchaseIndex <= needed) applyPurchase();
+    if (show.unlocked.length !== inventory.size || !show.unlocked.every(id => inventory.has(id))) problems.push(`show ${show.showId} inventory precedes acquisition or omits owned items`);
+    runningBalance += show.rewardPaid;
+    if (show.surprise && !show.surprise.held) {
+      runningBalance += show.surprise.thread;
+      if (show.surprise.itemId) inventory.add(show.surprise.itemId);
+    }
+  }
+  while (purchaseIndex < profile.purchases.length) applyPurchase();
+  if (runningBalance !== profile.balance) problems.push('chronological balance mismatch');
   let sum = 0;
   const sources = new Map();
   // Archive pieces are never sold. Replay only earlier earned Archive pieces,
