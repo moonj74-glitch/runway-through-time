@@ -13,6 +13,7 @@ import { unlockAudio, setVolumes, playTheme, stopMusic } from '../audio/music.js
 export const app = {
   store: null,
   profile: null,
+  admission: 0,
   pending: null,
   memoryOnly: false,
   memoryProfiles: new Map(),
@@ -30,7 +31,13 @@ export const app = {
 // ---------- profile state ----------
 
 export function working() {
-  return app.pending ? app.pending.profile : app.profile;
+  return app.profile && app.pending?.profile.profileId === app.profile.profileId ? app.pending.profile : app.profile;
+}
+
+export function adoptProfile(profile) {
+  app.admission++;
+  app.profile = profile;
+  app.pending = null;
 }
 
 export function applySettings(settings = (app.profile && app.profile.settings) || defaultSettings()) {
@@ -55,9 +62,14 @@ export async function commit(next, label = 'your progress') {
 }
 
 async function commitReady(next, label) {
+  const admission = app.admission, id = app.profile?.profileId;
+  const current = () => app.admission === admission && app.profile?.profileId === id;
+  if (!id || next.profileId !== id) return {ok:false,reason:'not-open'};
   if (app.stale) return { ok: false, reason: 'stale' };
   if (app.memoryOnly) {
-    if (!(await validateInWorker(next)).ok) { toast('This change could not be saved safely.'); return {ok:false,reason:'invalid'}; }
+    const checked = await validateInWorker(next);
+    if (!current()) return {ok:false,reason:'not-open'};
+    if (!checked.ok) { toast('This change could not be saved safely.'); return {ok:false,reason:'invalid'}; }
     app.profile = next;
     app.memoryProfiles.set(next.profileId, next);
     app.pending = null;
@@ -65,6 +77,7 @@ async function commitReady(next, label) {
     return { ok: true, memory: true };
   }
   const res = await app.store.write(next);
+  if (!current()) return {ok:false,reason:'not-open'};
   if (res.ok) {
     app.profile = res.profile;
     app.pending = null;
@@ -81,7 +94,7 @@ async function commitReady(next, label) {
 }
 
 export async function retryPending() {
-  if (!app.pending) return { ok: true };
+  if (!app.pending || working() !== app.pending.profile) return { ok: false, reason:'not-open' };
   const r = await commit(app.pending.profile, app.pending.label);
   if (r.ok) { toast('Saved.'); rerender(); }
   return r;
@@ -95,7 +108,7 @@ export function renderBanner() {
     slot.append(h('div', { class: 'banner info', role: 'status' },
       h('span', {}, 'This browser isn\'t letting the game save. You can play, and Settings can still download a backup, but closing the page loses progress.')));
   }
-  if (app.pending) {
+  if (app.profile && app.pending?.profile.profileId === app.profile.profileId) {
     const why = app.pending.reason === 'quota' ? ' (this device\'s storage is full)' : '';
     slot.append(h('div', { class: 'banner', role: 'alert' },
       h('strong', {}, 'Not saved yet. '),
@@ -134,7 +147,7 @@ export async function createProfile(nickname) {
   const p = newProfile({ profileId: newId('p', 6), nickname, avatar: defaultAvatar(), settings: defaultSettings() });
   if (app.memoryOnly) {
     app.memoryProfiles.set(p.profileId, p);
-    app.profile = p;
+    adoptProfile(p);
     return { ok: true };
   }
   const w = await app.store.write(p, { create: true });
@@ -159,8 +172,7 @@ export async function openProfile(id, { pin = null, signal } = {}) {
     if (!good) return { ok: false, reason: 'pin' };
   }
   if (app.memoryOnly && app.memoryProfiles.get(id) !== loaded) return { ok: false, reason: 'stale' };
-  app.profile = loaded;
-  app.pending = null;
+  adoptProfile(loaded);
   const { profile, changed } = closeStaleShows(loaded);
   if (changed) {
     await commit(profile, 'closing a show from an earlier version');
@@ -171,11 +183,11 @@ export async function openProfile(id, { pin = null, signal } = {}) {
 }
 
 export async function closeProfile() {
-  if (!app.memoryOnly && app.store) await app.store.close();
-  app.profile = null;
-  app.pending = null;
+  adoptProfile(null); // invalidate pending results before the first asynchronous boundary
   app.session = null;
   applySettings(defaultSettings());
+  renderBanner();
+  if (!app.memoryOnly && app.store) await app.store.close();
 }
 
 export function currentOpenShow() {

@@ -32,6 +32,16 @@ before destination lookup or lock acquisition; restore it from Profiles after sw
 keeps the active profile's writer ownership intact on success, cancellation and failure paths.
 The storage layer also refuses another open while a writer is active or being acquired. Switching
 profiles requires an explicit close, so overlapping UI operations cannot silently release that writer.
+Asynchronous commit results are bound to the active admission generation and profile ID. Closing or
+replacing an admission invalidates older results before they can restore pending state or exports.
+Pending export controls require a matching currently admitted profile.
+
+## Release tooling
+
+Run packaging only in a maintainer-controlled workspace with parent directories kept private to that
+operator for the entire operation. Generated manifests are written to a fresh exclusive file via its
+descriptor, flushed, and atomically renamed over the output entry; final-component links are never
+opened for destructive writes. The release tools are not a sandbox for a hostile concurrent operator.
 
 ## Remaining platform acceptance
 

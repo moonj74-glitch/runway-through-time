@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, rmSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, linkSync, lstatSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
-import { regularFiles, readCheckedFile } from '../lib/files.mjs';
+import { regularFiles, readCheckedFile, replaceGeneratedFile } from '../lib/files.mjs';
 import { generateAssets } from '../gen-sw-assets.mjs';
 
 test('release manifests reject linked directories and outside inputs before generating assets', () => {
@@ -53,5 +53,30 @@ test('release manifests reject file links without reading the target', (t) => {
     assert.equal(dirname(target),realpathSync(tmpdir()));
     assert.ok(basename(target).startsWith('runway-release-'));
     rmSync(target,{recursive:true,force:true});
+  }
+});
+
+test('atomic generated output replaces a linked entry without overwriting its target', (t) => {
+  const base=mkdtempSync(join(tmpdir(),'runway-release-'));
+  const root=join(base,'repo');mkdirSync(root);
+  const target=join(base,'sentinel.txt'),output=join(root,'sw-assets.js');
+  writeFileSync(target,'synthetic outside sentinel');
+  try {
+    // Hard links work without Windows symlink privileges and expose destructive
+    // reopening just as clearly: truncating output would modify this sentinel.
+    linkSync(target,output);
+    replaceGeneratedFile(root,'sw-assets.js','generated manifest');
+    assert.equal(readFileSync(target,'utf8'),'synthetic outside sentinel');
+    assert.equal(readFileSync(output,'utf8'),'generated manifest');
+    rmSync(output);
+    try {symlinkSync(target,output,'file');}
+    catch(e) {if(process.platform==='win32'&&e.code==='EPERM'){t.diagnostic('Hard-link safety passed; file symlink privilege unavailable.');return;}throw e;}
+    replaceGeneratedFile(root,'sw-assets.js','new manifest');
+    assert.equal(lstatSync(output).isSymbolicLink(),false);
+    assert.equal(readFileSync(target,'utf8'),'synthetic outside sentinel');
+    assert.equal(readFileSync(output,'utf8'),'new manifest');
+  }finally{
+    const clean=realpathSync(base);assert.equal(dirname(clean),realpathSync(tmpdir()));
+    assert.ok(basename(clean).startsWith('runway-release-'));rmSync(clean,{recursive:true,force:true});
   }
 });
