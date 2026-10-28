@@ -1,0 +1,1621 @@
+{
+ "note": "Fixture data for scorer verification only. Hypothetical, not research. Hue: integer degrees 0-359. L: integer lightness 0-100. Shares: integer percent summing to 100. neutral: reviewed flag per swatch.",
+ "swatches": {
+  "black": {
+   "name": "Black",
+   "L": 15,
+   "hue": null,
+   "neutral": true,
+   "review": "achromatic"
+  },
+  "white": {
+   "name": "White",
+   "L": 95,
+   "hue": null,
+   "neutral": true,
+   "review": "achromatic"
+  },
+  "cream": {
+   "name": "Cream",
+   "L": 92,
+   "hue": 85,
+   "neutral": true,
+   "review": "near-achromatic off-white; reviewed neutral"
+  },
+  "silver": {
+   "name": "Silver",
+   "L": 75,
+   "hue": null,
+   "neutral": true,
+   "review": "achromatic metallic"
+  },
+  "emerald": {
+   "name": "Emerald",
+   "L": 45,
+   "hue": 155,
+   "neutral": false
+  },
+  "navy": {
+   "name": "Navy",
+   "L": 30,
+   "hue": 255,
+   "neutral": false,
+   "review": "reviewed chromatic (dark blue)"
+  },
+  "orange": {
+   "name": "Orange",
+   "L": 65,
+   "hue": 50,
+   "neutral": false
+  },
+  "marigold": {
+   "name": "Marigold",
+   "L": 65,
+   "hue": 40,
+   "neutral": false
+  },
+  "tangerine": {
+   "name": "Tangerine",
+   "L": 65,
+   "hue": 35,
+   "neutral": false
+  },
+  "teal": {
+   "name": "Teal",
+   "L": 50,
+   "hue": 190,
+   "neutral": false
+  },
+  "lagoon": {
+   "name": "Lagoon",
+   "L": 55,
+   "hue": 195,
+   "neutral": false
+  },
+  "blush": {
+   "name": "Blush",
+   "L": 85,
+   "hue": 350,
+   "neutral": false
+  },
+  "rose": {
+   "name": "Rose",
+   "L": 80,
+   "hue": 352,
+   "neutral": false
+  },
+  "chartreuse": {
+   "name": "Chartreuse",
+   "L": 80,
+   "hue": 110,
+   "neutral": false
+  },
+  "plum": {
+   "name": "Plum",
+   "L": 40,
+   "hue": 300,
+   "neutral": false
+  },
+  "lilac": {
+   "name": "Lilac",
+   "L": 75,
+   "hue": 300,
+   "neutral": false
+  },
+  "gold": {
+   "name": "Gold thread",
+   "L": 70,
+   "hue": 85,
+   "neutral": false,
+   "review": "metallic gold reviewed as a color, not a neutral"
+  },
+  "violet": {
+   "name": "Violet",
+   "L": 45,
+   "hue": 295,
+   "neutral": false
+  },
+  "red": {
+   "name": "Red",
+   "L": 50,
+   "hue": 25,
+   "neutral": false
+  }
+ },
+ "weights": {
+  "dress": 3,
+  "outer": 3,
+  "jacket": 2,
+  "top": 2,
+  "bottom": 2,
+  "wrapper": 2,
+  "wrap": 2,
+  "vest": 1,
+  "feet": 1,
+  "acc": 1,
+  "under": 0
+ },
+ "accessorySlots": [
+  "head",
+  "eyes",
+  "ears",
+  "neck",
+  "wrist",
+  "hands",
+  "bag",
+  "pin",
+  "wrap"
+ ],
+ "mainKinds": [
+  "dress",
+  "outer",
+  "jacket",
+  "top",
+  "bottom",
+  "wrapper",
+  "vest"
+ ],
+ "items": {
+  "dress-beaded": {
+   "kind": "dress",
+   "slot": "body",
+   "colors": [
+    [
+     "emerald",
+     100
+    ]
+   ],
+   "pattern": "motif",
+   "technique": "beaded",
+   "statement": true,
+   "tags": [
+    "dropped-waist",
+    "beaded"
+   ],
+   "occ": [
+    "portrait",
+    "evening"
+   ],
+   "uses": [
+    [
+     "harlem",
+     1924,
+     1929
+    ]
+   ]
+  },
+  "tstrap-black": {
+   "kind": "feet",
+   "slot": "feet",
+   "colors": [
+    [
+     "black",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "tstrap"
+   ],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "harlem",
+     1922,
+     1930
+    ]
+   ]
+  },
+  "pearls-long": {
+   "kind": "acc",
+   "slot": "neck",
+   "colors": [
+    [
+     "cream",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "long-pearls"
+   ],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "global",
+     1900,
+     2026
+    ]
+   ]
+  },
+  "cloche-emerald": {
+   "kind": "acc",
+   "slot": "head",
+   "colors": [
+    [
+     "emerald",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "cloche"
+   ],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "harlem",
+     1923,
+     1930
+    ]
+   ]
+  },
+  "bag-beaded": {
+   "kind": "acc",
+   "slot": "bag",
+   "colors": [
+    [
+     "emerald",
+     100
+    ]
+   ],
+   "pattern": "motif",
+   "technique": "beaded",
+   "statement": true,
+   "tags": [],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "harlem",
+     1920,
+     1930
+    ]
+   ]
+  },
+  "bracelet-silver": {
+   "kind": "acc",
+   "slot": "wrist",
+   "colors": [
+    [
+     "silver",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "global",
+     1900,
+     2026
+    ]
+   ]
+  },
+  "brooch-silver": {
+   "kind": "acc",
+   "slot": "pin",
+   "colors": [
+    [
+     "silver",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "global",
+     1900,
+     2026
+    ]
+   ]
+  },
+  "earrings-silver": {
+   "kind": "acc",
+   "slot": "ears",
+   "colors": [
+    [
+     "silver",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "global",
+     1900,
+     2026
+    ]
+   ]
+  },
+  "jacket-navy": {
+   "kind": "jacket",
+   "slot": "outer1",
+   "colors": [
+    [
+     "navy",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "3pc-jacket"
+   ],
+   "occ": [
+    "portrait",
+    "evening"
+   ],
+   "cloth": "navy-wool",
+   "uses": [
+    [
+     "harlem",
+     1920,
+     1930
+    ]
+   ]
+  },
+  "vest-navy": {
+   "kind": "vest",
+   "slot": "vest",
+   "colors": [
+    [
+     "navy",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "3pc-vest"
+   ],
+   "occ": [
+    "portrait",
+    "evening"
+   ],
+   "cloth": "navy-wool",
+   "uses": [
+    [
+     "harlem",
+     1920,
+     1930
+    ]
+   ]
+  },
+  "trousers-navy": {
+   "kind": "bottom",
+   "slot": "bottom",
+   "colors": [
+    [
+     "navy",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "3pc-trousers"
+   ],
+   "occ": [
+    "portrait",
+    "evening"
+   ],
+   "cloth": "navy-wool",
+   "uses": [
+    [
+     "harlem",
+     1920,
+     1930
+    ]
+   ]
+  },
+  "shirt-white": {
+   "kind": "top",
+   "slot": "top",
+   "colors": [
+    [
+     "white",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "shirt"
+   ],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "global",
+     1900,
+     2026
+    ]
+   ]
+  },
+  "bowtie-orange": {
+   "kind": "acc",
+   "slot": "neck",
+   "colors": [
+    [
+     "orange",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "bow-tie"
+   ],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "harlem",
+     1920,
+     1930
+    ]
+   ]
+  },
+  "bowtie-beaded": {
+   "kind": "acc",
+   "slot": "neck",
+   "colors": [
+    [
+     "orange",
+     100
+    ]
+   ],
+   "pattern": "motif",
+   "technique": "beaded",
+   "statement": true,
+   "tags": [
+    "bow-tie"
+   ],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "harlem",
+     1920,
+     1930
+    ]
+   ]
+  },
+  "belt-black": {
+   "kind": "acc",
+   "slot": "wrist",
+   "colors": [
+    [
+     "black",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "global",
+     1900,
+     2026
+    ]
+   ]
+  },
+  "sneakers-chunky": {
+   "kind": "feet",
+   "slot": "feet",
+   "colors": [
+    [
+     "white",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [],
+   "occ": [
+    "street"
+   ],
+   "uses": [
+    [
+     "global",
+     2015,
+     2026
+    ]
+   ]
+  },
+  "spectators": {
+   "kind": "feet",
+   "slot": "feet",
+   "colors": [
+    [
+     "black",
+     50
+    ],
+    [
+     "white",
+     50
+    ]
+   ],
+   "pattern": "none",
+   "technique": "two-tone leather",
+   "tags": [
+    "spectator"
+   ],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "harlem",
+     1920,
+     1930
+    ]
+   ]
+  },
+  "jacket-black": {
+   "kind": "jacket",
+   "slot": "outer1",
+   "colors": [
+    [
+     "black",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "3pc-jacket"
+   ],
+   "occ": [
+    "portrait",
+    "evening"
+   ],
+   "cloth": "black-wool",
+   "uses": [
+    [
+     "harlem",
+     1920,
+     1930
+    ]
+   ]
+  },
+  "vest-black": {
+   "kind": "vest",
+   "slot": "vest",
+   "colors": [
+    [
+     "black",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "3pc-vest"
+   ],
+   "occ": [
+    "portrait",
+    "evening"
+   ],
+   "cloth": "black-wool",
+   "uses": [
+    [
+     "harlem",
+     1920,
+     1930
+    ]
+   ]
+  },
+  "trousers-black": {
+   "kind": "bottom",
+   "slot": "bottom",
+   "colors": [
+    [
+     "black",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "3pc-trousers"
+   ],
+   "occ": [
+    "portrait",
+    "evening"
+   ],
+   "cloth": "black-wool",
+   "uses": [
+    [
+     "harlem",
+     1920,
+     1930
+    ]
+   ]
+  },
+  "psquare-white": {
+   "kind": "acc",
+   "slot": "pin",
+   "colors": [
+    [
+     "white",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "pocket-square"
+   ],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "global",
+     1900,
+     2026
+    ]
+   ]
+  },
+  "psquare-red": {
+   "kind": "acc",
+   "slot": "pin",
+   "colors": [
+    [
+     "red",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "pocket-square"
+   ],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "global",
+     1900,
+     2026
+    ]
+   ]
+  },
+  "iro-print": {
+   "kind": "wrapper",
+   "slot": "bottom",
+   "colors": [
+    [
+     "marigold",
+     50
+    ],
+    [
+     "teal",
+     30
+    ],
+    [
+     "cream",
+     20
+    ]
+   ],
+   "pattern": "print",
+   "technique": "factory wax print",
+   "tags": [
+    "iro",
+    "wax-print"
+   ],
+   "occ": [
+    "party",
+    "street"
+   ],
+   "uses": [
+    [
+     "lagos",
+     2020,
+     2026
+    ]
+   ]
+  },
+  "buba-lagoon": {
+   "kind": "top",
+   "slot": "top",
+   "colors": [
+    [
+     "lagoon",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "buba"
+   ],
+   "occ": [
+    "party",
+    "street"
+   ],
+   "uses": [
+    [
+     "lagos",
+     2020,
+     2026
+    ]
+   ]
+  },
+  "gele-tangerine": {
+   "kind": "acc",
+   "slot": "head",
+   "colors": [
+    [
+     "tangerine",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "gele"
+   ],
+   "occ": [
+    "party"
+   ],
+   "uses": [
+    [
+     "lagos",
+     2020,
+     2026
+    ]
+   ]
+  },
+  "gele-print": {
+   "kind": "acc",
+   "slot": "head",
+   "colors": [
+    [
+     "marigold",
+     60
+    ],
+    [
+     "teal",
+     40
+    ]
+   ],
+   "pattern": "print",
+   "tags": [
+    "gele"
+   ],
+   "occ": [
+    "party"
+   ],
+   "uses": [
+    [
+     "lagos",
+     2020,
+     2026
+    ]
+   ]
+  },
+  "sandals-black": {
+   "kind": "feet",
+   "slot": "feet",
+   "colors": [
+    [
+     "black",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "lagos",
+     2020,
+     2026
+    ]
+   ]
+  },
+  "clutch-beaded": {
+   "kind": "acc",
+   "slot": "bag",
+   "colors": [
+    [
+     "marigold",
+     50
+    ],
+    [
+     "teal",
+     50
+    ]
+   ],
+   "pattern": "motif",
+   "technique": "beaded",
+   "tags": [
+    "embellished-bag"
+   ],
+   "occ": [
+    "party"
+   ],
+   "uses": [
+    [
+     "lagos",
+     2020,
+     2026
+    ]
+   ]
+  },
+  "gown-blush": {
+   "kind": "dress",
+   "slot": "body",
+   "colors": [
+    [
+     "blush",
+     100
+    ]
+   ],
+   "pattern": "motif",
+   "technique": "tone-on-tone applique",
+   "statement": true,
+   "tags": [
+    "full-skirt",
+    "fitted-bodice",
+    "floral-applique"
+   ],
+   "occ": [
+    "evening"
+   ],
+   "uses": [
+    [
+     "newyork",
+     1953,
+     1958
+    ]
+   ]
+  },
+  "pumps-rose": {
+   "kind": "feet",
+   "slot": "feet",
+   "colors": [
+    [
+     "rose",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [],
+   "occ": [
+    "evening"
+   ],
+   "uses": [
+    [
+     "newyork",
+     1950,
+     1960
+    ]
+   ]
+  },
+  "pumps-black": {
+   "kind": "feet",
+   "slot": "feet",
+   "colors": [
+    [
+     "black",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "period-evening-shoes"
+   ],
+   "occ": [
+    "evening"
+   ],
+   "uses": [
+    [
+     "newyork",
+     1950,
+     1960
+    ]
+   ]
+  },
+  "gloves-opera": {
+   "kind": "acc",
+   "slot": "hands",
+   "colors": [
+    [
+     "white",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "opera-gloves"
+   ],
+   "occ": [
+    "evening"
+   ],
+   "uses": [
+    [
+     "newyork",
+     1950,
+     1960
+    ]
+   ]
+  },
+  "stole-chartreuse": {
+   "kind": "wrap",
+   "slot": "wrap",
+   "colors": [
+    [
+     "chartreuse",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "stole"
+   ],
+   "occ": [
+    "evening"
+   ],
+   "uses": [
+    [
+     "newyork",
+     1950,
+     1960
+    ]
+   ]
+  },
+  "stole-blush": {
+   "kind": "wrap",
+   "slot": "wrap",
+   "colors": [
+    [
+     "blush",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "stole"
+   ],
+   "occ": [
+    "evening"
+   ],
+   "uses": [
+    [
+     "newyork",
+     1950,
+     1960
+    ]
+   ]
+  },
+  "petticoat": {
+   "kind": "under",
+   "slot": "under",
+   "colors": [
+    [
+     "white",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "petticoat"
+   ],
+   "occ": [
+    "any"
+   ],
+   "uses": [
+    [
+     "newyork",
+     1950,
+     1960
+    ]
+   ]
+  },
+  "wrapper-asooke": {
+   "kind": "wrapper",
+   "slot": "bottom",
+   "colors": [
+    [
+     "plum",
+     70
+    ],
+    [
+     "gold",
+     30
+    ]
+   ],
+   "pattern": "stripe",
+   "technique": "hand strip-woven",
+   "locked": true,
+   "tags": [
+    "iro",
+    "aso-oke"
+   ],
+   "occ": [
+    "party"
+   ],
+   "uses": [
+    [
+     "lagos",
+     2020,
+     2026
+    ]
+   ]
+  },
+  "wrapper-asooke-plain": {
+   "kind": "wrapper",
+   "slot": "bottom",
+   "colors": [
+    [
+     "plum",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "technique": "hand strip-woven",
+   "tags": [
+    "iro",
+    "aso-oke"
+   ],
+   "occ": [
+    "party"
+   ],
+   "uses": [
+    [
+     "lagos",
+     2020,
+     2026
+    ]
+   ]
+  },
+  "buba-orange": {
+   "kind": "top",
+   "slot": "top",
+   "colors": [
+    [
+     "marigold",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "buba"
+   ],
+   "occ": [
+    "party",
+    "street"
+   ],
+   "uses": [
+    [
+     "lagos",
+     2020,
+     2026
+    ]
+   ]
+  },
+  "buba-plum": {
+   "kind": "top",
+   "slot": "top",
+   "colors": [
+    [
+     "plum",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "buba"
+   ],
+   "occ": [
+    "party",
+    "street"
+   ],
+   "uses": [
+    [
+     "lagos",
+     2020,
+     2026
+    ]
+   ]
+  },
+  "buba-lilac": {
+   "kind": "top",
+   "slot": "top",
+   "colors": [
+    [
+     "lilac",
+     100
+    ]
+   ],
+   "pattern": "none",
+   "tags": [
+    "buba"
+   ],
+   "occ": [
+    "party",
+    "street"
+   ],
+   "uses": [
+    [
+     "lagos",
+     2020,
+     2026
+    ]
+   ]
+  },
+  "buba-print2": {
+   "kind": "top",
+   "slot": "top",
+   "colors": [
+    [
+     "violet",
+     50
+    ],
+    [
+     "marigold",
+     30
+    ],
+    [
+     "cream",
+     20
+    ]
+   ],
+   "pattern": "print",
+   "technique": "factory wax print",
+   "tags": [
+    "buba",
+    "wax-print"
+   ],
+   "occ": [
+    "party",
+    "street"
+   ],
+   "uses": [
+    [
+     "lagos",
+     2020,
+     2026
+    ]
+   ]
+  }
+ },
+ "briefs": {
+  "H1": {
+   "title": "Harlem portrait sitting",
+   "from": 1924,
+   "to": 1929,
+   "occ": "portrait",
+   "inv": "focal",
+   "k": 3,
+   "palette": null,
+   "clash": false,
+   "elements": [
+    {
+     "id": "E1",
+     "any": [
+      "dropped-waist"
+     ]
+    },
+    {
+     "id": "E2",
+     "any": [
+      "beaded",
+      "fringe"
+     ]
+    },
+    {
+     "id": "E3",
+     "any": [
+      "cloche",
+      "fedora"
+     ]
+    },
+    {
+     "id": "E4",
+     "any": [
+      "tstrap",
+      "spectator"
+     ]
+    },
+    {
+     "id": "E5",
+     "all": [
+      "3pc-jacket",
+      "3pc-vest",
+      "3pc-trousers"
+     ],
+     "sameCloth": true
+    },
+    {
+     "id": "E6",
+     "any": [
+      "long-pearls",
+      "pocket-square",
+      "bow-tie",
+      "tie-bar"
+     ]
+    }
+   ],
+   "craft": [
+    {
+     "id": "CH1",
+     "type": "same_cloth",
+     "set": [
+      "3pc-jacket",
+      "3pc-vest",
+      "3pc-trousers"
+     ]
+    },
+    {
+     "id": "CH2",
+     "type": "requires",
+     "a": "3pc-vest",
+     "b": "shirt"
+    }
+   ],
+   "regions": [
+    "harlem",
+    "newyork"
+   ],
+   "nearRegions": [
+    "us"
+   ]
+  },
+  "L1": {
+   "title": "Lagos owambe guest",
+   "from": 2020,
+   "to": 2026,
+   "occ": "party",
+   "inv": "print_mix",
+   "k": 3,
+   "palette": null,
+   "clash": true,
+   "elements": [
+    {
+     "id": "E1",
+     "all": [
+      "iro",
+      "buba"
+     ]
+    },
+    {
+     "id": "E2",
+     "any": [
+      "gele"
+     ]
+    },
+    {
+     "id": "E3",
+     "any": [
+      "aso-oke"
+     ]
+    },
+    {
+     "id": "E4",
+     "any": [
+      "wax-print"
+     ]
+    },
+    {
+     "id": "E5",
+     "all": [
+      "agbada",
+      "buba",
+      "sokoto"
+     ]
+    },
+    {
+     "id": "E6",
+     "any": [
+      "embellished-bag",
+      "embellished-shoes"
+     ]
+    }
+   ],
+   "craft": [
+    {
+     "id": "CL1",
+     "type": "requires",
+     "a": "agbada",
+     "b": "buba"
+    },
+    {
+     "id": "CL2",
+     "type": "requires",
+     "a": "agbada",
+     "b": "sokoto"
+    }
+   ],
+   "regions": [
+    "lagos"
+   ],
+   "nearRegions": [
+    "nigeria"
+   ]
+  },
+  "F1": {
+   "title": "New York evening gala",
+   "from": 1953,
+   "to": 1958,
+   "occ": "evening",
+   "inv": "focal",
+   "k": 3,
+   "palette": null,
+   "clash": false,
+   "elements": [
+    {
+     "id": "E1",
+     "any": [
+      "full-skirt"
+     ]
+    },
+    {
+     "id": "E2",
+     "any": [
+      "fitted-bodice"
+     ]
+    },
+    {
+     "id": "E3",
+     "any": [
+      "opera-gloves",
+      "wrist-gloves"
+     ]
+    },
+    {
+     "id": "E4",
+     "any": [
+      "floral-applique"
+     ]
+    },
+    {
+     "id": "E5",
+     "any": [
+      "dinner-jacket"
+     ]
+    },
+    {
+     "id": "E6",
+     "any": [
+      "stole"
+     ]
+    },
+    {
+     "id": "E7",
+     "any": [
+      "period-evening-shoes"
+     ]
+    }
+   ],
+   "craft": [
+    {
+     "id": "CF1",
+     "type": "requires",
+     "a": "full-skirt",
+     "b": "petticoat"
+    },
+    {
+     "id": "CF2",
+     "type": "conflicts",
+     "a": "opera-gloves",
+     "b": "long-sleeve"
+    }
+   ],
+   "regions": [
+    "newyork"
+   ],
+   "nearRegions": [
+    "us"
+   ]
+  }
+ },
+ "looks": {
+  "O1": {
+   "brief": "H1",
+   "items": [
+    "dress-beaded",
+    "tstrap-black",
+    "pearls-long"
+   ]
+  },
+  "O1a": {
+   "brief": "H1",
+   "items": [
+    "dress-beaded",
+    "tstrap-black"
+   ]
+  },
+  "O2": {
+   "brief": "H1",
+   "items": [
+    "dress-beaded",
+    "tstrap-black",
+    "pearls-long",
+    "cloche-emerald",
+    "bag-beaded",
+    "bracelet-silver",
+    "brooch-silver",
+    "earrings-silver"
+   ]
+  },
+  "O3": {
+   "brief": "H1",
+   "items": [
+    "jacket-navy",
+    "vest-navy",
+    "trousers-navy",
+    "shirt-white",
+    "bowtie-orange",
+    "sneakers-chunky"
+   ]
+  },
+  "O3b": {
+   "brief": "H1",
+   "items": [
+    "jacket-navy",
+    "vest-navy",
+    "trousers-navy",
+    "shirt-white",
+    "bowtie-orange",
+    "sneakers-chunky",
+    "belt-black"
+   ]
+  },
+  "O3s": {
+   "brief": "H1",
+   "items": [
+    "jacket-navy",
+    "vest-navy",
+    "trousers-navy",
+    "shirt-white",
+    "bowtie-beaded",
+    "sneakers-chunky"
+   ]
+  },
+  "O4": {
+   "brief": "L1",
+   "items": [
+    "iro-print",
+    "buba-lagoon",
+    "gele-tangerine",
+    "sandals-black",
+    "earrings-silver"
+   ]
+  },
+  "O5": {
+   "brief": "L1",
+   "items": [
+    "iro-print",
+    "buba-lagoon",
+    "sandals-black",
+    "clutch-beaded",
+    "earrings-silver"
+   ],
+   "identity": [
+    "hijab"
+   ]
+  },
+  "O6": {
+   "brief": "F1",
+   "items": [
+    "gown-blush",
+    "pumps-rose",
+    "gloves-opera",
+    "stole-chartreuse"
+   ]
+  },
+  "O7": {
+   "brief": "L1",
+   "items": [
+    "wrapper-asooke",
+    "buba-orange",
+    "sandals-black",
+    "earrings-silver"
+   ]
+  },
+  "O8": {
+   "brief": "H1",
+   "items": [
+    "jacket-black",
+    "vest-black",
+    "trousers-black",
+    "shirt-white",
+    "spectators",
+    "psquare-white"
+   ]
+  },
+  "O11": {
+   "brief": "L1",
+   "items": [
+    "wrapper-asooke-plain",
+    "buba-plum",
+    "sandals-black"
+   ]
+  },
+  "O12": {
+   "brief": "L1",
+   "items": [
+    "wrapper-asooke",
+    "buba-print2",
+    "sandals-black"
+   ]
+  },
+  "O13": {
+   "brief": "F1",
+   "items": [
+    "gown-blush",
+    "petticoat",
+    "pumps-black"
+   ]
+  }
+ },
+ "changes": [
+  [
+   "O3",
+   "swap",
+   "sneakers-chunky",
+   "spectators"
+  ],
+  [
+   "O4",
+   "swap",
+   "gele-tangerine",
+   "gele-print"
+  ],
+  [
+   "O4",
+   "add",
+   null,
+   "clutch-beaded"
+  ],
+  [
+   "O6",
+   "add",
+   null,
+   "petticoat"
+  ],
+  [
+   "O6",
+   "swap",
+   "stole-chartreuse",
+   "stole-blush"
+  ],
+  [
+   "O7",
+   "swap",
+   "buba-orange",
+   "buba-print2"
+  ],
+  [
+   "O7",
+   "swap",
+   "buba-orange",
+   "buba-lilac"
+  ],
+  [
+   "O8",
+   "swap",
+   "psquare-white",
+   "psquare-red"
+  ]
+ ]
+}

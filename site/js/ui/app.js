@@ -1,0 +1,296 @@
+// App state and flow. New state is built in memory, written, and adopted only after the write is verified.
+// If a write fails, the result stays pending in memory with a banner and a retry; nothing is shown as paid.
+import { Store, requestPersistence, newId } from '../save/store.js';
+import { validateProfile, encodeBackup, encodeSaveCode } from '../save/validate.js';
+import { checkPin } from '../save/pin.js';
+import { closeStaleShows, newProfile, openShow } from '../core/game.js';
+import { defaultAvatar, defaultSettings } from '../content/identity.js';
+import { GAME_VERSION } from '../content/index.js';
+import { h, btn, openDialog, toast, announce } from './dom.js';
+import { unlockAudio, setVolumes, playTheme, stopMusic } from '../audio/music.js';
+
+export const app = {
+  store: null,
+  profile: null,
+  pending: null,
+  memoryOnly: false,
+  memoryProfiles: new Map(),
+  stale: false,
+  otherTab: false,
+  persist: 'unknown',
+  screen: 'title',
+  params: {},
+  screens: {},
+  session: null,
+  swWaiting: null,
+  busy: false,
+};
+
+// ---------- profile state ----------
+
+export function working() {
+  return app.pending ? app.pending.profile : app.profile;
+}
+
+export function applySettings(settings = (app.profile && app.profile.settings) || defaultSettings()) {
+  const root = document.documentElement;
+  root.dataset.text = settings.textSize;
+  const reduce = settings.reducedMotion === 'on' || (settings.reducedMotion === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  root.classList.toggle('reduce-motion', reduce);
+  root.classList.toggle('motion-ok', settings.reducedMotion === 'off');
+  root.classList.toggle('high-contrast', !!settings.highContrast);
+  setVolumes({ music: settings.music, sfx: settings.sfx });
+}
+
+export function reducedMotion() {
+  return document.documentElement.classList.contains('reduce-motion');
+}
+
+// Writes a whole new snapshot. Resolves { ok } and adopts it only after a verified write.
+export async function commit(next, label = 'your progress') {
+  if (app.stale) return { ok: false, reason: 'stale' };
+  if (app.memoryOnly) {
+    app.profile = next;
+    app.memoryProfiles.set(next.profileId, next);
+    app.pending = null;
+    renderBanner();
+    return { ok: true, memory: true };
+  }
+  const res = await app.store.write(next);
+  if (res.ok) {
+    app.profile = res.profile;
+    app.pending = null;
+    renderBanner();
+    return { ok: true };
+  }
+  if (res.reason === 'stale') {
+    showStale();
+    return { ok: false, reason: 'stale' };
+  }
+  app.pending = { profile: next, label, reason: res.reason };
+  renderBanner();
+  return { ok: false, reason: res.reason };
+}
+
+export async function retryPending() {
+  if (!app.pending) return { ok: true };
+  const r = await commit(app.pending.profile, app.pending.label);
+  if (r.ok) { toast('Saved.'); rerender(); }
+  return r;
+}
+
+export function renderBanner() {
+  const slot = document.getElementById('banner-slot');
+  if (!slot) return;
+  slot.replaceChildren();
+  if (app.memoryOnly) {
+    slot.append(h('div', { class: 'banner info', role: 'status' },
+      h('span', {}, 'This browser isn\'t letting the game save. You can play, and Settings can still download a backup, but closing the page loses progress.')));
+  }
+  if (app.pending) {
+    const why = app.pending.reason === 'quota' ? ' (this device\'s storage is full)' : '';
+    slot.append(h('div', { class: 'banner', role: 'alert' },
+      h('strong', {}, 'Not saved yet. '),
+      h('span', {}, `Try again — closing this page now could lose this result${why}.`),
+      btn('Try again', () => retryPending(), { class: 'btn small secondary' }),
+      btn('Download backup', () => downloadBackup(working()), { class: 'btn small secondary' })));
+  }
+  if (app.swWaiting && app.screen === 'title') {
+    slot.append(h('div', { class: 'banner info', role: 'status' },
+      h('span', {}, 'An update is ready. It will apply the next time you open the game. '),
+      btn('Update now', () => applyUpdate(), { class: 'btn small secondary' })));
+  }
+}
+
+function showStale() {
+  app.stale = true;
+  const cover = h('div', { class: 'overlay', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'stale-t' },
+    h('div', { class: 'dialog' },
+      h('h2', { id: 'stale-t' }, 'This game changed in another tab'),
+      h('p', {}, 'To keep your save safe, this tab has stopped. Reload to continue.'),
+      h('div', { class: 'actions' }, btn('Reload', () => location.reload()))));
+  // hide the game behind the notice so nothing from this profile stays on screen
+  const main = document.getElementById('app');
+  if (main) main.replaceChildren();
+  document.body.append(cover);
+}
+
+// ---------- profiles ----------
+
+export function listProfiles() {
+  if (app.memoryOnly) return [...app.memoryProfiles.values()].map((p) => ({ profileId: p.profileId, nickname: p.nickname, hasPin: !!p.pin, status: 'ok' }));
+  return app.store.listProfiles();
+}
+
+export async function createProfile(nickname) {
+  const p = newProfile({ profileId: newId('p', 6), nickname, avatar: defaultAvatar(), settings: defaultSettings() });
+  if (app.memoryOnly) {
+    app.memoryProfiles.set(p.profileId, p);
+    app.profile = p;
+    return { ok: true };
+  }
+  const w = await app.store.write(p, { create: true });
+  if (!w.ok) return w;
+  return openProfile(p.profileId, { skipPin: true });
+}
+
+// Opens a profile after its PIN (if any). Returns { ok } or { ok: false, reason }.
+export async function openProfile(id, { skipPin = false, pin = null } = {}) {
+  let loaded;
+  if (app.memoryOnly) {
+    loaded = app.memoryProfiles.get(id);
+  } else {
+    const r = app.store.read(id);
+    if (!r.main || !r.main.valid) return { ok: false, reason: 'damaged' };
+    loaded = r.main.profile;
+  }
+  if (!loaded) return { ok: false, reason: 'missing' };
+  if (loaded.pin && !skipPin) {
+    const good = await checkPin(pin || '', loaded.pin);
+    if (!good) return { ok: false, reason: 'pin' };
+  }
+  if (!app.memoryOnly) {
+    const o = await app.store.open(id);
+    if (!o.ok) return { ok: false, reason: o.reason };
+    loaded = app.store.read(id).main.profile;
+  }
+  app.profile = loaded;
+  app.pending = null;
+  const { profile, changed } = closeStaleShows(loaded);
+  if (changed) {
+    await commit(profile, 'closing a show from an earlier version');
+    app.versionClosed = true;
+  }
+  applySettings(app.profile.settings);
+  return { ok: true };
+}
+
+export async function closeProfile() {
+  if (!app.memoryOnly && app.store) await app.store.close();
+  app.profile = null;
+  app.pending = null;
+  app.session = null;
+  applySettings(defaultSettings());
+}
+
+export function currentOpenShow() {
+  return app.profile ? openShow(working()) : null;
+}
+
+// ---------- backups ----------
+
+export function backupText(profile) {
+  return encodeBackup(profile, GAME_VERSION);
+}
+
+export function saveCode(profile) {
+  return encodeSaveCode(profile, GAME_VERSION);
+}
+
+export function backupFileName() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `runway-through-time-backup-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`;
+}
+
+export function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+export function downloadBackup(profile) {
+  if (!profile) return;
+  downloadBlob(new Blob([backupText(profile)], { type: 'application/json' }), backupFileName());
+  toast('Backup downloaded. It\'s plain text: anyone with the file can read or change it.');
+}
+
+export async function shareBackup(profile) {
+  const file = new File([backupText(profile)], backupFileName(), { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Runway Through Time backup' });
+      return true;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return true;
+  }
+  return false;
+}
+
+// ---------- navigation ----------
+
+export function go(screen, params = {}) {
+  app.screen = screen;
+  app.params = params;
+  rerender();
+  window.scrollTo(0, 0);
+}
+
+export function rerender() {
+  if (app.stale) return;
+  const root = document.getElementById('app');
+  const fn = app.screens[app.screen];
+  if (!root || !fn) return;
+  const el = fn(app, app.params);
+  root.replaceChildren(el);
+  renderBanner();
+  const heading = root.querySelector('h1, h2');
+  if (heading && !root.contains(document.activeElement)) {
+    heading.setAttribute('tabindex', '-1');
+    heading.focus({ preventScroll: true });
+  }
+}
+
+export function topbar(title, { back = null, thread = true } = {}) {
+  const p = app.profile;
+  return h('header', { class: 'topbar' },
+    back ? btn('‹ Back', back, { class: 'btn ghost small', 'aria-label': 'Back' }) : null,
+    h('h1', { class: 'title' }, title),
+    p && thread ? h('span', { class: 'thread', 'aria-label': `${p.balance} thread` }, `🧵 ${p.balance}`) : null);
+}
+
+// ---------- startup ----------
+
+export async function boot(screens) {
+  app.screens = screens;
+  app.store = new Store({ onStale: () => showStale() });
+  const probe = app.store.probe();
+  app.memoryOnly = !probe.ok;
+  app.storageProblem = probe.ok ? null : probe.reason;
+  applySettings(defaultSettings());
+  const unlock = () => unlockAudio();
+  document.addEventListener('pointerdown', unlock, { capture: true });
+  document.addEventListener('keydown', unlock, { capture: true });
+  requestPersistence().then((r) => { app.persist = r; });
+  window.addEventListener('pagehide', () => { if (app.store) app.store.close(); });
+  go('title');
+}
+
+export function music(theme) {
+  if (!app.profile || app.profile.settings.music === 0) { stopMusic(); return; }
+  playTheme(theme);
+}
+
+// ---------- service worker updates ----------
+
+export function setSwWaiting(reg) {
+  app.swWaiting = reg;
+  renderBanner();
+}
+
+function applyUpdate() {
+  const reg = app.swWaiting;
+  if (!reg || !reg.waiting) { location.reload(); return; }
+  if (currentOpenShow()) {
+    toast('Finish or leave your current show first. The update will apply next time you open the game.');
+    return;
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+  reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+}
+
+export { announce, validateProfile };

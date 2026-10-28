@@ -1,0 +1,382 @@
+// Pure game-state transitions: shows, immutable attempts, rewards, surprises, purchases, Lookbook.
+// Nothing here touches storage; callers build the new profile in memory, write it, and adopt it
+// only after the write succeeds (Pitch v2 section 13).
+import { score, placements, SCORER_VERSION } from './scorer.js';
+import { fnv1a32, mulberry32 } from './hash.js';
+import { buildRival } from './rivals.js';
+import { CONTENT, CONTENT_VERSION, BRIEFS, STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ECONOMY, ITEMS_BY_ID } from '../content/index.js';
+import { PERSONAS, RIVALS } from '../content/cast.js';
+import { RIVAL_HEADWEAR } from '../content/fit.js';
+
+const RIVAL_HEADWEAR_SET = new Set(RIVAL_HEADWEAR);
+
+export const FORMAT_VERSION = 1;
+export const LOOKBOOK_SIZE = 10;
+const STARTER_SET = new Set(STARTER);
+
+export function clone(x) {
+  return JSON.parse(JSON.stringify(x));
+}
+
+export function lookKey(look) {
+  return look.map((e) => `${e.id}:${e.cw ?? ITEMS_BY_ID[e.id].colorways[0].id}`).sort().join('|');
+}
+
+export function normalizeLook(look) {
+  return look
+    .map((e) => ({ id: e.id, cw: e.cw ?? ITEMS_BY_ID[e.id].colorways[0].id }))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+export function ownedItems(profile) {
+  return [...STARTER, ...Object.keys(profile.owned)].sort();
+}
+
+export function newProfile({ profileId, nickname, avatar, settings }) {
+  return {
+    format: 'rtt-profile',
+    formatVersion: FORMAT_VERSION,
+    gameId: 'runway-through-time',
+    profileId,
+    nickname,
+    saveSeq: 0,
+    writer: '',
+    contentVersion: CONTENT_VERSION,
+    scorerVersion: SCORER_VERSION,
+    pin: null,
+    avatar,
+    settings,
+    owned: {},
+    purchases: [],
+    shows: [],
+    counters: { show: 0, purchase: 0, lookbook: 0 },
+    lookbook: [],
+    cardsUnlocked: [],
+    cardsRead: [],
+    balance: 0,
+  };
+}
+
+// ---------- Rewards ----------
+
+export function entitlement(placement, total) {
+  return ECONOMY.base + (ECONOMY.placementBonus[placement] ?? 0) + (total >= ECONOMY.highScore ? ECONOMY.highScoreBonus : 0);
+}
+
+export function bestAttempt(show) {
+  let best = null;
+  for (const a of show.attempts) if (!best || a.result.total > best.result.total) best = a;
+  return best;
+}
+
+export function showEntitlement(show) {
+  if (show.briefStatus !== 'candidate') return 0;
+  const best = bestAttempt(show);
+  return best ? entitlement(best.placement, best.result.total) : 0;
+}
+
+// The surprise draw: raw uint32 before any division; values >= 4294960000 are rejected and the same stream advances.
+export function surpriseDraw(showId) {
+  const stream = mulberry32(fnv1a32(`${showId}:surprise`));
+  let u;
+  let draws = 0;
+  do { u = stream.next(); draws++; } while (u >= ECONOMY.surpriseRejectAt);
+  return { u, r: u % 10000, draws };
+}
+
+export function surpriseOutcome(r) {
+  if (r < ECONOMY.goldenBelow) return 'golden';
+  if (r < ECONOMY.archiveBelow) return 'archive';
+  return 'none';
+}
+
+function nextArchivePiece(profile, theme) {
+  const manifest = ARCHIVE_ORDER[theme];
+  if (!manifest) return { missing: true };
+  const next = manifest.items.find((id) => !profile.owned[id] && !STARTER_SET.has(id));
+  return { validated: manifest.validated === true, next: next || null };
+}
+
+// ---------- Shows ----------
+
+export function canStartShow(profile) {
+  return !profile.readOnly;
+}
+
+export function rivalCast(showId) {
+  return PERSONAS.map((p, i) => RIVALS[p.id][fnv1a32(`${showId}:cast:${i}`) % RIVALS[p.id].length].id);
+}
+
+// Creates a show: freezes the brief, versions, unlocked snapshot, seeds and rival looks.
+export function createShow(profile, briefId, showId, headwearForRivals = RIVAL_HEADWEAR_SET) {
+  const brief = BRIEFS[briefId];
+  if (!brief) throw new Error(`unknown brief ${briefId}`);
+  const unlocked = ownedItems(profile);
+  const cast = rivalCast(showId);
+  const rivals = PERSONAS.map((persona, index) => {
+    const r = buildRival(showId, index, persona, brief, CONTENT, unlocked, headwearForRivals);
+    if (!r.ok) return { index, persona: persona.id, castId: cast[index], unavailable: true };
+    return {
+      index, persona: persona.id, castId: cast[index], candidate: r.candidate,
+      look: normalizeLook(r.look),
+      result: summarize(r.result),
+    };
+  });
+  if (rivals.some((r) => r.unavailable)) return { ok: false, reason: 'rival-unavailable' };
+  return {
+    ok: true,
+    show: {
+      showId, briefId, status: 'open', closedReason: null,
+      scorerVersion: SCORER_VERSION, contentVersion: CONTENT_VERSION,
+      briefStatus: brief.status,
+      unlocked,
+      rivals,
+      attempts: [],
+      rewardPaid: 0,
+      surprise: null,
+    },
+  };
+}
+
+// Rebuilds a show's rival looks from its seed and frozen snapshot (used to verify imported saves).
+export function rebuildRivals(show) {
+  const brief = BRIEFS[show.briefId];
+  return PERSONAS.map((persona, index) => buildRival(show.showId, index, persona, brief, CONTENT, show.unlocked, RIVAL_HEADWEAR_SET));
+}
+
+export function summarize(r) {
+  return {
+    T: r.T, C: r.C, K: r.K, P: r.P, total: r.total, coverage: r.coverage, path: r.path,
+    colorRoute: r.color.route, colorScheme: r.color.scheme,
+    hits: r.theme.hits, period: r.theme.period, occasion: r.theme.occasion, signature: r.theme.signature,
+  };
+}
+
+export function findShow(profile, showId) {
+  return profile.shows.find((s) => s.showId === showId) || null;
+}
+
+export function openShow(profile) {
+  return profile.shows.find((s) => s.status === 'open') || null;
+}
+
+export function closeShow(profile, showId, reason) {
+  const p = clone(profile);
+  const s = findShow(p, showId);
+  if (s && s.status === 'open') { s.status = 'closed'; s.closedReason = reason; }
+  return p;
+}
+
+// Adds a new show, closing any open one first (a new brief closes the previous show).
+export function startShow(profile, show) {
+  const p = clone(profile);
+  for (const s of p.shows) if (s.status === 'open') { s.status = 'closed'; s.closedReason = 'new-show'; }
+  p.shows.push(show);
+  p.counters.show += 1;
+  return p;
+}
+
+// Shows opened under other rules close with their best result and payments as they stand.
+export function closeStaleShows(profile) {
+  let changed = false;
+  const p = clone(profile);
+  for (const s of p.shows) {
+    if (s.status === 'open' && (s.scorerVersion !== SCORER_VERSION || s.contentVersion !== CONTENT_VERSION)) {
+      s.status = 'closed';
+      s.closedReason = 'version';
+      changed = true;
+    }
+  }
+  return { profile: p, changed };
+}
+
+// Scores a look for an open show (does not change state).
+export function judgeLook(show, look) {
+  const brief = BRIEFS[show.briefId];
+  const r = score(normalizeLook(look), brief, CONTENT, show.scorerVersion);
+  if (!r.ok) return r;
+  const totals = [r.total, ...show.rivals.map((x) => x.result.total)];
+  const place = placements(totals);
+  return { ...r, placement: place[0], placements: place };
+}
+
+// Commits an attempt. Duplicate walks of the same look reuse the existing attempt (no new attempt, no payment).
+export function commitAttempt(profile, showId, look) {
+  const show0 = findShow(profile, showId);
+  if (!show0) return { ok: false, reason: 'no-show' };
+  if (show0.status !== 'open') return { ok: false, reason: 'show-closed' };
+  const norm = normalizeLook(look);
+  const key = lookKey(norm);
+  const dup = show0.attempts.find((a) => lookKey(a.look) === key);
+  if (dup) return { ok: true, duplicate: true, profile, attempt: dup, events: { paid: 0, surprise: null, card: null } };
+  for (const e of norm) {
+    if (!show0.unlocked.includes(e.id)) return { ok: false, reason: 'item-not-unlocked', detail: e.id };
+  }
+  const judged = judgeLook(show0, norm);
+  if (!judged.ok) return { ok: false, reason: 'unavailable', detail: judged.reason };
+  const p = clone(profile);
+  const show = findShow(p, showId);
+  const attempt = {
+    n: show.attempts.length + 1,
+    look: norm,
+    result: summarize(judged),
+    placement: judged.placement,
+  };
+  show.attempts.push(attempt);
+  const events = { paid: 0, surprise: null, card: null, newBest: false, firstAttempt: attempt.n === 1 };
+  const best = bestAttempt(show);
+  events.newBest = best === attempt;
+  // Ordinary payment: pay the increase in entitlement only.
+  const ent = showEntitlement(show);
+  const delta = Math.max(0, ent - show.rewardPaid);
+  if (delta > 0) { show.rewardPaid += delta; p.balance += delta; events.paid = delta; }
+  // Surprise: decided once, at the first committed attempt.
+  if (attempt.n === 1 && !show.surprise) {
+    const brief = BRIEFS[show.briefId];
+    const d = surpriseDraw(show.showId);
+    const outcome = surpriseOutcome(d.r);
+    const s = { u: d.u, r: d.r, draws: d.draws, outcome, itemId: null, thread: 0, held: false, reason: null };
+    const held = show.briefStatus !== 'candidate';
+    if (outcome === 'golden') {
+      s.thread = ECONOMY.goldenThread;
+    } else if (outcome === 'archive') {
+      const a = nextArchivePiece(p, brief.theme);
+      if (a.missing || !a.validated) {
+        s.held = true;
+        s.reason = 'archive-manifest-unvalidated';
+        s.itemId = a.next || null;
+      } else if (a.next) {
+        s.itemId = a.next;
+      } else {
+        s.outcome = 'archive-exhausted';
+        s.thread = ECONOMY.goldenThread;
+      }
+    }
+    if (held) { s.held = true; s.reason = s.reason || 'preview-brief'; }
+    if (!s.held) {
+      if (s.itemId) p.owned[s.itemId] = { source: 'surprise', ref: show.showId };
+      p.balance += s.thread;
+    }
+    show.surprise = s;
+    events.surprise = s;
+  }
+  const cardId = BRIEFS[show.briefId].card;
+  if (cardId && !p.cardsUnlocked.includes(cardId)) { p.cardsUnlocked.push(cardId); events.card = cardId; }
+  return { ok: true, duplicate: false, profile: p, attempt, judged, events };
+}
+
+// ---------- Purchases ----------
+
+export function nextPurchase(profile, theme) {
+  const order = PURCHASE_ORDER[theme] || [];
+  return order.find((id) => !profile.owned[id]) || null;
+}
+
+export function purchase(profile, theme, expectedItemId) {
+  const itemId = nextPurchase(profile, theme);
+  if (!itemId) return { ok: false, reason: 'sold-out' };
+  if (expectedItemId && expectedItemId !== itemId) return { ok: false, reason: 'stale' };
+  if (profile.balance < ECONOMY.unlockPrice) return { ok: false, reason: 'balance' };
+  const p = clone(profile);
+  p.counters.purchase += 1;
+  const id = `pu-${p.counters.purchase}`;
+  p.purchases.push({ id, itemId, theme, cost: ECONOMY.unlockPrice });
+  p.owned[itemId] = { source: 'purchase', ref: id };
+  p.balance -= ECONOMY.unlockPrice;
+  return { ok: true, profile: p, itemId };
+}
+
+// ---------- Lookbook ----------
+
+export function credits(look) {
+  return look.map((e) => `${ITEMS_BY_ID[e.id].name}: ${ITEMS_BY_ID[e.id].credit}`);
+}
+
+export function saveToLookbook(profile, { showId, attemptN, avatar }, replaceId = null) {
+  const show = findShow(profile, showId);
+  const attempt = show && show.attempts.find((a) => a.n === attemptN);
+  if (!attempt) return { ok: false, reason: 'no-attempt' };
+  if (!replaceId && profile.lookbook.length >= LOOKBOOK_SIZE) return { ok: false, reason: 'full' };
+  if (replaceId && !profile.lookbook.some((e) => e.id === replaceId)) return { ok: false, reason: 'stale' };
+  const p = clone(profile);
+  p.counters.lookbook += 1;
+  const entry = {
+    id: `lb-${p.counters.lookbook}`,
+    showId, briefId: show.briefId, attemptN,
+    look: clone(attempt.look),
+    avatar: clone(avatar),
+    result: clone(attempt.result),
+    placement: attempt.placement,
+    scorerVersion: show.scorerVersion,
+    contentVersion: show.contentVersion,
+    credits: credits(attempt.look),
+  };
+  if (replaceId) p.lookbook = p.lookbook.map((e) => (e.id === replaceId ? entry : e));
+  else p.lookbook.push(entry);
+  return { ok: true, profile: p, entry };
+}
+
+export function removeFromLookbook(profile, id) {
+  const p = clone(profile);
+  p.lookbook = p.lookbook.filter((e) => e.id !== id);
+  return p;
+}
+
+// ---------- Cards ----------
+
+export function markCardRead(profile, cardId) {
+  if (profile.cardsRead.includes(cardId)) return profile;
+  const p = clone(profile);
+  p.cardsRead.push(cardId);
+  return p;
+}
+
+// ---------- Ledger ----------
+
+export function ledgerProblems(profile) {
+  const problems = [];
+  let sum = 0;
+  const sources = new Map();
+  const addSource = (itemId, src) => {
+    if (sources.has(itemId)) problems.push(`item ${itemId} has two sources`);
+    sources.set(itemId, src);
+  };
+  for (const s of profile.shows) {
+    sum += s.rewardPaid;
+    if (s.attempts.length > 0 && s.rewardPaid !== showEntitlement(s)) problems.push(`show ${s.showId} rewardPaid ${s.rewardPaid} != entitlement ${showEntitlement(s)}`);
+    if (s.attempts.length === 0 && (s.rewardPaid !== 0 || s.surprise)) problems.push(`show ${s.showId} paid without an attempt`);
+    if (s.surprise) {
+      const d = surpriseDraw(s.showId);
+      if (s.surprise.u !== d.u || s.surprise.r !== d.r) problems.push(`show ${s.showId} surprise does not match its seed`);
+      if (!s.surprise.held) {
+        sum += s.surprise.thread;
+        if (s.surprise.itemId) addSource(s.surprise.itemId, `surprise:${s.showId}`);
+      }
+    } else if (s.attempts.length > 0) {
+      problems.push(`show ${s.showId} has attempts but no surprise record`);
+    }
+  }
+  const perTheme = {};
+  for (const pu of profile.purchases) {
+    sum -= pu.cost;
+    if (pu.cost !== ECONOMY.unlockPrice) problems.push(`purchase ${pu.id} cost`);
+    addSource(pu.itemId, `purchase:${pu.id}`);
+    (perTheme[pu.theme] ||= []).push(pu.itemId);
+  }
+  for (const [theme, ids] of Object.entries(perTheme)) {
+    const order = PURCHASE_ORDER[theme] || [];
+    if (ids.some((id, i) => order[i] !== id)) problems.push(`purchases for ${theme} are out of order`);
+  }
+  if (sum !== profile.balance) problems.push(`balance ${profile.balance} != ledger ${sum}`);
+  const ownedIds = Object.keys(profile.owned).sort();
+  const sourced = [...sources.keys()].sort();
+  if (JSON.stringify(ownedIds) !== JSON.stringify(sourced)) problems.push('owned items do not match their sources');
+  for (const id of ownedIds) {
+    if (STARTER_SET.has(id)) problems.push(`starter item ${id} listed as owned`);
+    const src = profile.owned[id];
+    const expected = sources.get(id);
+    if (expected && `${src.source}:${src.ref}` !== expected) problems.push(`item ${id} source mismatch`);
+  }
+  if (profile.balance < 0) problems.push('negative balance');
+  return problems;
+}

@@ -1,0 +1,236 @@
+// Styling and Restyle (Inés hosts Restyle). Tap to equip; the wardrobe never shows scoring tags.
+import { h, btn, svgEl, openDialog, toast, announce, dots, dialogOpen } from '../dom.js';
+import { app, go, working, commit, topbar, music, retryPending } from '../app.js';
+import { BRIEFS, ITEMS_BY_ID, SLOT_ORDER, SLOT_LABELS, REGION_NAMES, CONTENT } from '../../content/index.js';
+import { figureSvg, colorsFor } from '../../art/render.js';
+import { castPortrait } from '../../art/stage.js';
+import { headwearFits } from '../../content/fit.js';
+import { coverage, resolveLook } from '../../core/scorer.js';
+import { findShow, commitAttempt, normalizeLook, ownedItems, bestAttempt } from '../../core/game.js';
+import { suggest } from '../../core/suggest.js';
+import { inesLine, colorwayName } from '../../core/feedback.js';
+
+const COVER_SLOTS = ['dress', 'top', 'bottom'];
+
+export function itemInfo(item) {
+  const uses = item.uses.map((u) => `${REGION_NAMES[u.region] || u.region}, ${u.from === u.to ? u.from : `${u.from}–${u.to}`} (${u.basis === 'sold' ? 'sold there' : u.basis === 'made' ? 'made there' : 'worn'}; ${u.provisional ? 'still being checked' : u.ev.toLowerCase()})`);
+  const notes = item.uses.map((u) => u.note).filter(Boolean);
+  const colorLine = item.locked ? item.lockReason : item.colorways[0].ev === 'DOCUMENTED' ? `Default colors follow the museum record (${item.colorways[0].src}). Other colors are the game's own interpretation.` : 'Colors are the game\'s own interpretation.';
+  openDialog({
+    title: item.name,
+    body: h('div', {},
+      h('p', {}, item.info),
+      h('p', {}, h('strong', {}, 'Where and when: '), uses.join('; '), '.'),
+      notes.length ? h('p', { class: 'small muted' }, notes.join(' ')) : null,
+      h('p', {}, h('strong', {}, 'Cloth and making: '), `${item.textile}; ${item.technique}.`),
+      h('p', {}, h('strong', {}, 'Colors: '), colorLine),
+      h('p', { class: 'small muted' }, `Credit: ${item.credit}. Origin: ${item.origin}.`)),
+    actions: [{ label: 'Close', kind: '' }],
+  });
+}
+
+export function describeLook(look) {
+  if (!look.length) return 'Nothing on yet.';
+  return `Wearing: ${look.map((e) => { const it = ITEMS_BY_ID[e.id]; return `${it.name} (${colorwayName(CONTENT, it, e.cw)})`; }).join(', ')}.`;
+}
+
+export function lookStatus(look) {
+  const res = resolveLook(look, CONTENT);
+  if (!res.ok) return { ok: false, text: 'Something in this look can\'t be used.' };
+  const c = coverage(res.rows);
+  if (c.ok) return { ok: true, text: 'Ready to walk.' };
+  const msg = {
+    'no-coverage': 'Add a dress, or a top and a bottom.',
+    'no-top': 'Add a top to go with the bottom.',
+    'no-bottom': 'Add a bottom or wrapper to go with the top.',
+    'no-footwear': 'Add shoes to walk.',
+    'dress-with-separates': 'A dress can\'t be worn with a separate top or bottom.',
+  }[c.reason];
+  return { ok: false, text: msg || 'This look isn\'t complete yet.' };
+}
+
+let tick = null;
+
+export function stylingScreen() {
+  const s = app.session;
+  const p = working();
+  const show = s && findShow(p, s.showId);
+  if (!show || show.status !== 'open') { setTimeout(() => go('house'), 0); return h('div'); }
+  const brief = BRIEFS[show.briefId];
+  music(brief.theme);
+  const avatar = p.avatar;
+  const owned = show.unlocked;
+  s.tab = s.tab || 'dress';
+  const fits = (id) => ITEMS_BY_ID[id].slot !== 'head' || headwearFits(id, avatar).ok;
+
+  const preview = h('div', { class: 'preview', id: 'look-preview' });
+  const desc = h('p', { class: 'outfit-desc', id: 'outfit-desc', 'aria-live': 'polite' });
+  const validity = h('p', { class: 'validity', id: 'validity' });
+  const walkBtn = btn(avatar.wheelchair ? 'Roll the runway' : 'Walk the runway', () => walk(), { class: 'btn big', id: 'walk' });
+  const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Wardrobe sections' });
+  const items = h('div', { class: 'items', id: 'items', role: 'tabpanel' });
+  const cwRow = h('div', { class: 'colorways', id: 'colorways', role: 'group', 'aria-label': 'Colors' });
+  const timerEl = h('span', { class: 'timer', id: 'timer', role: 'timer', 'aria-live': 'off' });
+
+  const bySlot = (look) => new Map(look.map((e) => [ITEMS_BY_ID[e.id].slot, e]));
+  const change = (fn) => {
+    s.undo.push(s.look.map((e) => ({ ...e })));
+    if (s.undo.length > 60) s.undo.shift();
+    s.look = fn(s.look.map((e) => ({ ...e })));
+    paint();
+  };
+  const toggleItem = (id) => change((look) => {
+    const it = ITEMS_BY_ID[id];
+    const cur = bySlot(look).get(it.slot);
+    let next = look.filter((e) => ITEMS_BY_ID[e.id].slot !== it.slot);
+    if (cur && cur.id === id) { announce(`Took off ${it.name}.`); return next; }
+    if (it.slot === 'dress') next = next.filter((e) => !['top', 'bottom'].includes(ITEMS_BY_ID[e.id].slot));
+    if (it.slot === 'top' || it.slot === 'bottom') next = next.filter((e) => ITEMS_BY_ID[e.id].slot !== 'dress');
+    next.push({ id, cw: it.colorways[0].id });
+    announce(`Put on ${it.name}.`);
+    return next;
+  });
+
+  function paint() {
+    const look = s.look;
+    preview.replaceChildren(svgEl(figureSvg({ avatar, look, pose: avatar.wheelchair ? 'standing' : avatar.pose, uid: 'sty' }, { title: describeLook(look) })));
+    desc.textContent = describeLook(look);
+    const st = lookStatus(look);
+    validity.textContent = st.text;
+    validity.className = `validity ${st.ok ? 'ok' : 'no'}`;
+    walkBtn.disabled = !st.ok || app.busy;
+    walkBtn.setAttribute('aria-describedby', 'validity');
+    const equipped = bySlot(look);
+    // tabs
+    tabs.replaceChildren();
+    for (const slot of SLOT_ORDER) {
+      if (!owned.some((id) => ITEMS_BY_ID[id].slot === slot)) continue;
+      const t = h('button', { type: 'button', class: `chip${equipped.has(slot) ? ' has' : ''}`, role: 'tab', 'aria-selected': String(s.tab === slot), id: `tab-${slot}` }, SLOT_LABELS[slot]);
+      t.addEventListener('click', () => { s.tab = slot; paint(); });
+      tabs.append(t);
+    }
+    // items
+    items.replaceChildren();
+    for (const id of owned.filter((x) => ITEMS_BY_ID[x].slot === s.tab).sort((a, b) => ITEMS_BY_ID[a].name.localeCompare(ITEMS_BY_ID[b].name))) {
+      const it = ITEMS_BY_ID[id];
+      const on = equipped.has(it.slot) && equipped.get(it.slot).id === id;
+      const fit = it.slot === 'head' ? headwearFits(id, avatar) : { ok: true };
+      const cw = on ? equipped.get(it.slot).cw : it.colorways[0].id;
+      const card = h('div', { class: 'item-wrap' });
+      const b = h('button', { type: 'button', class: 'item', 'aria-pressed': String(on), id: `item-${id}`, disabled: !fit.ok, 'aria-describedby': fit.ok ? null : `why-${id}` },
+        h('span', { class: 'n' }, it.name),
+        dots(colorsFor(it, cw)),
+        h('span', { class: 'sub' }, on ? 'On · tap to take off' : fit.ok ? (it.locked ? 'Colors set by its cloth' : 'Tap to put on') : 'Doesn\'t fit over your covering'));
+      b.addEventListener('click', () => toggleItem(id));
+      const info = h('button', { type: 'button', class: 'info-btn', 'aria-label': `About ${it.name}`, id: `info-${id}` }, 'i');
+      info.addEventListener('click', (e) => { e.stopPropagation(); itemInfo(it); });
+      card.style.position = 'relative';
+      card.append(b, info);
+      if (!fit.ok) card.append(h('p', { class: 'small muted', id: `why-${id}` }, fit.reason));
+      items.append(card);
+    }
+    // colorways for the equipped piece in this tab
+    cwRow.replaceChildren();
+    const cur = equipped.get(s.tab);
+    if (cur) {
+      const it = ITEMS_BY_ID[cur.id];
+      if (it.colorways.length > 1) {
+        cwRow.append(h('span', { class: 'small muted' }, 'Colors: '));
+        for (const cw of it.colorways) {
+          const name = colorwayName(CONTENT, it, cw.id);
+          const c = h('button', { type: 'button', class: 'cw', 'aria-pressed': String(cw.id === cur.cw), 'aria-label': name, title: name, id: `cw-${it.id}-${cw.id}` }, dots(colorsFor(it, cw.id)));
+          c.addEventListener('click', () => change((look) => look.map((e) => (e.id === it.id ? { ...e, cw: cw.id } : e))));
+          cwRow.append(c);
+        }
+        cwRow.append(h('span', { class: 'small', 'aria-live': 'polite' }, ` ${colorwayName(CONTENT, it, cur.cw)}`));
+      } else if (it.locked) {
+        cwRow.append(h('span', { class: 'small muted' }, `${it.name}: ${it.lockReason}`));
+      }
+    }
+    undoBtn.disabled = s.undo.length === 0;
+  }
+
+  const undoBtn = btn('Undo', () => { if (!s.undo.length) return; s.look = s.undo.pop(); announce('Undone.'); paint(); }, { class: 'btn secondary small', id: 'undo' });
+  const clearBtn = btn('Clear', () => change(() => []), { class: 'btn secondary small', id: 'clear' });
+
+  async function walk() {
+    if (app.busy) return;
+    const st = lookStatus(s.look);
+    if (!st.ok) { toast(st.text); return; }
+    app.busy = true;
+    walkBtn.disabled = true;
+    stopTimer();
+    const r = commitAttempt(working(), s.showId, s.look);
+    if (!r.ok) {
+      app.busy = false;
+      paint();
+      toast(r.reason === 'unavailable' ? 'This look can\'t be scored: some of its research data is missing.' : 'This look can\'t walk right now.');
+      return;
+    }
+    let saved = { ok: true };
+    if (!r.duplicate) saved = await commit(r.profile, 'this result');
+    s.lastAttemptN = r.attempt.n;
+    s.lastEvents = r.duplicate ? null : r.events;
+    s.saved = saved.ok;
+    s.duplicate = r.duplicate;
+    app.busy = false;
+    go('runway');
+  }
+
+  // Restyle panel: previous score and Inés's suggestion
+  let restylePanel = null;
+  const prev = bestAttempt(show) && show.attempts.at(-1);
+  if (s.restyle && prev) {
+    const sg = suggest(prev.look, brief, CONTENT, ownedItems(working()).filter((id) => show.unlocked.includes(id)), fits);
+    const line = sg.ok ? inesLine(sg.best, CONTENT, show.showId, prev.n) : { text: 'No single-change suggestion found.', gain: 0 };
+    restylePanel = h('div', { class: 'card judge' },
+      svgEl(castPortrait('ines', { size: 72 }), 'portrait'),
+      h('div', {},
+        h('strong', {}, 'Inés Ortega · Restyle'),
+        h('p', { class: 'small' }, `Last walk: ${prev.result.total} (Theme ${prev.result.T}, Color ${prev.result.C}, Craft ${prev.result.K === null ? 'not scored' : prev.result.K}, Creativity ${prev.result.P}). Your rivals and the brief stay the same.`),
+        h('p', {}, line.text, line.gain ? ` (+${line.gain})` : ''),
+        sg.ok && sg.best ? btn('Try it', () => change(() => sg.best.look.map((e) => ({ id: e.id, cw: e.cw ?? ITEMS_BY_ID[e.id].colorways[0].id }))), { class: 'btn small secondary', id: 'apply-tip' }) : null));
+  }
+
+  // Relaxed timer: pauses in the background and while a panel is open; never submits an incomplete look.
+  function stopTimer() { if (tick) clearInterval(tick); tick = null; }
+  function startTimer() {
+    stopTimer();
+    if (!p.settings.timer) { timerEl.remove(); return; }
+    if (s.timerLeft == null) s.timerLeft = p.settings.timerSeconds;
+    const show = () => {
+      const m = Math.floor(s.timerLeft / 60);
+      const sec = String(s.timerLeft % 60).padStart(2, '0');
+      timerEl.textContent = `${m}:${sec}`;
+      timerEl.setAttribute('aria-label', `${m} minutes ${sec} seconds left`);
+      timerEl.classList.toggle('low', s.timerLeft <= 20);
+    };
+    show();
+    tick = setInterval(() => {
+      if (!document.body.contains(timerEl)) { stopTimer(); return; }
+      if (document.hidden || dialogOpen()) return;
+      s.timerLeft = Math.max(0, s.timerLeft - 1);
+      show();
+      if (s.timerLeft === 0) {
+        stopTimer();
+        if (lookStatus(s.look).ok) { announce('Time! Walking now.'); toast('Time! Walking now.'); walk(); }
+        else { announce('Time is up. Finish the look when you\'re ready; nothing walks until it\'s complete.'); toast('Time is up. Finish the look when you\'re ready.'); timerEl.textContent = 'Time'; }
+      }
+    }, 1000);
+  }
+
+  paint();
+  setTimeout(startTimer, 0);
+  const top = topbar(brief.title, { back: () => { stopTimer(); go('house'); } });
+  top.append(timerEl);
+  return h('div', {},
+    top,
+    h('main', { class: 'screen' },
+      restylePanel,
+      h('div', { class: 'styling' },
+        h('div', {}, preview, validity, desc, h('div', { class: 'row' }, undoBtn, clearBtn, walkBtn)),
+        h('div', {}, h('h2', { class: 'visually-hidden' }, 'Wardrobe'), tabs, cwRow, items,
+          h('p', { class: 'small muted' }, 'Unlock more pieces in the Wardrobe shop. Tap ⓘ to see where and when a piece comes from.')))));
+}
+
+export { retryPending };
