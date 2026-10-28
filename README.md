@@ -1,11 +1,11 @@
-# Runway Through Time, v0.1.0 (test candidate)
+# Runway Through Time, v0.1.3 (test candidate)
 
 A single-player fashion-history styling game for the browser. Pick a brief set in a real place and time, style a look, walk (or roll) the runway with three rivals, hear four judges explain their scores, then restyle with Inés and try again.
 
 ## What to open
 
 - **Play it locally:** serve the `site/` folder over HTTP (for example `npm run serve`, then open http://127.0.0.1:8080/). Opening `index.html` straight from disk won't load the modules.
-- **Deploy:** `site/` is the whole deployable game, with `index.html` at its root. It works at its own origin (Netlify or Cloudflare Pages read `site/_headers`) and also nested at `games/runway-through-time/`.
+- **Deploy:** `site/` is the whole deployable game, with `index.html` at the root of its own dedicated HTTPS origin/subdomain. Use a host that applies `site/_headers`, such as Netlify. Do not place it beside unrelated applications on a shared origin: path prefixes do not isolate localStorage, Web Locks, or service-worker caches. All scripts on the same origin are equally trusted. Keep the domain stable so browser saves remain accessible; export a backup before any domain change.
 - **Read first:** `docs/content-flags.md` (what's still being checked), `docs/decisions.md`, `docs/tests.md`.
 
 ## What to try on an iPhone or iPad
@@ -15,7 +15,7 @@ A single-player fashion-history styling game for the browser. Pick a brief set i
 3. Tap **Restyle with Inés**, try her suggestion, walk again. Rewards only pay the increase.
 4. Tap **Save my look**, then **Photo**, and try **Share or Save to Files**.
 5. In **Settings and saves**: **Download save backup**, set a PIN, then switch profiles and reopen it.
-6. Add the game to the Home Screen and check it opens offline. The Home Screen app keeps separate saves from Safari; move them with a backup file or a Save Code.
+6. Add the game to the Home Screen and check it opens offline. Storage sharing with Safari varies by platform/version; use a backup file or Save Code if progress does not appear in both.
 7. Turn the silent switch on and off to hear whether music plays.
 
 ## What isn't done or isn't verified
