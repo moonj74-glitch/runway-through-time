@@ -145,8 +145,9 @@ export async function runImport(text, { after } = {}) {
     if (!o.ok) { toast('That profile is open in another tab. Nothing was changed.'); return; }
   }
   const release = async () => { if (!app.memoryOnly && !wasOpen) await app.store.close(); };
-  const stored = app.memoryOnly ? null : app.store.read(s.profileId).main;
-  const destination = app.memoryOnly ? app.memoryProfiles.get(s.profileId) : (stored && stored.valid ? stored.profile : null);
+  const stored = app.memoryOnly ? null : app.store.read(s.profileId);
+  const local = stored && (stored.main?.valid ? stored.main : stored.backup?.valid ? stored.backup : null);
+  const destination = app.memoryOnly ? app.memoryProfiles.get(s.profileId) : (local ? local.profile : null);
   let pin = null;
   if (destination && destination.pin) {
     pin = await pinPrompt({ title: 'PIN needed', text: `"${destination.nickname}" has a PIN. Enter it to replace that profile.` });
@@ -162,9 +163,12 @@ export async function runImport(text, { after } = {}) {
     if (after) after(); else rerender();
     return;
   }
-  const w = await app.store.restore(authorized.profile);
+  const controller = new AbortController();
+  const finalCheck = openDialog({ title: 'Preparing restore', body: h('p', {}, 'Checking the final save. Nothing is replaced until this finishes.'), actions: [{ label: 'Cancel', value: 'cancel' }], onClose: (v) => { if (v === 'cancel') controller.abort(); } });
+  const w = await app.store.restore(authorized.profile, { pin, signal: controller.signal });
+  finalCheck.close('done');
   if (!w.ok) {
-    toast(w.reason === 'quota' ? 'This device\'s storage is full. Nothing was changed.' : 'The restore couldn\'t be saved. Nothing was changed.');
+    toast(w.reason === 'pin' ? 'The destination PIN changed or did not match. Nothing was changed.' : w.reason === 'quota' ? 'This device\'s storage is full. Nothing was changed.' : 'The restore could not be completed. Nothing was changed.');
     if (!wasOpen) await app.store.close();
     return;
   }
@@ -212,5 +216,5 @@ export function profilesScreen() {
       h('div', { class: 'row' },
         btn('Restore backup from file', () => pickBackupFile(), { class: 'btn secondary', id: 'restore-file-btn' }),
         btn('Paste a Save Code', () => pasteCodeDialog(), { class: 'btn secondary', id: 'paste-code-btn' })),
-      h('p', { class: 'small muted' }, 'On iPhone and iPad, a Home Screen app keeps its own saves, separate from Safari. Use a backup file or Save Code to move between them.')));
+      h('p', { class: 'small muted' }, 'Storage sharing between Safari and a Home Screen app varies by device and version. Use a backup file or Save Code if your progress does not appear in both.')));
 }

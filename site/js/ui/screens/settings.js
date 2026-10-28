@@ -115,7 +115,7 @@ export function settingsScreen() {
         h('p', { class: 'notice small' }, 'Backups and Save Codes are private plain text. Anyone holding one can read it, edit it or remove a PIN from it, so keep them somewhere private.'),
         h('p', { class: 'small muted' }, persistText),
         app.memoryOnly ? h('p', { class: 'notice bad small' }, 'Saving isn\'t working in this browser right now. Download a backup before you close the page.') : null,
-        h('p', { class: 'small muted' }, 'On iPhone and iPad, the Home Screen app keeps separate saves from Safari. Move between them with a backup file or Save Code.')),
+        h('p', { class: 'small muted' }, 'Storage sharing between Safari and a Home Screen app varies by device and version. Use a backup file or Save Code if your progress does not appear in both.')),
       h('section', { class: 'card' },
         h('h2', {}, 'Sound'),
         slider('Music volume', 'music', 0, 10),

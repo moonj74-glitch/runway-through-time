@@ -4,6 +4,7 @@
 // missing, a localStorage lease with a heartbeat, which is best-effort), plus saveSeq checks before every
 // write and the storage event, which marks other tabs stale immediately. There is never any merging.
 import { validateProfile } from './validate.js';
+import { prepareRestoreInWorker } from './importer.js';
 
 export const NS = 'rtt1';
 export const keyMain = (id) => `${NS}:profile:${id}`;
@@ -209,28 +210,25 @@ export class Store {
     return { ok: true, profile: next };
   }
 
-  // Restores a validated snapshot as a whole. If a profile with this ID exists it is replaced, keeping
-  // that destination's own PIN setting; the caller must already have checked the destination's PIN.
-  async restore(snapshot) {
-    if (!validateProfile(snapshot).ok) return { ok: false, reason: 'invalid' };
+  // Final authentication, semantic validation and serialization stay in a bounded worker.
+  async restore(snapshot, { pin = null, signal } = {}) {
+    if (!snapshot || !/^p-[a-z0-9]+$/.test(snapshot.profileId)) return { ok: false, reason: 'invalid' };
     const id = snapshot.profileId;
-    const existing = this.read(id).main;
-    const pin = existing && existing.valid ? existing.profile.pin : snapshot.pin;
     return this._withWriteLock(id, async () => {
-      const curRaw = this._get(keyMain(id));
-      let seq = 0;
-      try { seq = JSON.parse(curRaw).saveSeq || 0; } catch { /* none or damaged */ }
-      const next = { ...snapshot, pin, saveSeq: Math.max(seq, snapshot.saveSeq) + 1, writer: this.sessionId };
-      if (!validateProfile(next).ok) return { ok: false, reason: 'invalid' };
-      const text = JSON.stringify(next);
+      const mainRaw = this._get(keyMain(id)), backupRaw = this._get(keyBackup(id));
+      const ready = await prepareRestoreInWorker({ snapshot, mainRaw, backupRaw, writer: this.sessionId, pin }, { signal });
+      if (!ready.ok) return ready;
+      if (signal?.aborted) return { ok: false, reason: 'cancelled' };
+      if (this._get(keyMain(id)) !== mainRaw || this._get(keyBackup(id)) !== backupRaw || (this.openId === id && this.stale)) return { ok: false, reason: 'stale' };
+      const { text, profile: next } = ready;
       try {
-        if (existing && existing.valid) this.storage.setItem(keyBackup(id), curRaw);
+        if (ready.backupRaw !== null) this.storage.setItem(keyBackup(id), ready.backupRaw);
         this.storage.setItem(keyMain(id), text);
       } catch (e) {
         return { ok: false, reason: e && e.name === 'QuotaExceededError' ? 'quota' : 'blocked' };
       }
       const check = this._get(keyMain(id));
-      if (check !== text || !validateProfile(JSON.parse(check)).ok) return { ok: false, reason: 'verify' };
+      if (check !== text) return { ok: false, reason: 'verify' };
       if (this.openId === id) this.lastSeq = next.saveSeq;
       return { ok: true, profile: next };
     });
