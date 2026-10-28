@@ -7,7 +7,7 @@ import { CARDS, CARD_ORDER, ARCHIVE_NOTE } from './cards.js';
 
 export const CONTENT_VERSION = 'content-0.1.0';
 export const GAME_ID = 'runway-through-time';
-export const GAME_VERSION = '0.1.6';
+export const GAME_VERSION = '0.1.7';
 
 export const CONTENT = Object.freeze({
   version: CONTENT_VERSION,

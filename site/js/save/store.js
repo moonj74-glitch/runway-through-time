@@ -85,7 +85,11 @@ export class Store {
 
   // Claims the writer role for a profile. Returns { ok: true } or { ok: false, reason: 'other-tab' }.
   async open(id) {
-    await this.close();
+    // Switching out must be explicit. Never discard a live writer session as a
+    // side effect of another restore/open, even if UI actions overlap.
+    if (this.openId || this._opening) return { ok: false, reason: 'other-tab' };
+    this._opening = true;
+    try {
     this.stale = false;
     if (this.locks) {
       const got = await new Promise((resolve) => {
@@ -109,6 +113,7 @@ export class Store {
     this.openId = id;
     this.lastSeq = null; // admission adopts a validated exact snapshot below
     return { ok: true };
+    } finally { this._opening = false; }
   }
 
   async close() {
