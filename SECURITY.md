@@ -27,6 +27,9 @@ fallback. Listing, admission, recovery and ordinary gameplay writes also validat
 PIN changes update both recoverable records in the same verified transaction. Portable sequence
 numbers are ignored when restoring: the locked local destination determines the next sequence,
 with explicit rollover for legacy ceiling values. Exact-byte checks still reject concurrent changes.
+Settings can restore only its currently open profile. A backup for a different profile is refused
+before destination lookup or lock acquisition; restore it from Profiles after switching out. This
+keeps the active profile's writer ownership intact on success, cancellation and failure paths.
 
 ## Remaining platform acceptance
 
