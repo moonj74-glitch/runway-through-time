@@ -129,8 +129,8 @@ function legParts(rg, leg, tone) {
   const out = [];
   if (!leg.prosthetic) {
     const poly = [...leg.outer, ...leg.inner.slice().reverse()];
-    out.push(pathEl(smoothPath(poly, true, 0.35), tone.rgb));
-    out.push(pathEl(footPath(leg.foot), tone.rgb));
+    out.push(pathEl(smoothPath(poly, true, 0.35), tone.rgb, { stroke: tone.shade, 'stroke-width': 0.6 }));
+    out.push(pathEl(footPath(leg.foot), tone.rgb, { stroke: tone.shade, 'stroke-width': 0.6 }));
     return out;
   }
   // Prosthetic: residual limb to just above the knee, a socket, a pylon and a foot shell.
@@ -157,15 +157,34 @@ export function footPath(f) {
   return smoothPath(pts, true, 0.4);
 }
 
+function skinShade(rgb) {
+  const t = SKIN_TONES.find((x) => x.rgb === rgb);
+  return t ? t.shade : rgb;
+}
+
 export function armSkin(rg, tone) {
-  return ['L', 'R'].map((s) => pathEl(smoothPath(armPolygon(rg.arms[s], s), true, 0.35), tone.rgb));
+  return ['L', 'R'].map((s) => pathEl(smoothPath(armPolygon(rg.arms[s], s), true, 0.35), tone.rgb, { stroke: skinShade(tone.rgb), 'stroke-width': 0.6 }));
+}
+
+export function handPts(arm) {
+  const h = arm.hand;
+  const dx = arm.wrist.x - arm.elbow.x;
+  const dy = arm.wrist.y - arm.elbow.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len; const uy = dy / len; // along the forearm
+  const nx = -uy; const ny = ux;
+  const at = (a, b) => P(arm.wrist.x + ux * a + nx * b, arm.wrist.y + uy * a + ny * b);
+  const inner = Math.sign((CX - arm.wrist.x) * nx + 0.0001) || 1; // the thumb faces the body
+  const w = h.rx;
+  const L = h.ry * 1.9;
+  const side = (sg) => (sg === inner
+    ? [at(3, sg * (w + 0.4)), at(7, sg * (w + 2.4)), at(10.5, sg * (w + 1.2)), at(L * 0.75, sg * w * 0.8)]
+    : [at(4, sg * (w + 0.2)), at(L * 0.72, sg * w * 0.85)]);
+  return [at(-1.5, w * 0.82), ...side(1), at(L, w * 0.15), at(L, -w * 0.15), ...side(-1).reverse(), at(-1.5, -w * 0.82)];
 }
 
 export function handSkin(rg, tone) {
-  return ['L', 'R'].map((s) => {
-    const h = rg.arms[s].hand;
-    return el('ellipse', { cx: h.cx.toFixed(1), cy: h.cy.toFixed(1), rx: h.rx.toFixed(1), ry: h.ry, fill: tone.rgb });
-  });
+  return ['L', 'R'].map((s) => pathEl(smoothPath(handPts(rg.arms[s]), true, 0.42), tone.rgb, { stroke: tone.shade, 'stroke-width': 0.6 }));
 }
 
 export function bodyParts(rg, avatar) {
@@ -236,24 +255,55 @@ export function headParts(rg, avatar, uid) {
     for (const s of [-1, 1]) out.push(el('ellipse', { cx: (h.cx + s * (h.rx - 0.5)).toFixed(1), cy: (h.cy + 2).toFixed(1), rx: 3.6, ry: 6, fill: tone.shade }));
     out.push(el('ellipse', { cx: h.cx, cy: h.cy.toFixed(1), rx: h.rx, ry: h.ry, fill: tone.rgb }));
   }
-  out.push(...faceParts(rg, tone));
+  out.push(...faceParts(rg, tone, avatar));
   return out;
 }
 
-function faceParts(rg, tone) {
+function faceParts(rg, tone, avatar) {
   const h = rg.head;
   const y = h.cy + 1;
   const out = [];
+  const brow = avatar && avatar.covering === 'none' ? shadeHex(HAIR_COLORS[avatar.hairColor] || '#2b1d16', -10) : '#2b1d16';
+  const lid = shadeHex(tone.rgb, -45);
   for (const s of [-1, 1]) {
-    const ex = h.cx + s * 7.8;
-    out.push(el('ellipse', { cx: ex.toFixed(1), cy: y.toFixed(1), rx: 2.5, ry: 3.1, fill: '#231a16' }));
-    out.push(el('circle', { cx: (ex + 0.8).toFixed(1), cy: (y - 1).toFixed(1), r: 0.8, fill: '#ffffff' }));
-    out.push(pathEl(`M${(ex - 4).toFixed(1)} ${(y - 6.5).toFixed(1)}Q${ex.toFixed(1)} ${(y - 9).toFixed(1)} ${(ex + 4).toFixed(1)} ${(y - 6.8).toFixed(1)}`, 'none', { stroke: '#2b1d16', 'stroke-width': 1.4, 'stroke-linecap': 'round' }));
+    const ex = h.cx + s * 8.2;
+    // eye: white, iris, pupil, highlight, upper lid
+    out.push(pathEl(`M${(ex - 3.9).toFixed(1)} ${y.toFixed(1)}Q${ex.toFixed(1)} ${(y - 3.8).toFixed(1)} ${(ex + 3.9).toFixed(1)} ${y.toFixed(1)}Q${ex.toFixed(1)} ${(y + 3).toFixed(1)} ${(ex - 3.9).toFixed(1)} ${y.toFixed(1)}Z`, '#fbf8f4'));
+    out.push(el('circle', { cx: (ex + s * 0.2).toFixed(1), cy: (y - 0.2).toFixed(1), r: 2.3, fill: '#4a2c1a' }));
+    out.push(el('circle', { cx: (ex + s * 0.2).toFixed(1), cy: (y - 0.2).toFixed(1), r: 1.2, fill: '#120b08' }));
+    out.push(el('circle', { cx: (ex + s * 0.2 + 0.9).toFixed(1), cy: (y - 1.2).toFixed(1), r: 0.75, fill: '#ffffff' }));
+    out.push(pathEl(`M${(ex - 4.2).toFixed(1)} ${(y + 0.2).toFixed(1)}Q${ex.toFixed(1)} ${(y - 4.4).toFixed(1)} ${(ex + 4.2).toFixed(1)} ${(y + 0.1).toFixed(1)}`, 'none', { stroke: lid, 'stroke-width': 1.3, 'stroke-linecap': 'round' }));
+    out.push(pathEl(`M${(ex + s * 3.8).toFixed(1)} ${(y - 0.6).toFixed(1)}l${(s * 1.4).toFixed(1)} -1.2`, 'none', { stroke: lid, 'stroke-width': 1, 'stroke-linecap': 'round' }));
+    // brow
+    out.push(pathEl(`M${(ex - 4.4).toFixed(1)} ${(y - 6.6).toFixed(1)}Q${(ex + s * 0.6).toFixed(1)} ${(y - 9.6).toFixed(1)} ${(ex + 4.6 * 1).toFixed(1)} ${(y - 7).toFixed(1)}`, 'none', { stroke: brow, 'stroke-width': 1.8, 'stroke-linecap': 'round' }));
+    // cheek
+    out.push(el('ellipse', { cx: (h.cx + s * 12).toFixed(1), cy: (y + 9.5).toFixed(1), rx: 3.6, ry: 2.3, fill: 'rgba(214,92,104,0.16)' }));
   }
-  out.push(pathEl(`M${h.cx - 1.5} ${(y + 7).toFixed(1)}Q${h.cx + 2.2} ${(y + 9.5).toFixed(1)} ${h.cx - 0.5} ${(y + 10.5).toFixed(1)}`, 'none', { stroke: tone.shade, 'stroke-width': 1.3, 'stroke-linecap': 'round' }));
-  out.push(pathEl(`M${h.cx - 5.5} ${(y + 15).toFixed(1)}Q${h.cx} ${(y + 19).toFixed(1)} ${h.cx + 5.5} ${(y + 15).toFixed(1)}`, 'none', { stroke: '#7a3b33', 'stroke-width': 1.6, 'stroke-linecap': 'round' }));
-  for (const s of [-1, 1]) out.push(el('ellipse', { cx: (h.cx + s * 11).toFixed(1), cy: (y + 10).toFixed(1), rx: 3.4, ry: 2.2, fill: 'rgba(214,92,104,0.16)' }));
+  // nose
+  out.push(pathEl(`M${(h.cx - 0.6).toFixed(1)} ${(y + 3).toFixed(1)}Q${(h.cx + 2.6).toFixed(1)} ${(y + 9).toFixed(1)} ${(h.cx + 0.2).toFixed(1)} ${(y + 10).toFixed(1)}`, 'none', { stroke: shadeHex(tone.rgb, -22), 'stroke-width': 1.3, 'stroke-linecap': 'round' }));
+  out.push(el('ellipse', { cx: (h.cx - 2.2).toFixed(1), cy: (y + 10.4).toFixed(1), rx: 1.1, ry: 0.7, fill: shadeHex(tone.rgb, -35) }));
+  out.push(el('ellipse', { cx: (h.cx + 2.2).toFixed(1), cy: (y + 10.4).toFixed(1), rx: 1.1, ry: 0.7, fill: shadeHex(tone.rgb, -35) }));
+  // lips: a gentle smile
+  const lip = mixHex(shadeHex(tone.rgb, -28), '#b5445a', 0.35);
+  const my = y + 15.2;
+  out.push(pathEl(`M${(h.cx - 6).toFixed(1)} ${my.toFixed(1)}Q${(h.cx - 3).toFixed(1)} ${(my - 1.8).toFixed(1)} ${h.cx.toFixed(1)} ${(my - 0.8).toFixed(1)}Q${(h.cx + 3).toFixed(1)} ${(my - 1.8).toFixed(1)} ${(h.cx + 6).toFixed(1)} ${my.toFixed(1)}Q${h.cx.toFixed(1)} ${(my + 5).toFixed(1)} ${(h.cx - 6).toFixed(1)} ${my.toFixed(1)}Z`, lip));
+  out.push(pathEl(`M${(h.cx - 5.6).toFixed(1)} ${(my + 0.2).toFixed(1)}Q${h.cx.toFixed(1)} ${(my + 1.9).toFixed(1)} ${(h.cx + 5.6).toFixed(1)} ${(my + 0.2).toFixed(1)}`, 'none', { stroke: shadeHex(lip, -35), 'stroke-width': 0.8 }));
+  out.push(el('ellipse', { cx: (h.cx + 1).toFixed(1), cy: (my + 2.4).toFixed(1), rx: 1.8, ry: 0.6, fill: 'rgba(255,255,255,0.22)' }));
   return out;
+}
+
+export function shadeHex(hex, amt) {
+  if (!hex || hex[0] !== '#') return hex;
+  const n = parseInt(hex.slice(1), 16);
+  const f = (c) => Math.max(0, Math.min(255, Math.round(c + (amt / 100) * (amt > 0 ? 255 - c : c))));
+  return `#${((f((n >> 16) & 255) << 16) | (f((n >> 8) & 255) << 8) | f(n & 255)).toString(16).padStart(6, '0')}`;
+}
+
+export function mixHex(a, b, t) {
+  const pa = parseInt(a.slice(1), 16); const pb = parseInt(b.slice(1), 16);
+  const ch = (x, sh) => (x >> sh) & 255;
+  const m = (sh) => Math.round(ch(pa, sh) + (ch(pb, sh) - ch(pa, sh)) * t);
+  return `#${((m(16) << 16) | (m(8) << 8) | m(0)).toString(16).padStart(6, '0')}`;
 }
 
 function strandPath(x, y0, y1, w) {
@@ -277,8 +327,8 @@ export function hairBack(rg, avatar, uid) {
   if (hs.kind === 'locs' || hs.kind === 'braids') {
     const w = hs.kind === 'locs' ? 5.4 : 3.6;
     const step = hs.kind === 'locs' ? 4.6 : 3.4;
-    const cap = ellipsePts(h.cx, h.cy - 4, hs.hw, h.ry + 4, 24, Math.PI, Math.PI * 2);
-    parts.push(pathEl(smoothPath([...cap, P(h.cx + hs.hw, h.cy + 4), P(h.cx - hs.hw, h.cy + 4)], true, 0.4), col));
+    const cap = ellipsePts(h.cx, h.cy - 2, h.rx + 3 + avatar.volume, h.ry + 4, 24, Math.PI, Math.PI * 2);
+    parts.push(pathEl(smoothPath([...cap, P(h.cx + h.rx + 3, h.cy + 8), P(h.cx - h.rx - 3, h.cy + 8)], true, 0.4), col));
     let i = 0;
     for (let x = h.cx - hs.hw + w / 2; x <= h.cx + hs.hw - w / 2 + 0.1; x += step, i++) {
       const jitter = ((i * 37) % 7) - 3;
@@ -321,9 +371,13 @@ export function hairFront(rg, avatar, uid) {
   const clipId = `${uid}-hairline`;
   const line = h.cy - (hs.kind === 'cap' ? 12 : 9);
   const clip = `<clipPath id="${clipId}"><path d="M0 0H240V${line.toFixed(1)}Q${h.cx} ${(line - 9).toFixed(1)} 0 ${line.toFixed(1)}Z"/></clipPath>`;
-  const d = smoothPath(hs.pts, true, 0.45);
+  const capPts = hs.kind === 'cap' || hs.kind === 'coils' || hs.kind === 'twists' ? hs.pts : ellipsePts(h.cx, h.cy - 1, h.rx + 2.5 + avatar.volume, h.ry + 3 + avatar.volume * 1.5, 28);
+  const d = smoothPath(capPts, true, 0.45);
   const tex = `${uid}-hair-${avatar.hair}`;
-  const parts = [`<g clip-path="url(#${clipId})">${pathEl(d, col)}${pathEl(d, `url(#${tex})`)}</g>`];
+  const topY = hs.kind === 'coils' || hs.kind === 'twists' ? hs.top : h.top - 3 - avatar.volume * 1.5;
+  const sw = (hs.kind === 'coils' || hs.kind === 'twists' ? hs.rx : h.rx) * 0.55;
+  const shine = hs.kind === 'cap' ? '' : pathEl(`M${(h.cx - sw).toFixed(1)} ${(topY + 8).toFixed(1)}Q${h.cx.toFixed(1)} ${(topY + 3).toFixed(1)} ${(h.cx + sw * 0.9).toFixed(1)} ${(topY + 7).toFixed(1)}`, 'none', { stroke: 'rgba(255,255,255,0.2)', 'stroke-width': 2.4, 'stroke-linecap': 'round' });
+  const parts = [`<g clip-path="url(#${clipId})">${pathEl(d, col)}${pathEl(d, `url(#${tex})`)}${shine}</g>`];
   if (['locs', 'braids', 'waves', 'straight'].includes(hs.kind)) {
     // hair falling in front of the shoulders, framing the face
     const len = Math.max(h.chin - 2, hs.len - 6);

@@ -6,7 +6,7 @@
 // Generators read the frozen rig and never change it.
 import { P, lerp, smoothPath, polyPath, mirrorX, ellipsePts, grow } from './geom.js';
 import { CX, FLOOR } from './bodies.js';
-import { headAnchor } from './person.js';
+import { headAnchor, handPts } from './person.js';
 import { FIT_TABLE, HAIR_VOLUME_SCALE } from '../content/fit.js';
 
 // Half-width of the torso at height y.
@@ -156,6 +156,30 @@ function skirtRight(rg, topY, topHW, length, kind, e) {
   return pts;
 }
 
+// Soft fabric folds: curved shadow and highlight strokes from a top line to the hem, inside the outline.
+function folds(rg, outline, topY, hy, n = 4) {
+  const below = outline.filter((p) => p.y >= hy - 6);
+  if (below.length < 2 || hy - topY < 30) return [];
+  const xs = below.map((p) => p.x);
+  const x0 = Math.min(...xs);
+  const x1 = Math.max(...xs);
+  const mid = (x0 + x1) / 2;
+  const half = (x1 - x0) / 2;
+  const topHalf = Math.max(6, sideAt(rg, Math.min(topY + 4, rg.y.hip)) * 0.7);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const f = (i + 0.5) / n * 2 - 1; // -1..1
+    const xt = CX + f * topHalf * 0.8;
+    const xb = mid + f * half * 0.78;
+    const cy = lerp(topY, hy, 0.55);
+    const d = `M${xt.toFixed(1)} ${(topY + 6).toFixed(1)}Q${lerp(xt, xb, 0.35).toFixed(1)} ${cy.toFixed(1)} ${xb.toFixed(1)} ${(hy - 3).toFixed(1)}`;
+    out.push({ group: 'body', d, pts: [], fill: 'none', stroke: 'rgba(0,0,0,0.13)', strokeWidth: 1.6, line: true });
+    const d2 = `M${(xt + 2.2).toFixed(1)} ${(topY + 10).toFixed(1)}Q${(lerp(xt, xb, 0.35) + 2.4).toFixed(1)} ${cy.toFixed(1)} ${(xb + 3).toFixed(1)} ${(hy - 5).toFixed(1)}`;
+    out.push({ group: 'body', d: d2, pts: [], fill: 'none', stroke: 'rgba(255,255,255,0.14)', strokeWidth: 1.4, line: true });
+  }
+  return out;
+}
+
 function sway(rg) {
   return rg.pose === 'walkA' ? 5 : rg.pose === 'walkB' ? -5 : 0;
 }
@@ -254,6 +278,7 @@ function dress(rg, a, colors) {
   }
   outline = clampRoll(rg, shiftHem(outline, rg.y.hip, hy, rg.seated ? 0 : sway(rg)), rg.chair ? rg.chair.seatY - 20 : Infinity);
   const parts = [part('body', outline, colors[0], { tex: a.texture })];
+  if (!['tube', 'column'].includes(a.skirt) || a.length === 'floor') parts.push(...folds(rg, outline, rg.seated ? rg.legs.R.knee.y - 4 : Math.max(waistLine, rg.y.hip - 10), hy, a.skirt === 'full' || a.skirt === 'wrap-full' ? 5 : 3));
   if (a.bow || a.skirt === 'wrap-full' || a.skirt === 'swag') parts.push(...accentFolds(rg, a, colors, waistLine, hy));
   if (sleeved) parts.push(...sleeves(rg, a.sleeve, colors[0], a.texture));
   if (a.train && !rg.seated) {
@@ -359,6 +384,10 @@ function trousers(rg, a, colors) {
     hems.push({ leg, y: hem });
   }
   parts.push(part('body', [P(CX - sideAt(rg, wy) - e * 0.6, wy - 2), P(CX + sideAt(rg, wy) + e * 0.6, wy - 2), P(CX + sideAt(rg, rg.y.hip) + e, rg.y.hip), P(CX - sideAt(rg, rg.y.hip) - e, rg.y.hip)], colors[0], { tex: a.texture, straight: true }));
+  for (const { leg, y } of hems) {
+    const pts = [P(leg.thigh.x, rg.y.crotch + 8), P(leg.knee.x, leg.knee.y), P(leg.ankle.x, y - 4)];
+    parts.push({ group: 'body', d: smoothPath(pts, false), pts: [], fill: 'none', stroke: 'rgba(0,0,0,0.16)', strokeWidth: 1.1, line: true });
+  }
   if (a.stripe) {
     for (const leg of legsOf(rg)) {
       const side = leg.knee.x > CX ? 1 : -1;
@@ -385,6 +414,7 @@ function skirt(rg, a, colors) {
   outline = mirrorJoin(outline);
   outline = clampRoll(rg, shiftHem(outline, rg.y.hip, hy, rg.seated ? 0 : sway(rg)), rg.chair ? rg.chair.seatY - 20 : Infinity);
   const parts = [part('body', outline, colors[0], { tex: a.texture })];
+  parts.push(...folds(rg, outline, rg.seated ? rg.legs.R.knee.y - 4 : rg.y.hip - 8, hy, 3));
   if (a.g === 'wrapper') {
     // overlapping front edge and the tuck at the waist
     const x0 = CX - sideAt(rg, wy) * 0.35;
@@ -565,8 +595,7 @@ function gloves(rg, a, colors) {
   const parts = [];
   for (const s of ['L', 'R']) {
     parts.push(...limbParts(rg.arms[s], 0.85, 2.0, 1.6).map((pts) => part('hand', pts, colors[0])));
-    const h = rg.arms[s].hand;
-    parts.push(part('hand', ellipsePts(h.cx, h.cy, h.rx + 1.2, h.ry + 1.2, 14), colors[0]));
+    parts.push(part('hand', grow(handPts(rg.arms[s]), 1.2), colors[0], { tension: 0.42 }));
     const tb = limbPoly(rg.arms[s], 0.85, 0.92, 2.2);
     parts.push(part('hand', tb, colors[1] || colors[0], { noSheen: true }));
   }
@@ -712,14 +741,35 @@ export function headwear(rg, a, colors, avatar, itemId) {
     for (let i = 0; i < 3; i++) parts.push(part('head', ellipsePts(CX + hw * 0.5 + i * 4, band - 6 - i * 3, 5, 2.6, 10), c2, { noSheen: true }));
     topY = band + 2 - ry;
   } else if (a.g === 'gele') {
-    const H = 46 * s;
-    const pts = [P(CX - hw * 1.05, band + 6), P(CX - hw * 1.75, band - 6), P(CX - hw * 1.6, band - H * 0.62), P(CX - hw * 0.7, band - H * 0.95), P(CX + hw * 0.2, band - H), P(CX + hw * 1.25, band - H * 0.8), P(CX + hw * 1.9, band - H * 0.25), P(CX + hw * 1.55, band + 2), P(CX + hw * 1.05, band + 6), P(CX, band + 9)];
-    parts.push(part('head', pts, c1, { tex: a.texture, tension: 0.4 }));
-    for (let i = 0; i < 5; i++) {
-      const t = i / 4;
-      parts.push({ group: 'head', d: `M${(CX - hw * 0.9 + t * hw * 1.6).toFixed(1)} ${(band + 4).toFixed(1)}Q${(CX - hw * 1.2 + t * hw * 2.6).toFixed(1)} ${(band - H * 0.5).toFixed(1)} ${(CX - hw * 1.4 + t * hw * 3.0).toFixed(1)} ${(band - H * (0.7 + 0.25 * Math.sin(t * Math.PI))).toFixed(1)}`, pts: [], fill: 'none', stroke: 'rgba(0,0,0,0.22)', strokeWidth: 1.3, line: true });
+    // A sculpted head tie: a wrapped band, a pleated fan rising behind, and a side wing.
+    const H = 50 * s;
+    const ox = CX + hw * 0.15;
+    const oy = band + 4;
+    const pleats = 7;
+    const fanParts = [];
+    for (let i = 0; i < pleats; i++) {
+      const a0 = Math.PI * (1.08 + (0.84 * i) / pleats);
+      const a1 = Math.PI * (1.08 + (0.84 * (i + 1)) / pleats);
+      const r0 = hw * 0.55;
+      const r1 = H * (0.82 + 0.18 * Math.sin((i / (pleats - 1)) * Math.PI)) + hw * 0.35;
+      const am = (a0 + a1) / 2;
+      const pts = [
+        P(ox + Math.cos(a0) * r0, oy + Math.sin(a0) * r0 * 0.8),
+        P(ox + Math.cos(a0) * r1, oy + Math.sin(a0) * r1 * 0.95),
+        P(ox + Math.cos(am) * (r1 + 5), oy + Math.sin(am) * (r1 + 5) * 0.95),
+        P(ox + Math.cos(a1) * r1, oy + Math.sin(a1) * r1 * 0.95),
+        P(ox + Math.cos(a1) * r0, oy + Math.sin(a1) * r0 * 0.8),
+      ];
+      fanParts.push(part('head', pts, i % 2 ? shade(c1, 14) : c1, { tex: a.texture, tension: 0.3, stroke: shade(c1, -30), strokeWidth: 0.8 }));
     }
-    topY = band - H;
+    const wing = [P(CX + hw * 0.8, band - 4), P(CX + hw * 2.0, band - H * 0.42), P(CX + hw * 2.15, band - H * 0.18), P(CX + hw * 1.15, band + 6)];
+    parts.push(part('head', wing, shade(c1, -8), { tex: a.texture, tension: 0.35, stroke: shade(c1, -30), strokeWidth: 0.8 }));
+    parts.push(...fanParts);
+    const bandPts = [P(CX - hw * 1.08, band + 8), P(CX - hw * 1.12, band - 6), P(CX, band - 12), P(CX + hw * 1.12, band - 6), P(CX + hw * 1.08, band + 8), P(CX, band + 11)];
+    parts.push(part('head', bandPts, c1, { tex: a.texture, tension: 0.35, stroke: shade(c1, -30), strokeWidth: 0.8 }));
+    for (const k of [0, 1]) parts.push({ group: 'head', d: `M${(CX - hw * 1.05).toFixed(1)} ${(band + 1 + k * 5).toFixed(1)}Q${CX.toFixed(1)} ${(band - 8 + k * 5).toFixed(1)} ${(CX + hw * 1.05).toFixed(1)} ${(band + 1 + k * 5).toFixed(1)}`, pts: [], fill: 'none', stroke: 'rgba(0,0,0,0.22)', strokeWidth: 1.1, line: true });
+    parts.push(part('head', ellipsePts(CX + hw * 0.95, band + 2, 4.5, 6, 12), shade(c1, -12), { noSheen: true }));
+    topY = Math.min(...fanParts.flatMap((f) => f.pts.map((q) => q.y)));
   } else if (a.g === 'headdress') {
     const H = 58 * s;
     for (let i = 0; i < 7; i++) {
