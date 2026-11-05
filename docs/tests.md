@@ -64,3 +64,13 @@ Emulation here is Chromium with an iPhone or iPad screen size, user agent and to
 - `npm run e2e` after `node tools/package.mjs`: **18 of 19 pass**. The economy test ("earn, unlock in fixed order ... fill and overwrite the Lookbook") timed out waiting for "Your Lookbook is full". It failed the same way on unchanged main. Played by script with a short pause between saves, the game saved ten looks and then showed the full-Lookbook question. So the test was clicking again before the previous save was stored. The test now waits for each save to be stored, and the economy test passes.
 - Fit check: every dress, on all five bodies, was drawn with a hijab, a leg prosthetic on either side and the wheelchair, with a coat or stockings. This was a scratch contact sheet, not committed. No garment-fit fault was visible at sheet size. Specific combinations reported by the review were not available here, so none was "corrected".
 - Not run: real Safari, iPhone and iPad.
+
+## 6. v0.1.10 on 2026-11-05 (branch `claude/runway-restyle-feedback`, on top of section 5's branch; Linux, Chromium only)
+
+- `npm test`: 180 of 180, including `tools/test/restyle-feedback.test.mjs`. That file covers the walk-to-walk comparison: signed changes, Craft not scored, ties, placements, none for a first or repeated walk, and no avatar or identity input in the function.
+- Browser, run one file at a time:
+  - `flow` 2/2: desktop and iPhone emulation. After the Restyle walk, "Since your last walk (walk 1)" shows with the right totals. It is absent for the repeated look.
+  - `interrupted` 1/1 (new): a reload after Walk, before the judges, is offered as "See the judges for walk 1" with the stored total. Opening it adds no attempt and pays nothing. Restyle still works afterwards.
+  - `economy` 1/1 (the fix from section 5).
+- Earlier, on main plus this change, the whole `npm run e2e` gave 18/20. The two failures were the economy test (failing on unmodified main too, fixed in section 5) and the PIN test below.
+- **Still failing, also on unmodified main:** `saves` 8/9. In the PIN test, restoring a PIN-less backup over a protected profile never shows the PIN box (`#pin-input`) within 30 s. Main at 4ee2e1c fails the same step in the same way, so it isn't caused by this change. Not investigated further here.

@@ -20,6 +20,7 @@
 
 ## Status
 
+- **v0.1.10 (branch, not merged):** Restyle compares each walk with the last one; a show interrupted after Walk offers that walk's judges. Built on `claude/vg-rt-judge-feedback`.
 - **v0.1.0 first playable test candidate.** All three themes, six briefs, 51 items, six cards, five bodies, the full avatar range, original cast, rivals and music. The full loop: brief → style → runway → explained judges → committed rewards → Restyle → save and reload → Lookbook → PNG.
 - Harlem briefs are test candidates with a test economy. New York and Lagos briefs are previews with rewards held.
 
@@ -35,7 +36,7 @@
 
 ## Latest test results
 
-See `docs/tests.md`. Summary: 139 unit tests and 19 browser tests passed (Chromium only).
+See `docs/tests.md`. v0.1.0: 139 unit tests and 19 browser tests passed (Chromium only). v0.1.10 (2026-11-05): 180/180 unit; flow, interrupted and economy browser tests pass; the PIN restore step in `saves` fails, also on unmodified main.
 
 ## When changing things
 
