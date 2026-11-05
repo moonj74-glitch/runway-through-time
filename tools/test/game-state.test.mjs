@@ -312,19 +312,20 @@ test('feedback: variant pick is FNV-1a32(showId:attempt:judge) mod n', () => {
   assert.equal(band(90), 'b1'); assert.equal(band(89), 'b2'); assert.equal(band(55), 'b3'); assert.equal(band(54), 'b4');
 });
 
-test('Try this: largest gain of 3 or more, else "No single-change suggestion found"', () => {
+test('Try this: largest gain of 3 or more, says which judges it helps, else says none was found', () => {
   const unlocked = ownedItems(mk());
   const weak = searchLooks(BRIEFS.HA, CONTENT, STARTER, { starts: 1, seed: 'weak' });
   const s = suggest(best.HA.at(-1).look, BRIEFS.HA, CONTENT, unlocked, () => true);
   assert.ok(s.ok);
   if (s.best) {
     assert.ok(s.best.gain >= 3);
-    const line = inesLine(s.best, CONTENT, 's-ha-x', 1);
+    const line = inesLine(s.best, CONTENT, 's-ha-x', 1, s.base);
     assert.ok(line.text.length > 10);
+    assert.match(line.text, / It raises (Theme|Color|Craft|Creativity) \(\d+ to \d+\)/);
   }
   const top = suggest(best.HA[0].look, BRIEFS.HA, CONTENT, unlocked, () => true);
   assert.equal(top.best, null, 'a 100 look has no improving change');
-  assert.equal(inesLine(null, CONTENT, 's', 1).text, 'No single-change suggestion found.');
+  assert.match(inesLine(null, CONTENT, 's', 1).text, /^I can't find one change that adds 3 points or more\./);
   assert.ok(weak.length >= 0);
 });
 

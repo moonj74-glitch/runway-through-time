@@ -1,5 +1,15 @@
 # Change notes
 
+## Unreleased (branch `claude/vg-rt-judge-feedback`, 2026-11-05)
+
+- Inés's Try this now says which judges the change helps, with their scores before and after. For example: "It raises Color (60 to 75), but lowers Creativity (80 to 75)." Craft is left out when it is unscored.
+- When no single change adds 3 points or more, Inés says so plainly. She no longer says "No single-change suggestion found."
+- Two judge lines rewritten:
+  - Odette: "So is too much else" was unclear.
+  - Marcus: "ran out of fingers" was a body-part idiom.
+- "finger" and "fingers" join the banned-word list (test T9).
+- No scoring, content IDs or save fields changed, so `CONTENT_VERSION` and `SCORER_VERSION` stay the same.
+
 ## v0.1.0 (first playable test candidate)
 
 - First build from Pitch v2 (RTv5 Part 1) with the RTv33/RTv34/RTv36 corrections.

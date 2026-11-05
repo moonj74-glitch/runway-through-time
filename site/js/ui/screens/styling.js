@@ -182,7 +182,7 @@ export function stylingScreen() {
   const prev = bestAttempt(show) && show.attempts.at(-1);
   if (s.restyle && prev) {
     const sg = suggest(prev.look, brief, CONTENT, ownedItems(working()).filter((id) => show.unlocked.includes(id)), fits);
-    const line = sg.ok ? inesLine(sg.best, CONTENT, show.showId, prev.n) : { text: 'No single-change suggestion found.', gain: 0 };
+    const line = sg.ok ? inesLine(sg.best, CONTENT, show.showId, prev.n, sg.base) : inesLine(null);
     restylePanel = h('div', { class: 'card judge' },
       svgEl(castPortrait('ines', { size: 72 }), 'portrait'),
       h('div', {},

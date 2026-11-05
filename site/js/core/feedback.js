@@ -3,6 +3,7 @@
 import { fnv1a32 } from './hash.js';
 import { BANK, INES, SCHEME_NAMES } from '../content/comments.js';
 import { PRONOUN_WORDS } from '../content/identity.js';
+import { JUDGES } from '../content/cast.js';
 
 export function band(score) {
   if (score >= 90) return 'b1';
@@ -182,7 +183,21 @@ export function render(line, pronouns) {
   return fill(line.template, line.vars, pronouns);
 }
 
-export function inesLine(best, content, showId, attempt) {
+// Which judges' scores a suggested change raises or lowers, so the tip says why it helps.
+// Craft is left out when it is unscored before or after the change.
+export function changeEffect(base, after) {
+  const up = [], down = [];
+  for (const j of JUDGES) {
+    const a = base[j.category], b = after[j.category];
+    if (typeof a !== 'number' || typeof b !== 'number' || a === b) continue;
+    (b > a ? up : down).push(`${j.categoryName} (${a} to ${b})`);
+  }
+  const list = (xs) => (xs.length < 3 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+  if (!up.length) return '';
+  return ` It raises ${list(up)}${down.length ? `, but lowers ${list(down)}` : ''}.`;
+}
+
+export function inesLine(best, content, showId, attempt, base = null) {
   if (!best) return { text: INES.none[0], gain: 0 };
   const it = content.items[best.item];
   const vars = {
@@ -192,5 +207,6 @@ export function inesLine(best, content, showId, attempt) {
   };
   const t = pick(INES[best.type], showId, attempt, 'ines');
   const build = best.type === 'remove' ? '' : ` It's ${it.textile}${it.technique ? `, ${it.technique}` : ''}.`;
-  return { text: fill(t, vars, 'they') + build, gain: best.gain };
+  const why = base && best.result ? changeEffect(base, best.result) : '';
+  return { text: fill(t, vars, 'they') + build + why, gain: best.gain };
 }

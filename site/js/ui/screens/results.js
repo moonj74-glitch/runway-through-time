@@ -64,7 +64,7 @@ export function resultsScreen() {
   const ww = whatWorked(lines);
   const fits = (id) => ITEMS_BY_ID[id].slot !== 'head' || headwearFits(id, p.avatar).ok;
   const sg = suggest(attempt.look, brief, CONTENT, ownedItems(p).filter((id) => show.unlocked.includes(id)), fits);
-  const ines = sg.ok ? inesLine(sg.best, CONTENT, show.showId, attempt.n) : { text: 'No single-change suggestion found.', gain: 0 };
+  const ines = sg.ok ? inesLine(sg.best, CONTENT, show.showId, attempt.n, sg.base) : inesLine(null);
   const totals = [r.total, ...show.rivals.map((x) => x.result.total)];
   const places = placements(totals);
   const rows = [{ name: 'You', total: r.total, place: places[0], you: true }, ...show.rivals.map((x, i) => ({ name: `${rivalById(x.castId).name} (${PERSONAS[i].name})`, total: x.result.total, place: places[i + 1] }))].sort((a, b) => a.place - b.place || (a.you ? -1 : 1));

@@ -57,3 +57,10 @@ Emulation here is Chromium with an iPhone or iPad screen size, user agent and to
 - Performance on older phones.
 - A person's read of the whole comment bank in context (the human half of T9). Dialogue and fit review by Jason, including the contact-sheet sign-off.
 - Historical verification of the content: see `docs/content-flags.md`.
+
+## 5. Re-run on 2026-11-05 (branch `claude/vg-rt-judge-feedback`, Linux, Chromium only)
+
+- `npm test`: **176 of 176 pass** (main `4ee2e1c` already had 176 after the v0.1.1 to v0.1.9 fixes). The Try this test now also checks that Inés names the judges her change helps, with their scores before and after.
+- `npm run e2e` after `node tools/package.mjs`: **18 of 19 pass**. The economy test ("earn, unlock in fixed order ... fill and overwrite the Lookbook") timed out waiting for "Your Lookbook is full". It failed the same way on unchanged main. Played by script with a short pause between saves, the game saved ten looks and then showed the full-Lookbook question. So the test was clicking again before the previous save was stored. The test now waits for each save to be stored, and the economy test passes.
+- Fit check: every dress, on all five bodies, was drawn with a hijab, a leg prosthetic on either side and the wheelchair, with a coat or stockings. This was a scratch contact sheet, not committed. No garment-fit fault was visible at sheet size. Specific combinations reported by the review were not available here, so none was "corrected".
+- Not run: real Safari, iPhone and iPad.

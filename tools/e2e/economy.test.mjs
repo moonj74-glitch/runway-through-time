@@ -30,7 +30,13 @@ test('earn, unlock in fixed order, see the unlock in the next show, read a card,
       if (i === 0) {
         for (let k = 0; k < 10; k++) {
           await page.click('#save-look');
-          await page.waitForSelector('.toast');
+          // wait for this save to be stored, not just for any toast: a click while the previous save is
+          // still being written does not add a look
+          await page.waitForFunction((n) => {
+            const key = Object.keys(localStorage).find((x) => x.startsWith('rtt1:profile:'));
+            return key && JSON.parse(localStorage.getItem(key)).lookbook.length === n;
+          }, k + 1);
+          await page.waitForSelector('.toast:has-text("Saved to your Lookbook")');
           await page.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
         }
         await page.click('#save-look');

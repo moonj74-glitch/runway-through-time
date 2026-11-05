@@ -60,7 +60,7 @@ export const BANK = Object.freeze({
       ],
       b4: [
         'Most of this sits near the period, starting with the {item}. Come all the way in.',
-        'The {item} is visiting from nearby. So is too much else.',
+        'The {item} is visiting from a nearby decade, and so are too many other pieces.',
       ],
     },
     occasion: {
@@ -236,7 +236,7 @@ export const BANK = Object.freeze({
       ],
       b2: [
         'Too many accessories are crowding the {item}. Edit, edit.',
-        'I counted the accessories and ran out of fingers. Let the {item} breathe.',
+        'I counted the accessories and lost count. Let the {item} breathe.',
       ],
       b3: [
         'The accessories are drowning the look. Strip back to four, tops.',
@@ -264,7 +264,7 @@ export const INES = Object.freeze({
   swap: ['Swap the {other} for the {item}.', 'Trade the {other} for the {item}.'],
   add: ['Add the {item}.', 'Bring in the {item}.'],
   remove: ['Take off the {item}.', 'Let the {item} go this time.'],
-  none: ['No single-change suggestion found.'],
+  none: ['I can\'t find one change that adds 3 points or more. This look is close to its best, or it needs a bigger rethink.'],
 });
 
 // Words a comment line must never contain (test T9). Supplements, never replaces, a person's read.
@@ -272,5 +272,5 @@ export const BANNED = Object.freeze([
   'slim', 'slimming', 'flatter', 'flattering', 'figure', 'weight', 'fat', 'thin', 'skinny', 'curvy', 'curves',
   'diet', 'dieting', 'body', 'bodies', 'skin', 'complexion', 'hair', 'face', 'size', 'petite', 'plus-size',
   'tummy', 'belly', 'hips', 'thighs', 'bust', 'legs', 'arms', 'shape', 'wheelchair', 'hijab', 'turban',
-  'headwrap', 'prosthetic', 'hearing', 'glasses', 'pose', 'beautiful body', 'pretty face',
+  'headwrap', 'prosthetic', 'hearing', 'glasses', 'pose', 'beautiful body', 'pretty face', 'finger', 'fingers',
 ]);
