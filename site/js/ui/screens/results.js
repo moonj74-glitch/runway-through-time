@@ -6,7 +6,7 @@ import { BRIEFS, CONTENT, ITEMS_BY_ID, CARDS, ECONOMY } from '../../content/inde
 import { JUDGES, PERSONAS } from '../../content/cast.js';
 import { castPortrait } from '../../art/stage.js';
 import { findShow, judgeLook, saveToLookbook, ownedItems, LOOKBOOK_SIZE, entitlement } from '../../core/game.js';
-import { judgeLines, whatWorked, render, inesLine } from '../../core/feedback.js';
+import { judgeLines, whatWorked, render, inesLine, sinceLastWalk } from '../../core/feedback.js';
 import { suggest } from '../../core/suggest.js';
 import { headwearFits } from '../../content/fit.js';
 import { placements } from '../../core/scorer.js';
@@ -65,6 +65,7 @@ export function resultsScreen() {
   const fits = (id) => ITEMS_BY_ID[id].slot !== 'head' || headwearFits(id, p.avatar).ok;
   const sg = suggest(attempt.look, brief, CONTENT, ownedItems(p).filter((id) => show.unlocked.includes(id)), fits);
   const ines = sg.ok ? inesLine(sg.best, CONTENT, show.showId, attempt.n, sg.base) : inesLine(null);
+  const since = sinceLastWalk(show, attempt, s.duplicate);
   const totals = [r.total, ...show.rivals.map((x) => x.result.total)];
   const places = placements(totals);
   const rows = [{ name: 'You', total: r.total, place: places[0], you: true }, ...show.rivals.map((x, i) => ({ name: `${rivalById(x.castId).name} (${PERSONAS[i].name})`, total: x.result.total, place: places[i + 1] }))].sort((a, b) => a.place - b.place || (a.you ? -1 : 1));
@@ -114,6 +115,10 @@ export function resultsScreen() {
           h('caption', { class: 'visually-hidden' }, 'Placements'),
           h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Place'), h('th', { scope: 'col' }, 'Model'), h('th', { scope: 'col' }, 'Total'))),
           h('tbody', {}, rows.map((x) => h('tr', { class: x.you ? 'you' : '' }, h('td', {}, String(x.place)), h('td', {}, x.name), h('td', {}, String(x.total))))))),
+      since ? h('section', { class: 'card', id: 'since-last' },
+        h('h3', {}, `Since your last walk (walk ${since.prevN})`),
+        h('p', {}, `${since.total} ${since.place}`),
+        h('ul', { class: 'small' }, since.judges.map((t) => h('li', {}, t)))) : null,
       h('div', { class: 'judges' }, judgeCards),
       h('section', { class: 'card', id: 'what-worked' }, h('h3', {}, 'What worked'), h('p', {}, ww ? `${JUDGES.find((j) => j.id === ww.judge).name}: ${render(ww, pron)}` : '')),
       h('section', { class: 'card judge', id: 'try-this' },

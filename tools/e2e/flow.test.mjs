@@ -70,6 +70,10 @@ for (const device of ['desktop', 'iphone']) {
         const p2 = await readProfile(page);
         const show2 = p2.shows.at(-1);
         assert.equal(show2.attempts.length, 2);
+        // The results compare this walk with the one before it (scores and place only)
+        const since = await page.locator('#since-last').textContent();
+        assert.match(since, /Since your last walk \(walk 1\)/);
+        assert.ok(since.includes(`Total: ${show2.attempts[0].result.total} \u2192 ${show2.attempts[1].result.total}`), since);
         if (b.status === 'candidate') {
           const ent = Math.max(...show2.attempts.map((a) => entitlement(a.placement, a.result.total)));
           assert.equal(show2.rewardPaid, ent, 'rewardPaid equals the best entitlement');
@@ -84,6 +88,7 @@ for (const device of ['desktop', 'iphone']) {
         await page.click('#to-judges');
         await page.waitForSelector('#rewards');
         assert.match(await page.locator('#rewards').textContent(), /same look/);
+        assert.equal(await page.locator('#since-last').count(), 0, 'no comparison for a repeat of an earlier look');
         assert.equal((await readProfile(page)).shows.at(-1).attempts.length, 2);
         // Lookbook and PNG
         await page.click('#save-look');

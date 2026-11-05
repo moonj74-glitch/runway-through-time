@@ -41,8 +41,13 @@ export function houseScreen() {
       app.versionClosed ? h('p', { class: 'notice' }, 'A show you had open was scored under earlier rules. It closed with its best result and rewards as they stood.') : null,
       h('h2', {}, `Welcome back, ${p.nickname}`),
       open ? h('div', { class: 'card' },
-        h('p', {}, `Your ${BRIEFS[open.briefId].title} show is still open.`),
-        btn('Continue the show', () => { app.session = { showId: open.showId, look: open.attempts.length ? open.attempts.at(-1).look.map((e) => ({ ...e })) : [], undo: [], restyle: open.attempts.length > 0 }; go('styling'); }, { id: 'continue-show' })) : null,
+        h('p', {}, `Your ${BRIEFS[open.briefId].title} show is still open.${open.attempts.length ? ` Your last walk (walk ${open.attempts.at(-1).n}) scored ${open.attempts.at(-1).result.total}.` : ''}`),
+        h('div', { class: 'row' },
+          // A walk is saved when Walk is pressed, so a show interrupted on the runway or before the judges
+          // has a result the player may never have seen. This only shows that stored result: nothing is
+          // walked, scored or paid again.
+          open.attempts.length ? btn(`See the judges for walk ${open.attempts.at(-1).n}`, () => { const last = open.attempts.at(-1); app.session = { showId: open.showId, look: last.look.map((e) => ({ ...e })), undo: [], restyle: true, lastAttemptN: last.n, duplicate: false }; go('results'); }, { class: 'btn secondary', id: 'see-last-judges' }) : null,
+          btn('Continue the show', () => { app.session = { showId: open.showId, look: open.attempts.length ? open.attempts.at(-1).look.map((e) => ({ ...e })) : [], undo: [], restyle: open.attempts.length > 0 }; go('styling'); }, { id: 'continue-show' }))) : null,
       themes,
       h('div', { class: 'hr' }),
       h('div', { class: 'row' },

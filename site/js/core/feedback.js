@@ -210,3 +210,25 @@ export function inesLine(best, content, showId, attempt, base = null) {
   const why = base && best.result ? changeEffect(base, best.result) : '';
   return { text: fill(t, vars, 'they') + build + why, gain: best.gain };
 }
+
+// After a Restyle, how this walk compares with the walk just before it: the total, each judge and the
+// placement. Built only from the two stored results (scores and placements), so it says nothing about the
+// avatar. Not shown for the first walk, or when the look repeats an earlier walk.
+const ORD = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th'}`;
+const signed = (v) => (v > 0 ? `+${v}` : v < 0 ? `\u2212${-v}` : '\u00b10');
+export function sinceLastWalk(show, attempt, duplicate) {
+  if (duplicate || !attempt || attempt.n < 2) return null;
+  const prev = show.attempts.find((a) => a.n === attempt.n - 1);
+  if (!prev) return null;
+  const now = attempt.result, was = prev.result;
+  const judges = [['Theme', 'T'], ['Color', 'C'], ['Craft', 'K'], ['Creativity', 'P']].map(([name, k]) => {
+    if (now[k] === null && was[k] === null) return `${name}: not scored either time`;
+    if (now[k] === null) return `${name}: not scored this time (was ${was[k]})`;
+    if (was[k] === null) return `${name}: ${now[k]} (not scored last time)`;
+    return now[k] === was[k] ? `${name}: stayed at ${now[k]}` : `${name}: ${was[k]} \u2192 ${now[k]} (${signed(now[k] - was[k])})`;
+  });
+  const total = `Total: ${was.total} \u2192 ${now.total} (${signed(now.total - was.total)}).`;
+  const place = attempt.placement === prev.placement ? `You stayed in ${ORD(attempt.placement)} place.`
+    : `You moved from ${ORD(prev.placement)} to ${ORD(attempt.placement)} place.`;
+  return { prevN: prev.n, total, place, judges };
+}

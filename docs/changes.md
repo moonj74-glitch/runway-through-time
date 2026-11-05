@@ -1,5 +1,12 @@
 # Change notes
 
+## v0.1.10 (Restyle feedback and interrupted shows; built on the judge-feedback changes below)
+
+- After a Restyle, the judges' screen compares the walk with the one just before it: "Since your last walk (walk N)" gives the total, each judge's score and the placement, with the signed change (`sinceLastWalk` in `site/js/core/feedback.js`). It uses only the two stored results, so it says nothing about the avatar. It isn't shown for a first walk or for a walk that repeats an earlier look.
+- A show interrupted after Walk was pressed (the tab closed or reloaded on the runway, before the judges) already has its walk saved. The House's open-show card now says that walk's total and offers "See the judges for walk N", which shows the stored result. Nothing is walked, scored or paid again. "Continue the show" works as before.
+- No change to scoring, content, saves or their versions (`SCORER_VERSION` and `CONTENT_VERSION` unchanged). New York and Lagos rewards stay held.
+- v0.1.1 to v0.1.9 were the save-safety and release repairs merged as PRs #2 to #11; see the Git history.
+
 ## Unreleased (branch `claude/vg-rt-judge-feedback`, 2026-11-05)
 
 - Inés's Try this now says which judges the change helps, with their scores before and after. For example: "It raises Color (60 to 75), but lowers Creativity (80 to 75)." Craft is left out when it is unscored.
