@@ -1,5 +1,14 @@
 # Change notes
 
+## Art upgrade (branch claude/art-upgrade-on-v0.1.9, built on v0.1.9; not released)
+
+- Faces, hair, gele, garment folds, shading, ground shadows and stage art.
+- Wardrobe item thumbnails on every card, and Jun's color wheel showing where the look's colors sit and the relationship they make (it never shows a score).
+- Phones: wardrobe cards put the thumbnail on top so names and status use the card's full width.
+- Runway walk timing and name card; music and applause tweaks.
+- The two new public files (js/art/thumb.js, js/ui/colorwheel.js) were reviewed (no requests, storage or HTML from player input) and added to the release manifest.
+- Tests on this branch: 176 unit tests pass; 18 of 19 browser tests pass. The economy browser test fails at the same step as on v0.1.9 itself (a test bug fixed on claude/runway-p13-feedback-and-fit). Contact sheets regenerated and looked at; Jason's sign-off is still open.
+
 ## v0.1.0 (first playable test candidate)
 
 - First build from Pitch v2 (RTv5 Part 1) with the RTv33/RTv34/RTv36 corrections.

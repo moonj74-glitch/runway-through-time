@@ -9,6 +9,10 @@ import { coverage, resolveLook } from '../../core/scorer.js';
 import { findShow, commitAttempt, normalizeLook, ownedItems, bestAttempt } from '../../core/game.js';
 import { suggest } from '../../core/suggest.js';
 import { inesLine, colorwayName } from '../../core/feedback.js';
+import { itemThumbSvg } from '../../art/thumb.js';
+import { wheelInfo, colorWheelSvg } from '../colorwheel.js';
+import { THEMES } from '../../content/index.js';
+import { tick as tickSound, swish } from '../../audio/music.js';
 
 const COVER_SLOTS = ['dress', 'top', 'bottom'];
 
@@ -19,6 +23,7 @@ export function itemInfo(item) {
   openDialog({
     title: item.name,
     body: h('div', {},
+      svgEl(itemThumbSvg(item.id, null, { size: 120 }), 'info-thumb'),
       h('p', {}, item.info),
       h('p', {}, h('strong', {}, 'Where and when: '), uses.join('; '), '.'),
       notes.length ? h('p', { class: 'small muted' }, notes.join(' ')) : null,
@@ -70,6 +75,9 @@ export function stylingScreen() {
   const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Wardrobe sections' });
   const items = h('div', { class: 'items', id: 'items', role: 'tabpanel' });
   const cwRow = h('div', { class: 'colorways', id: 'colorways', role: 'group', 'aria-label': 'Colors' });
+  const filters = h('div', { class: 'tabs filters', role: 'group', 'aria-label': 'Show pieces from' });
+  const wheel = h('div', { class: 'wheel-panel', id: 'color-wheel' });
+  s.filter = s.filter || 'all';
   const timerEl = h('span', { class: 'timer', id: 'timer', role: 'timer', 'aria-live': 'off' });
 
   const bySlot = (look) => new Map(look.map((e) => [ITEMS_BY_ID[e.id].slot, e]));
@@ -83,17 +91,20 @@ export function stylingScreen() {
     const it = ITEMS_BY_ID[id];
     const cur = bySlot(look).get(it.slot);
     let next = look.filter((e) => ITEMS_BY_ID[e.id].slot !== it.slot);
-    if (cur && cur.id === id) { announce(`Took off ${it.name}.`); return next; }
+    if (cur && cur.id === id) { announce(`Took off ${it.name}.`); tickSound(false); return next; }
     if (it.slot === 'dress') next = next.filter((e) => !['top', 'bottom'].includes(ITEMS_BY_ID[e.id].slot));
     if (it.slot === 'top' || it.slot === 'bottom') next = next.filter((e) => ITEMS_BY_ID[e.id].slot !== 'dress');
     next.push({ id, cw: it.colorways[0].id });
     announce(`Put on ${it.name}.`);
+    tickSound(true);
     return next;
   });
 
   function paint() {
     const look = s.look;
-    preview.replaceChildren(svgEl(figureSvg({ avatar, look, pose: avatar.wheelchair ? 'standing' : avatar.pose, uid: 'sty' }, { title: describeLook(look) })));
+    preview.replaceChildren(svgEl(figureSvg({ avatar, look, pose: avatar.wheelchair ? 'standing' : avatar.pose, uid: 'sty' }, { title: describeLook(look) }), 'pop'));
+    const wi = wheelInfo(look, brief.palette);
+    wheel.replaceChildren(svgEl(colorWheelSvg(wi), 'wheel-svg'), h('div', {}, h('div', { class: 'cat' }, 'Jun\'s color wheel'), h('p', { class: 'small', id: 'wheel-label' }, wi.label)));
     desc.textContent = describeLook(look);
     const st = lookStatus(look);
     validity.textContent = st.text;
@@ -111,16 +122,27 @@ export function stylingScreen() {
     }
     // items
     items.replaceChildren();
-    for (const id of owned.filter((x) => ITEMS_BY_ID[x].slot === s.tab).sort((a, b) => ITEMS_BY_ID[a].name.localeCompare(ITEMS_BY_ID[b].name))) {
+    const inSlot = owned.filter((x) => ITEMS_BY_ID[x].slot === s.tab);
+    const themesHere = ['all', ...['harlem', 'newyork', 'lagos', 'disco', 'basics'].filter((t) => inSlot.some((x) => ITEMS_BY_ID[x].theme === t))];
+    if (!themesHere.includes(s.filter)) s.filter = 'all';
+    filters.replaceChildren(...(themesHere.length > 2 ? themesHere.map((t) => {
+      const c = h('button', { type: 'button', class: 'chip small-chip', 'aria-pressed': String(s.filter === t), id: `filter-${t}` }, t === 'all' ? 'All' : t === 'basics' ? 'Basics' : THEMES[t].short);
+      c.addEventListener('click', () => { s.filter = t; paint(); });
+      return c;
+    }) : []));
+    const order = (x) => (ITEMS_BY_ID[x].theme === brief.theme ? 0 : ITEMS_BY_ID[x].theme === 'basics' ? 1 : 2);
+    for (const id of inSlot.filter((x) => s.filter === 'all' || ITEMS_BY_ID[x].theme === s.filter).sort((a, b) => order(a) - order(b) || ITEMS_BY_ID[a].name.localeCompare(ITEMS_BY_ID[b].name))) {
       const it = ITEMS_BY_ID[id];
       const on = equipped.has(it.slot) && equipped.get(it.slot).id === id;
       const fit = it.slot === 'head' ? headwearFits(id, avatar) : { ok: true };
       const cw = on ? equipped.get(it.slot).cw : it.colorways[0].id;
       const card = h('div', { class: 'item-wrap' });
       const b = h('button', { type: 'button', class: 'item', 'aria-pressed': String(on), id: `item-${id}`, disabled: !fit.ok, 'aria-describedby': fit.ok ? null : `why-${id}` },
-        h('span', { class: 'n' }, it.name),
-        dots(colorsFor(it, cw)),
-        h('span', { class: 'sub' }, on ? 'On · tap to take off' : fit.ok ? (it.locked ? 'Colors set by its cloth' : 'Tap to put on') : 'Doesn\'t fit over your covering'));
+        svgEl(itemThumbSvg(id, cw, { size: 56 }), 'thumb'),
+        h('span', { class: 'txt' },
+          h('span', { class: 'n' }, it.name),
+          dots(colorsFor(it, cw)),
+          h('span', { class: 'sub' }, on ? 'On · tap to take off' : fit.ok ? (it.locked ? 'Colors set by its cloth' : 'Tap to put on') : 'Doesn\'t fit over your covering')));
       b.addEventListener('click', () => toggleItem(id));
       const info = h('button', { type: 'button', class: 'info-btn', 'aria-label': `About ${it.name}`, id: `info-${id}` }, 'i');
       info.addEventListener('click', (e) => { e.stopPropagation(); itemInfo(it); });
@@ -139,7 +161,7 @@ export function stylingScreen() {
         for (const cw of it.colorways) {
           const name = colorwayName(CONTENT, it, cw.id);
           const c = h('button', { type: 'button', class: 'cw', 'aria-pressed': String(cw.id === cur.cw), 'aria-label': name, title: name, id: `cw-${it.id}-${cw.id}` }, dots(colorsFor(it, cw.id)));
-          c.addEventListener('click', () => change((look) => look.map((e) => (e.id === it.id ? { ...e, cw: cw.id } : e))));
+          c.addEventListener('click', () => { swish(); change((look) => look.map((e) => (e.id === it.id ? { ...e, cw: cw.id } : e))); });
           cwRow.append(c);
         }
         cwRow.append(h('span', { class: 'small', 'aria-live': 'polite' }, ` ${colorwayName(CONTENT, it, cur.cw)}`));
@@ -228,8 +250,8 @@ export function stylingScreen() {
     h('main', { class: 'screen' },
       restylePanel,
       h('div', { class: 'styling' },
-        h('div', {}, preview, validity, desc, h('div', { class: 'row' }, undoBtn, clearBtn, walkBtn)),
-        h('div', {}, h('h2', { class: 'visually-hidden' }, 'Wardrobe'), tabs, cwRow, items,
+        h('div', {}, preview, validity, desc, h('div', { class: 'row' }, undoBtn, clearBtn, walkBtn), wheel),
+        h('div', {}, h('h2', { class: 'visually-hidden' }, 'Wardrobe'), tabs, filters, cwRow, items,
           h('p', { class: 'small muted' }, 'Unlock more pieces in the Wardrobe shop. Tap ⓘ to see where and when a piece comes from.')))));
 }
 
