@@ -175,12 +175,12 @@ export const BANK = Object.freeze({
     'anchor-unpulled': {
       b3: [
         'The {swatch} {item} doesn\'t come from any color in the {other}.',
-        'Pull the {item}\'s color from the {other} and this look locks in.',
+        'Pull the color of the {item} from the {other} and this look locks in.',
       ],
     },
     'anchor-many': {
       b4: [
-        'Several pieces ignore the {other}\'s colors, starting with the {item}.',
+        'Several pieces ignore the colors of the {other}, starting with the {item}.',
         'The {other} is giving you a palette. The {item} isn\'t listening.',
       ],
     },
@@ -265,6 +265,14 @@ export const INES = Object.freeze({
   add: ['Add the {item}.', 'Bring in the {item}.'],
   remove: ['Take off the {item}.', 'Let the {item} go this time.'],
   none: ['No single-change suggestion found.'],
+});
+
+// What Inés adds after "No single-change suggestion found." so the player still knows where to look.
+// {category} is a judging category (theme, color, craft, creativity), {score} its score, {judge} the
+// judge's first name. Nothing here names the player's body, identity or aids.
+export const INES_NEXT = Object.freeze({
+  strong: ['Every judge who scored this gave it 90 or more, so it is already close to its best for this brief.'],
+  gap: ['Start with {category}, the lowest score ({score}): {judge}\'s note says what is missing. Changing two pieces together may help more than one.'],
 });
 
 // Words a comment line must never contain (test T9). Supplements, never replaces, a person's read.

@@ -45,6 +45,7 @@ for (const device of ['desktop', 'iphone']) {
         for (const j of ['odette', 'jun', 'nana', 'marcus']) assert.ok((await page.locator(`#judge-${j} p`).first().textContent()).length > 10);
         assert.ok((await page.locator('#what-worked p').textContent()).length > 10);
         assert.ok((await page.locator('#try-this p').textContent()).length > 5);
+        assert.equal(await page.locator('#since-last').count(), 0, 'nothing to compare on the first walk');
         const p1 = await readProfile(page);
         const show1 = p1.shows.at(-1);
         if (b.status === 'candidate') {
@@ -67,6 +68,9 @@ for (const device of ['desktop', 'iphone']) {
         await equip(page, looks[id].best.look);
         const t2 = await walkAndJudge(page);
         assert.equal(t2, looks[id].best.result.total, `${id} restyled total`);
+        // the Restyle result says how it compares with the walk before
+        const since = await page.locator('#since-last').textContent();
+        assert.match(since, t2 === t1 ? /^Same total as your last walk/ : new RegExp(`^${t2 > t1 ? 'Up' : 'Down'} ${Math.abs(t2 - t1)} from your last walk \\(${t1} to ${t2}\\)`), since);
         const p2 = await readProfile(page);
         const show2 = p2.shows.at(-1);
         assert.equal(show2.attempts.length, 2);

@@ -134,3 +134,21 @@ test('layering: jackets and coats sit over tops; tops over bottoms; the hijab dr
   const coatFill = f.svg.lastIndexOf('#c08d55');
   assert.ok(plum > coatFill, 'hijab drawn after the coat');
 });
+
+test('the cape stays visible in the wheelchair: it drapes over both upper arms and ends above the wheels', () => {
+  const item = ITEMS_LIST.find((i) => i.id === 'h-cape');
+  for (const body of BODIES) for (const prosthetic of ['none', 'left', 'right']) {
+    const rg = rig(body, 'roll', prosthetic);
+    const g = garment(rg, item, colorsFor(item, null), { ...defaultAvatar(), body, wheelchair: true, covering: 'hijab', prosthetic });
+    const wide = (pt) => Math.max(...pt.pts.map((q) => q.x)) - Math.min(...pt.pts.map((q) => q.x)) > 12; // not the neck clasp
+    const drapes = g.parts.filter((pt) => pt.group === 'over' && pt.pts.length >= 6 && wide(pt));
+    assert.equal(drapes.length, 2, `body ${body}: a drape on each side`);
+    for (const d of drapes) {
+      const side = Math.sign(d.pts[2].x - rg.cx);
+      const arm = Object.values(rg.arms).find((a) => Math.sign(a.elbow.x - rg.cx) === side);
+      assert.ok(Math.max(...d.pts.map((p) => p.y)) >= arm.elbow.y, `body ${body}: reaches the elbow`);
+      assert.ok(Math.max(...d.pts.map((p) => p.y)) < rg.chair.seatY - 20, `body ${body}: ends above the wheels`);
+      assert.ok(pointInPolygon({ x: arm.elbow.x, y: arm.elbow.y - 8 }, d.pts), `body ${body}: covers the upper arm`);
+    }
+  }
+});

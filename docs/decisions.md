@@ -45,3 +45,5 @@ Pitch v2 (RTv5 Part 1) is the operative spec, with the RTv33, RTv34 and RTv36 co
 - **D27.** Offline cache through a service worker. A new version installs in the background and waits until the player taps "Update now" on the title screen, or until the game is next opened.
 - **D28.** The ZIP is named `runway-through-time-site-v0.1.0.zip` and holds site/ plus source, tests and docs, per the RTv36 output contract. That contract supersedes the older "site-only" zip rule in the pitch.
 - **D29.** System fonts only; nothing is loaded from any other origin.
+- **D30 (v0.1.10).** In the wheelchair the cape drapes over the upper arms, above the wheels (extends D23). The agbada keeps its D23 cut; whether it should widen over the arms above the seat is left for the contact-sheet sign-off.
+- **D31 (v0.1.10).** When no single change gains 3 or more points, Try this keeps the Pitch v2 sentence "No single-change suggestion found." and adds one line naming the lowest-scoring category and its judge. After a Restyle, the results compare the walk with the one before. Neither changes any score, so `CONTENT_VERSION` and `SCORER_VERSION` are unchanged and open shows stay open.

@@ -6,9 +6,9 @@ import { figureSvg, colorsFor } from '../../art/render.js';
 import { castPortrait } from '../../art/stage.js';
 import { headwearFits } from '../../content/fit.js';
 import { coverage, resolveLook } from '../../core/scorer.js';
-import { findShow, commitAttempt, normalizeLook, ownedItems, bestAttempt } from '../../core/game.js';
+import { findShow, commitAttempt, normalizeLook, ownedItems, bestAttempt, judgeLook } from '../../core/game.js';
 import { suggest } from '../../core/suggest.js';
-import { inesLine, colorwayName } from '../../core/feedback.js';
+import { inesLine, inesNext, judgeLines, render, colorwayName } from '../../core/feedback.js';
 
 const COVER_SLOTS = ['dress', 'top', 'bottom'];
 
@@ -186,6 +186,12 @@ export function stylingScreen() {
   if (s.restyle && prev) {
     const sg = suggest(prev.look, brief, CONTENT, ownedItems(working()).filter((id) => show.unlocked.includes(id)), fits);
     const line = sg.ok ? inesLine(sg.best, CONTENT, show.showId, prev.n) : { text: 'No single-change suggestion found.', gain: 0 };
+    if (sg.ok && !sg.best) {
+      // no single change helps: name the weakest category and repeat that judge's note from the last walk
+      const lines = judgeLines(judgeLook(show, prev.look), prev.look, brief, CONTENT, show.showId, prev.n);
+      const next = inesNext(lines);
+      if (next) line.text += ` ${next.text}${next.line ? ` ${next.judge.name.split(' ')[0]} said: “${render(next.line, p.avatar.pronouns)}”` : ''}`;
+    }
     restylePanel = h('div', { class: 'card judge' },
       svgEl(castPortrait('ines', { size: 72 }), 'portrait'),
       h('div', {},

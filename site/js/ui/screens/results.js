@@ -6,7 +6,7 @@ import { BRIEFS, CONTENT, ITEMS_BY_ID, CARDS, ECONOMY } from '../../content/inde
 import { JUDGES, PERSONAS } from '../../content/cast.js';
 import { castPortrait } from '../../art/stage.js';
 import { findShow, judgeLook, saveToLookbook, ownedItems, LOOKBOOK_SIZE, entitlement } from '../../core/game.js';
-import { judgeLines, whatWorked, render, inesLine } from '../../core/feedback.js';
+import { judgeLines, whatWorked, render, inesLine, inesNext, walkDelta } from '../../core/feedback.js';
 import { suggest } from '../../core/suggest.js';
 import { headwearFits } from '../../content/fit.js';
 import { placements } from '../../core/scorer.js';
@@ -65,6 +65,11 @@ export function resultsScreen() {
   const fits = (id) => ITEMS_BY_ID[id].slot !== 'head' || headwearFits(id, p.avatar).ok;
   const sg = suggest(attempt.look, brief, CONTENT, ownedItems(p).filter((id) => show.unlocked.includes(id)), fits);
   const ines = sg.ok ? inesLine(sg.best, CONTENT, show.showId, attempt.n) : { text: 'No single-change suggestion found.', gain: 0 };
+  const next = sg.ok && !sg.best ? inesNext(lines) : null;
+  if (next) ines.text += ` ${next.text}`;
+  // after a Restyle, what changed since the walk before this one
+  const earlier = show.attempts.filter((a) => a.n < attempt.n).sort((a, b) => b.n - a.n)[0];
+  const since = earlier ? walkDelta(earlier.result, attempt.result) : null;
   const totals = [r.total, ...show.rivals.map((x) => x.result.total)];
   const places = placements(totals);
   const rows = [{ name: 'You', total: r.total, place: places[0], you: true }, ...show.rivals.map((x, i) => ({ name: `${rivalById(x.castId).name} (${PERSONAS[i].name})`, total: x.result.total, place: places[i + 1] }))].sort((a, b) => a.place - b.place || (a.you ? -1 : 1));
@@ -118,6 +123,7 @@ export function resultsScreen() {
     h('main', { class: 'screen' },
       h('h2', {}, `${brief.title}: total ${r.total}`),
       brief.status === 'preview' ? h('p', { class: 'notice warn small' }, 'Preview score: some of this brief\'s research checks are still open.') : null,
+      since ? h('p', { class: 'notice small', id: 'since-last' }, since) : null,
       h('section', { class: 'card' },
         h('table', { class: 'scoreboard', id: 'scoreboard' },
           h('caption', { class: 'visually-hidden' }, 'Placements'),

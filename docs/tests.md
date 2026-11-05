@@ -1,3 +1,14 @@
+# Test report, v0.1.10
+
+Run on November 5, 2026 in a cloud session with Node 22.22 and Playwright 1.63, **Chromium only** (no WebKit, Safari, Firefox or real device).
+
+- `npm test`: **181 Node unit tests, all passing** (176 on v0.1.9 before these changes, plus Restyle feedback, number agreement, and the cape-in-wheelchair fit test).
+- `npm run e2e` (after `node tools/package.mjs`): **20 browser tests, all passing**, including the new interrupted and repeated shows test. On v0.1.9 as published, the economy test failed every time (3 of 3 runs) because it counted a leftover toast; the PIN restore test also failed intermittently (1 of 3) when it pressed the restore check's Cancel. Both tests are fixed.
+- Restyle chains measured over 900 generated shows: judge lines repeated word for word between consecutive walks 6.2% of the time (Marcus 15.5%, Odette 0.1%); 885 chains reached a look with no single change worth 3 or more points, which now gets a pointer instead of a bare sentence.
+- Not run: real iPhone, iPad and Safari; a person's read of the comment bank in context (T9); Jason's contact-sheet sign-off.
+
+The v0.1.0 report follows.
+
 # Test report, v0.1.0
 
 Run on October 27, 2026 in the cloud build session, with Node 22.22 and the pre-installed Playwright 1.63 using **Chromium only**. WebKit and Firefox are not installed in this environment, so nothing here ran in Safari's engine.

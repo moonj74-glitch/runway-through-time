@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONTENT, BRIEFS, BRIEF_ORDER, STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ITEMS_LIST, RULES, CARDS, CARD_ORDER, SWATCHES } from '../../site/js/content/index.js';
-import { BANK, BANNED, INES } from '../../site/js/content/comments.js';
+import { BANK, BANNED, INES, INES_NEXT } from '../../site/js/content/comments.js';
 import { RIVALS, PERSONAS, JUDGES } from '../../site/js/content/cast.js';
 import { score, KIND_WEIGHT, PATTERNS, ACCESSORY_SLOTS } from '../../site/js/core/scorer.js';
 import { searchLooks, pickDistinct, noAccessories, noHeadOrEyes } from '../lib/search.mjs';
@@ -159,7 +159,7 @@ test('T11: every Craft rule satisfier is in the starter wardrobe and is not head
 });
 
 test('T9: comment bank has no banned words, only allowed placeholders, and two variants per entry', () => {
-  const allowed = new Set(['item', 'other', 'swatch', 'element', 'scheme', 'rule', 'they', 'them', 'their', 'They', 'Their']);
+  const allowed = new Set(['item', 'other', 'swatch', 'element', 'scheme', 'rule', 'they', 'them', 'their', 'They', 'Their', 'category', 'score', 'judge']);
   const banned = new RegExp(`\\b(${BANNED.map((w) => w.replace(/[-]/g, '\\-')).join('|')})\\b`, 'i');
   const lines = [];
   for (const [judge, codes] of Object.entries(BANK)) {
@@ -171,6 +171,7 @@ test('T9: comment bank has no banned words, only allowed placeholders, and two v
     }
   }
   for (const v of Object.values(INES)) lines.push(...v);
+  for (const v of Object.values(INES_NEXT)) lines.push(...v);
   for (const id of BRIEF_ORDER) lines.push(...BRIEFS[id].intro, ...BRIEFS[id].observations);
   for (const line of lines) {
     assert.ok(!banned.test(line), `banned word in: ${line}`);

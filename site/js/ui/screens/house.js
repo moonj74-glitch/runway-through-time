@@ -42,7 +42,13 @@ export function houseScreen() {
       h('h2', {}, `Welcome back, ${p.nickname}`),
       open ? h('div', { class: 'card' },
         h('p', {}, `Your ${BRIEFS[open.briefId].title} show is still open.`),
-        btn('Continue the show', () => { app.session = { showId: open.showId, look: open.attempts.length ? open.attempts.at(-1).look.map((e) => ({ ...e })) : [], undo: [], restyle: open.attempts.length > 0 }; go('styling'); }, { id: 'continue-show' })) : null,
+        btn('Continue the show', () => { app.session = { showId: open.showId, look: open.attempts.length ? open.attempts.at(-1).look.map((e) => ({ ...e })) : [], undo: [], restyle: open.attempts.length > 0 }; go('styling'); }, { id: 'continue-show' }),
+        // after an interruption (a reload or a closed tab during the walk) the judges were never seen
+        open.attempts.length ? btn('See the judges for your last walk', () => {
+          const last = open.attempts.at(-1);
+          app.session = { showId: open.showId, lastAttemptN: last.n, lastEvents: null, saved: true, duplicate: false, look: last.look.map((e) => ({ ...e })), undo: [], restyle: false };
+          go('results');
+        }, { class: 'btn secondary', id: 'see-last-judging' }) : null) : null,
       themes,
       h('div', { class: 'hr' }),
       h('div', { class: 'row' },

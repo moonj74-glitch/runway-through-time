@@ -35,7 +35,7 @@
 
 ## Latest test results
 
-See `docs/tests.md`. Summary: 139 unit tests and 19 browser tests passed (Chromium only).
+See `docs/tests.md`. Summary (v0.1.10): 181 unit tests and 20 browser tests passed (Chromium only).
 
 ## When changing things
 

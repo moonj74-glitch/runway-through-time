@@ -504,13 +504,28 @@ function cape(rg, a, colors) {
   const wMax = rg.chair ? rg.chair.postX + 2 : hip * 1.5 + 34;
   const back = [P(CX - rg.hw.shoulder - 2, sh - 2), P(CX + rg.hw.shoulder + 2, sh - 2), P(CX + Math.min(wMax, hip + 26), rg.y.hip), P(CX + wMax, bottom), P(CX, bottom + 6), P(CX - wMax, bottom), P(CX - Math.min(wMax, hip + 26), rg.y.hip)];
   const parts = [part('back', back, colors[0], { tex: a.texture }), part('back', back, 'rgba(0,0,0,0.14)', { noSheen: true })];
+  let drapeReach = 0;
   for (const s of [1, -1]) {
+    if (rg.chair) {
+      // In the wheelchair the arms reach out to the rims and hide the drape behind them, so the cape
+      // falls over the shoulders and upper arms instead, ending above the wheels and clear of them.
+      const arm = Object.values(rg.arms).find((x) => (x.elbow.x - CX) * s > 0) || rg.arms[s > 0 ? 'R' : 'L'];
+      const el = arm.elbow, uw = arm.upperHW;
+      const tipY = Math.min(el.y + 18, rg.chair.seatY - 24);
+      const drape = [
+        P(CX + s * (nh + 1), nb - 2), P(CX + s * (rg.hw.shoulder + 8), sh + 2), P(el.x + s * (uw + 6), el.y - 2),
+        P(el.x + s * (uw + 3), tipY), P(el.x - s * (uw * 0.4), tipY - 4), P(CX + s * (rg.hw.shoulder - 6), sh + 34), P(CX + s * (nh + 6), nb + 12),
+      ];
+      drapeReach = Math.max(drapeReach, ...drape.map((q) => Math.abs(q.x - CX)));
+      parts.push(part('over', drape, colors[0], { tex: a.texture }));
+      continue;
+    }
     parts.push(part('over', [P(CX + s * (nh + 1), nb - 2), P(CX + s * (rg.hw.shoulder + 7), sh + 3), P(CX + s * (rg.hw.shoulder + 9), sh + 30), P(CX + s * (rg.hw.shoulder - 4), sh + 24), P(CX + s * (nh + 6), nb + 12)], colors[0], { tex: a.texture }));
   }
   parts.push(part('over', ellipsePts(CX, nb + 4, 3.2, 3.2, 10), shade(colors[0], -30), { noSheen: true }));
   return {
     parts,
-    envelope: bandEnvelope(rg, nb - 8, bottom + 12, Math.max(armsReach(rg), wMax) + 10, wMax + 10, null),
+    envelope: bandEnvelope(rg, nb - 8, bottom + 12, Math.max(armsReach(rg), wMax, drapeReach) + 10, Math.max(wMax, drapeReach) + 10, null),
     attach: [{ name: 'cape at shoulder', got: back[1], want: P(CX + rg.hw.shoulder, sh), tol: 4 }],
     cover: [],
   };

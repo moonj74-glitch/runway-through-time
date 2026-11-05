@@ -1,7 +1,8 @@
 // Judge lines (Pitch v2 section 10). Reason codes come from the calculation; the variant is
 // FNV-1a32(showId + ":" + attempt + ":" + judge) mod n. Templates name only items, swatches and elements.
 import { fnv1a32 } from './hash.js';
-import { BANK, INES, SCHEME_NAMES } from '../content/comments.js';
+import { BANK, INES, INES_NEXT, SCHEME_NAMES } from '../content/comments.js';
+import { JUDGES } from '../content/cast.js';
 import { PRONOUN_WORDS } from '../content/identity.js';
 
 export function band(score) {
@@ -49,8 +50,15 @@ export function colorwayName(content, item, cwId) {
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
+// Judge lines are written for one thing ("The {item} is…", "That {item}?"), so items named in the
+// plural are named as a pair: "That pair of tuxedo trousers?", "The pair of loafers is…".
+const PLURAL_NAME = /(trousers|shoes|pumps|gloves|sandals|loafers|oxfords|stockings)$/i;
+export function judgeItemName(name) {
+  return PLURAL_NAME.test(name) ? `pair of ${inlineName(name)}` : name;
+}
+
 function itemName(content, id) {
-  return content.items[id] ? content.items[id].name : id;
+  return content.items[id] ? judgeItemName(content.items[id].name) : id;
 }
 
 function clusterItem(k) {
@@ -180,6 +188,40 @@ export function whatWorked(lines) {
 
 export function render(line, pronouns) {
   return fill(line.template, line.vars, pronouns);
+}
+
+// When no single change gains 3 or more points: the lowest-scoring judge (Craft counts only when
+// scored; ties go in judging order), so the player knows which note to act on next.
+export function inesNext(lines) {
+  const scored = lines.filter((l) => l.score !== null && l.score !== undefined);
+  if (!scored.length) return null;
+  const low = scored.reduce((a, b) => (b.score < a.score ? b : a));
+  if (low.score >= 90) return { text: INES_NEXT.strong[0], line: null };
+  const j = JUDGES.find((x) => x.id === low.judge);
+  const text = INES_NEXT.gap[0]
+    .replace('{category}', j.categoryName.toLowerCase())
+    .replace('{score}', String(low.score))
+    .replace('{judge}', j.name.split(' ')[0]);
+  return { text, line: low, judge: j };
+}
+
+const CATEGORY_NAMES = Object.freeze({ T: 'Theme', C: 'Color', K: 'Craft', P: 'Creativity' });
+
+// After a Restyle: how this walk compares with the one before it, category by category.
+export function walkDelta(prev, cur) {
+  const d = cur.total - prev.total;
+  const head = d === 0
+    ? `Same total as your last walk (${prev.total}).`
+    : `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} from your last walk (${prev.total} to ${cur.total}).`;
+  const moves = [];
+  for (const k of ['T', 'C', 'K', 'P']) {
+    const a = prev[k], b = cur[k];
+    if (a === b) continue;
+    if (a === null) moves.push(`${CATEGORY_NAMES[k]} now scored (${b})`);
+    else if (b === null) moves.push(`${CATEGORY_NAMES[k]} no longer scored`);
+    else moves.push(`${CATEGORY_NAMES[k]} ${a} to ${b} (${b > a ? '+' : '−'}${Math.abs(b - a)})`);
+  }
+  return moves.length ? `${head} ${moves.join(', ')}.` : `${head} No category changed.`;
 }
 
 export function inesLine(best, content, showId, attempt) {

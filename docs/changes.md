@@ -1,5 +1,15 @@
 # Change notes
 
+## v0.1.10 (built on v0.1.9)
+
+- A quick second tap on "Save my look" no longer flashes "Not saved yet. Try again from the banner." (a save refused because another was still being written keeps nothing and shows no banner). The button rests while it saves; the shop, settings and PIN screens use the same wording rule; Walk waits while another save is written, so a result can never be refused and kept nowhere.
+- Try this: when no single change gains 3 or more points, Inés adds where to start (the lowest-scoring category and its judge's note). In the Restyle panel she also repeats that judge's line from the last walk.
+- After a Restyle, the results say how the walk compares with the one before, category by category.
+- After an interrupted walk (a reload or a closed tab during the runway), the House offers "See the judges for your last walk".
+- The draped stage cape stays visible in the wheelchair: it falls over the shoulders and upper arms, above the wheels.
+- Judge comment bank review: lines written for one item read wrongly with items named in the plural ("That tuxedo trousers?", "The loafers is…"). Judges now name those items as a pair ("That pair of tuxedo trousers?"). Two Jun lines that used a possessive after an item name ("the gloves's color") now say "the color of the …". No line was removed and no score changed. A person's read of the bank in context (T9, human half) is still open.
+- Tests: an economy browser test that failed on v0.1.9 every time (it counted a leftover toast) and a PIN test that sometimes pressed the restore check's Cancel are fixed. New: a double-tap Lookbook check that records every toast, an interrupted and repeated shows browser test, Restyle feedback unit tests, and a cape-in-wheelchair fit test.
+
 ## v0.1.0 (first playable test candidate)
 
 - First build from Pitch v2 (RTv5 Part 1) with the RTv33/RTv34/RTv36 corrections.
