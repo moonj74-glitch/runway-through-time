@@ -28,11 +28,27 @@ test('earn, unlock in fixed order, see the unlock in the next show, read a card,
       const p = await readProfile(page);
       assert.equal(p.shows.at(-1).attempts.length, 1, 'double tap made one attempt');
       if (i === 0) {
-        for (let k = 0; k < 10; k++) {
+        // an earlier toast ("Avatar saved.") must not stand in for this save's own message
+        await page.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
+        // a quick second tap while the look is being written saves it once, and never flashes
+        // "Not saved yet" (every toast shown is recorded, not only the last one)
+        await page.evaluate(() => {
+          window.__toasts = [];
+          new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('toast')) window.__toasts.push(n.textContent); }))).observe(document.body, { childList: true });
+        });
+        await page.dblclick('#save-look');
+        await page.waitForSelector('.toast:has-text("Saved to your Lookbook.")');
+        await page.waitForFunction(() => !document.querySelector('#save-look').disabled);
+        assert.equal((await readProfile(page)).lookbook.length, 1, 'double tap saved one look');
+        assert.deepEqual(await page.evaluate(() => window.__toasts), ['Saved to your Lookbook.']);
+        assert.equal(await page.locator('#banner-slot .banner[role=alert]').count(), 0, 'nothing pending');
+        await page.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
+        for (let k = 1; k < 10; k++) {
           await page.click('#save-look');
-          await page.waitForSelector('.toast');
+          await page.waitForSelector('.toast:has-text("Saved to your Lookbook.")');
           await page.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
         }
+        assert.equal((await readProfile(page)).lookbook.length, 10);
         await page.click('#save-look');
         await page.waitForSelector('.dialog h2:has-text("Lookbook is full")');
         await page.click('.dialog .stack button >> nth=2');

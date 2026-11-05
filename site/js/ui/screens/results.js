@@ -1,7 +1,7 @@
 // Judging and results: four scores and four lines, placements, What worked, Inés's Try this, and rewards
 // (shown only after the result is saved).
 import { h, btn, svgEl, openDialog, toast } from '../dom.js';
-import { app, go, working, commit, topbar, retryPending, music } from '../app.js';
+import { app, go, working, commit, topbar, retryPending, music, notSavedText } from '../app.js';
 import { BRIEFS, CONTENT, ITEMS_BY_ID, CARDS, ECONOMY } from '../../content/index.js';
 import { JUDGES, PERSONAS } from '../../content/cast.js';
 import { castPortrait } from '../../art/stage.js';
@@ -82,11 +82,19 @@ export function resultsScreen() {
         l.score === null ? h('p', { class: 'small muted' }, 'No documented construction rule applies to this look, so Craft isn\'t scored and the total uses the other three judges.') : null));
   });
 
+  // One Lookbook save at a time: the button rests while it is written, so a quick second tap
+  // can neither be refused with a confusing message nor save the look twice.
+  let saveBtn = null;
   const saveLook = async () => {
+    if (app.saving) return;
     const res = saveToLookbook(working(), { showId: show.showId, attemptN: attempt.n, avatar: p.avatar });
     if (res.ok) {
-      const c = await commit(res.profile, 'your Lookbook');
-      toast(c.ok ? 'Saved to your Lookbook.' : 'Not saved yet. Try again from the banner.');
+      if (saveBtn) saveBtn.disabled = true;
+      try {
+        const c = await commit(res.profile, 'your Lookbook');
+        const msg = c.ok ? 'Saved to your Lookbook.' : notSavedText(c);
+        if (msg) toast(msg);
+      } finally { if (saveBtn) saveBtn.disabled = false; }
       return;
     }
     if (res.reason === 'full') {
@@ -98,7 +106,8 @@ export function resultsScreen() {
           const again = saveToLookbook(working(), { showId: show.showId, attemptN: attempt.n, avatar: p.avatar }, e.id);
           if (!again.ok) { toast('That Lookbook entry changed. Please try again.'); return; }
           const c = await commit(again.profile, 'your Lookbook');
-          toast(c.ok ? 'Replaced in your Lookbook.' : 'Not saved yet.');
+          const msg = c.ok ? 'Replaced in your Lookbook.' : notSavedText(c);
+          if (msg) toast(msg);
         }, { class: 'btn secondary' }));
       }
     }
@@ -122,7 +131,7 @@ export function resultsScreen() {
       rewardsPanel(show, s),
       h('div', { class: 'row' },
         btn('Restyle with Inés', () => { s.restyle = true; s.look = attempt.look.map((e) => ({ ...e })); s.undo = []; s.chimed = false; s.spoken = false; go('styling'); }, { class: 'btn big', id: 'restyle' }),
-        btn('Save my look', saveLook, { class: 'btn secondary', id: 'save-look' }),
+        (saveBtn = btn('Save my look', saveLook, { class: 'btn secondary', id: 'save-look' })),
         btn('Photo', () => exportLook({ look: attempt.look, avatar: p.avatar, briefId: show.briefId, result: attempt.result, placement: attempt.placement }), { class: 'btn secondary', id: 'photo' }),
         btn('🔊 Read judges aloud', () => speak(lines.map((l, i) => `${JUDGES[i].name}: ${texts[i]}`).join(' ')), { class: 'btn ghost' }),
         btn('New brief', () => go('house'), { class: 'btn secondary', id: 'new-brief' }))));

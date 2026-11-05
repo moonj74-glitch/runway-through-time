@@ -1,6 +1,6 @@
 // Wardrobe shop: thread buys pieces in a fixed, visible order for each theme, at 20 each.
 import { h, btn, confirmDialog, toast, dots } from '../dom.js';
-import { app, go, working, commit, topbar } from '../app.js';
+import { app, go, working, commit, topbar, notSavedText } from '../app.js';
 import { THEMES, PURCHASE_ORDER, ARCHIVE_ORDER, ITEMS_BY_ID, ECONOMY } from '../../content/index.js';
 import { nextPurchase, purchase } from '../../core/game.js';
 import { colorsFor } from '../../art/render.js';
@@ -22,7 +22,8 @@ export function shopScreen() {
         const r = purchase(working(), t.id, id);
         if (!r.ok) { toast(r.reason === 'balance' ? 'Not enough thread yet.' : 'That piece is no longer next. Please try again.'); go('shop'); return; }
         const c = await commit(r.profile, 'your unlock');
-        toast(c.ok ? `${it.name} is in your wardrobe.` : 'Not saved yet. Try again from the banner.');
+        const msg = c.ok ? `${it.name} is in your wardrobe.` : notSavedText(c);
+        if (msg) toast(msg);
         go('shop');
       };
       return h('div', { class: 'card', id: `shop-${id}` },

@@ -1,6 +1,6 @@
 // Settings and saves. Backup download and restore sit at the top. Exports are private plain text.
 import { h, btn, openDialog, confirmDialog, toast } from '../dom.js';
-import { app, go, working, commit, topbar, applySettings, downloadBackup, shareBackup, saveCode, closeProfile, rerender } from '../app.js';
+import { app, go, working, commit, topbar, applySettings, downloadBackup, shareBackup, saveCode, closeProfile, rerender, notSavedText } from '../app.js';
 import { clone } from '../../core/game.js';
 import { hashPin, checkPin } from '../../save/pin.js';
 import { pinPrompt, pickBackupFile, pasteCodeDialog } from './profiles.js';
@@ -13,7 +13,8 @@ async function updateSettings(mut) {
   mut(next.settings);
   const r = await commit(next, 'your settings');
   applySettings(working().settings);
-  if (!r.ok) toast('Not saved yet.');
+  const msg = notSavedText(r);
+  if (msg) toast(msg);
 }
 
 function slider(label, key, min, max) {
@@ -58,7 +59,8 @@ async function setPinFlow() {
   const next = clone(working());
   next.pin = await hashPin(a);
   const r = await commit(next, 'your PIN');
-  toast(r.ok ? 'PIN saved.' : 'Not saved yet.');
+  const msg = r.ok ? 'PIN saved.' : notSavedText(r);
+  if (msg) toast(msg);
   rerender();
 }
 
@@ -70,7 +72,8 @@ async function removePinFlow() {
   const next = clone(working());
   next.pin = null;
   const r = await commit(next, 'your PIN');
-  toast(r.ok ? 'PIN removed.' : 'Not saved yet.');
+  const msg = r.ok ? 'PIN removed.' : notSavedText(r);
+  if (msg) toast(msg);
   rerender();
 }
 

@@ -55,6 +55,14 @@ export function reducedMotion() {
 }
 
 // Writes a whole new snapshot. Resolves { ok } and adopts it only after a verified write.
+// What to tell the player when commit() did not save. A save refused because another one was still
+// being written has already said "Please wait…" and kept nothing, so there is no banner to point to;
+// only a pending result (kept in memory, shown in the banner) can be retried from the banner.
+export function notSavedText(c) {
+  if (!c || c.ok || c.reason === 'busy' || c.reason === 'stale' || c.reason === 'not-open') return null;
+  return app.pending ? 'Not saved yet. Try again from the banner.' : 'Not saved yet.';
+}
+
 export async function commit(next, label = 'your progress') {
   if(app.saving) { toast('Please wait for the current save.'); return {ok:false,reason:'busy'}; }
   app.saving=true;

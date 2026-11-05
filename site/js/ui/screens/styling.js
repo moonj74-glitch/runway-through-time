@@ -155,6 +155,9 @@ export function stylingScreen() {
 
   async function walk() {
     if (app.busy) return;
+    // Another save is still being written (a setting, an Archive card): walking now would be
+    // refused as busy and the result kept nowhere, so wait for it instead.
+    if (app.saving) { toast('Please wait for the current save.'); return; }
     const st = lookStatus(s.look);
     if (!st.ok) { toast(st.text); return; }
     app.busy = true;

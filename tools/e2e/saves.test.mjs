@@ -141,6 +141,8 @@ test('PIN: set, required to open, wrong PIN, restore over a protected profile ke
     await page.click('#nav-switch');
     // restoring the older, PIN-less backup over the protected profile asks for the PIN and keeps it
     await restoreFile(page, early);
+    // the file is checked first (a panel whose only button is Cancel); click only once the question shows
+    await page.waitForSelector('.dialog h2:has-text("Restore this backup?")');
     await page.click('.dialog .actions .btn:last-child'); // Replace and restore
     await page.waitForSelector('#pin-input');
     await page.fill('#pin-input', '1234');
