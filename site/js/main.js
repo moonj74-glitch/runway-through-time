@@ -13,11 +13,12 @@ import { shopScreen } from './ui/screens/shop.js';
 import { archiveScreen } from './ui/screens/archive.js';
 import { settingsScreen } from './ui/screens/settings.js';
 import { researchScreen } from './ui/screens/research.js';
+import { recordScreen } from './ui/screens/record.js';
 
 boot({
   title: titleScreen, profiles: profilesScreen, avatar: avatarScreen, house: houseScreen, brief: briefScreen,
   styling: stylingScreen, runway: runwayScreen, results: resultsScreen, lookbook: lookbookScreen, shop: shopScreen,
-  archive: archiveScreen, settings: settingsScreen, research: researchScreen,
+  archive: archiveScreen, settings: settingsScreen, research: researchScreen, record: recordScreen,
 });
 
 // Offline support with safe, deferred updates: a new version waits until the player chooses to apply it

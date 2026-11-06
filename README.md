@@ -1,4 +1,4 @@
-# Runway Through Time, v0.1.11 (test candidate)
+# Runway Through Time, v0.2.0 (test candidate)
 
 A single-player fashion-history styling game for the browser. Pick a brief set in a real place and time, style a look, walk (or roll) the runway with three rivals, hear four judges explain their scores, then restyle with Inés and try again.
 
@@ -13,10 +13,12 @@ A single-player fashion-history styling game for the browser. Pick a brief set i
 1. Tap **Play**, make a profile with a nickname, build an avatar (try the wheelchair, a hijab, the prosthetic leg, different hair volumes).
 2. Start **Harlem portrait sitting**. Style a look, tap **Walk the runway**, watch the walk, then read the four judges.
 3. Tap **Restyle with Inés**, try her suggestion, walk again. Rewards only pay the increase.
+   New players see **How a show works** on the House screen; it is also under **How to play**.
 4. Tap **Save my look**, then **Photo**, and try **Share or Save to Files**.
-5. In **Settings and saves**: **Download save backup**, set a PIN, then switch profiles and reopen it.
-6. Add the game to the Home Screen and check it opens offline. Storage sharing with Safari varies by platform/version; use a backup file or Save Code if progress does not appear in both.
-7. Turn the silent switch on and off to hear whether music plays.
+5. Open **House record** to see your totals, best scores and honors.
+6. In **Settings and saves**: **Download save backup**, set a PIN, then switch profiles and reopen it.
+7. Add the game to the Home Screen and check it opens offline. Storage sharing with Safari varies by platform/version; use a backup file or Save Code if progress does not appear in both.
+8. Turn the silent switch on and off to hear whether music plays.
 
 ## What isn't done or isn't verified
 

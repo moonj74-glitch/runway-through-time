@@ -1,5 +1,14 @@
 # Change notes
 
+## v0.2.0 (test candidate: everything in v0.1.11, plus)
+
+- **How a show works:** new players are welcomed ("Welcome to the House") with a short six-step guide; it stays under **How to play** on the House screen.
+- **House record:** shows, walks, first places, best total for each brief, Lookbook pages, unlocks, Archive pieces and cards, and eight honors. Everything is worked out from the existing save (no new save field, no format change). Honors never pay thread, unlock anything or change a score.
+- **Wardrobe shop** cards show the piece's thumbnail. Sliders use the House colors.
+- **Messages no longer block taps.** A message such as "Avatar saved." sat over buttons for 2.6 seconds and swallowed taps there; starting the first show after making a profile could wait about 3 seconds. Taps now pass through, and the first show opens in about 0.2 seconds even on a 4x slower CPU.
+- **Accessibility:** a new browser test measures text contrast on every screen of a played show against WCAG AA (442 pieces of text, none below the threshold), and the layout test now covers the House record screen.
+
+
 ## v0.1.11 (release candidate: v0.1.10 plus the art upgrade)
 
 - Faces, hair, gele, garment folds, shading, ground shadows and stage art.

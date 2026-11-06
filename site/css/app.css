@@ -257,7 +257,8 @@ p { margin: 6px 0; }
 .opt-grid { display: flex; flex-wrap: wrap; gap: 6px; }
 .swatch-btn { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
 .swatch-btn[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--plum); }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + var(--safe-b)); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; z-index: 60; max-width: 90vw; box-shadow: var(--shadow); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + var(--safe-b)); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; z-index: 60; max-width: 90vw; box-shadow: var(--shadow); pointer-events: none; }
+/* Messages never block a tap on what is underneath them. */
 .lb-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .lb-entry svg { width: 100%; height: auto; display: block; background: linear-gradient(#fdfbf8, #efe6da); border-radius: 10px; }
 .cardtext p { margin: 8px 0; }
@@ -270,3 +271,18 @@ details summary { cursor: pointer; font-weight: 650; min-height: 32px; }
 
 @media (prefers-reduced-motion: reduce) { html:not(.motion-ok) * { animation: none !important; transition: none !important; } }
 html.reduce-motion * { animation: none !important; transition: none !important; }
+
+/* House record and honors */
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.stat { display: flex; flex-direction: column; gap: 2px; }
+.stat-v { font: 700 1.4rem var(--display); color: var(--plum); }
+ul.plain { list-style: none; padding: 0; margin: 0; }
+ul.plain li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+ul.honors { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.honor { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.honor.got { border-color: var(--rose); background: #fff4f8; }
+.honor-mark { font-size: 1.3rem; line-height: 1; color: var(--plum); }
+ol.howto { padding-left: 1.2em; margin: 0; display: grid; gap: 8px; }
+.shop-head .thumb svg { width: 56px; height: 56px; }
+/* sliders in the House colors */
+input[type="range"] { accent-color: var(--plum); }

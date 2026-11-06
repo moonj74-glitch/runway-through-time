@@ -50,6 +50,7 @@ export const PUBLIC_SITE_FILES = Object.freeze([
   "js/ui/screens/house.js",
   "js/ui/screens/lookbook.js",
   "js/ui/screens/profiles.js",
+  "js/ui/screens/record.js",
   "js/ui/screens/research.js",
   "js/ui/screens/results.js",
   "js/ui/screens/runway.js",

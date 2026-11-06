@@ -124,7 +124,7 @@ test('touch taps on iPhone 13 emulation; layouts at phone, tablet and desktop si
       await page.waitForSelector('#items');
       await shot('restyle');
       await press('.topbar button');
-      for (const nav of ['shop', 'lookbook', 'archive', 'settings', 'research']) {
+      for (const nav of ['shop', 'lookbook', 'record', 'archive', 'settings', 'research']) {
         await press(`#nav-${nav}`);
         await shot(nav);
         await press('.topbar button');

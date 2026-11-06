@@ -5,6 +5,8 @@ import { THEMES, PURCHASE_ORDER, ARCHIVE_ORDER, ITEMS_BY_ID, ECONOMY } from '../
 import { nextPurchase, purchase } from '../../core/game.js';
 import { colorsFor } from '../../art/render.js';
 import { itemInfo } from './styling.js';
+import { itemThumbSvg } from '../../art/thumb.js';
+import { svgEl } from '../dom.js';
 
 export function shopScreen() {
   const p = working();
@@ -27,7 +29,7 @@ export function shopScreen() {
         go('shop');
       };
       return h('div', { class: 'card', id: `shop-${id}` },
-        h('div', { class: 'row' }, h('strong', {}, `${i + 1}. ${it.name}`), dots(colorsFor(it, null))),
+        h('div', { class: 'row shop-head' }, svgEl(itemThumbSvg(id, null, { size: 56 }), 'thumb'), h('strong', {}, `${i + 1}. ${it.name}`), dots(colorsFor(it, null))),
         h('p', { class: 'small muted' }, it.info),
         h('div', { class: 'row' },
           owned ? h('span', { class: 'badge candidate' }, 'Unlocked')

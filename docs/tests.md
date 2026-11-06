@@ -1,3 +1,13 @@
+# Test report, v0.2.0 test candidate
+
+Run on November 6, 2026 in a cloud session, Chromium only (no WebKit, Safari, Firefox or real device).
+
+- `npm test`: 185 of 185 passed (adds the House record and honors tests).
+- `npm run e2e` (after `node tools/package.mjs`): 22 of 22 passed. New: a WCAG AA text-contrast test over every screen of a played show (442 pieces of text measured, none below 4.5:1, or 3:1 for large text; title-bar text checked against its gradient's closest stop), and a new-player / House record test. The layout and accessible-name test now includes the House record screen.
+- Slow-phone check (Chromium with the CPU slowed 4x): opening a brief about 0.1 s, the wardrobe on the first show about 0.2 s (it was about 3 s while a message blocked the tap), switching tabs under 0.1 s, putting on a piece about 0.15 s, the judges about 0.15 s.
+- All 14 screens photographed at phone width and looked at.
+- Not run: real iPhone, iPad and Safari; Jason's contact-sheet sign-off; a person's read of the comment bank (T9).
+
 # Test report, v0.1.11 release candidate
 
 Run on November 6, 2026 in a cloud session, Chromium only: `npm test` 181 of 181 passed; `npm run e2e` (after `node tools/package.mjs`) 20 of 20 passed. The cape-in-wheelchair sheet was redrawn with the new art and looked at. Not run: real iPhone, iPad and Safari; Jason's contact-sheet sign-off; a person's read of the comment bank (T9).

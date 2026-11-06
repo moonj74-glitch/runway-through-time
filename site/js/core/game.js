@@ -425,3 +425,41 @@ export function ledgerProblems(profile) {
   if (profile.balance < 0) problems.push('negative balance');
   return problems;
 }
+
+// ---------- House record (derived; never stored, never pays) ----------
+
+// Totals and honors worked out from the saved profile. Honors are for fun: they never pay thread,
+// unlock anything or change a score, so they need no save field and no rules version.
+export function houseRecord(profile, cardOrder = []) {
+  const walked = profile.shows.filter((s) => s.attempts.length);
+  const attempts = walked.flatMap((s) => s.attempts);
+  const best = {};
+  for (const s of walked) for (const a of s.attempts) if (!best[s.briefId] || a.result.total > best[s.briefId]) best[s.briefId] = a.result.total;
+  const purchasable = Object.values(PURCHASE_ORDER).flat();
+  const archive = Object.values(ARCHIVE_ORDER).flatMap((t) => t.items);
+  const improved = walked.some((s) => s.attempts.length > 1 && Math.max(...s.attempts.slice(1).map((a) => a.result.total)) > s.attempts[0].result.total);
+  const stats = {
+    shows: walked.length,
+    walks: attempts.length,
+    firsts: attempts.filter((a) => a.placement === 1).length,
+    best,
+    lookbook: profile.lookbook.length,
+    unlocked: purchasable.filter((id) => profile.owned[id]).length,
+    unlockable: purchasable.length,
+    archiveFound: archive.filter((id) => profile.owned[id]).length,
+    archiveTotal: archive.length,
+    cardsRead: profile.cardsRead.length,
+    cardsTotal: cardOrder.length,
+  };
+  const honors = [
+    { id: 'first-walk', name: 'First walk', how: 'Walk the runway once.', got: stats.walks > 0 },
+    { id: 'restyled', name: 'Second look', how: 'Restyle with Inés and beat your first walk in the same show.', got: improved },
+    { id: 'first-place', name: 'Top of the room', how: 'Place first in a show.', got: stats.firsts > 0 },
+    { id: 'perfect', name: 'A perfect 100', how: 'Score 100 on any brief.', got: attempts.some((a) => a.result.total === 100) },
+    { id: 'every-brief', name: 'Through time', how: 'Walk every brief at least once.', got: Object.keys(BRIEFS).every((id) => id in best) },
+    { id: 'lookbook', name: 'Full Lookbook', how: 'Fill all ten Lookbook pages.', got: stats.lookbook >= 10 },
+    { id: 'reader', name: 'Archive reader', how: 'Read every Archive card.', got: cardOrder.length > 0 && cardOrder.every((c) => profile.cardsRead.includes(c)) },
+    { id: 'collector', name: 'Full wardrobe', how: 'Unlock every piece in the shop.', got: stats.unlocked === stats.unlockable },
+  ];
+  return { stats, honors };
+}

@@ -1,5 +1,5 @@
 // The House of Time: choose a brief, visit the wardrobe shop, Lookbook, Archive, avatar and settings.
-import { h, btn } from '../dom.js';
+import { h, btn, openDialog } from '../dom.js';
 import { app, go, working, topbar, closeProfile, music } from '../app.js';
 import { BRIEFS, BRIEF_ORDER, THEMES } from '../../content/index.js';
 import { openShow, bestAttempt } from '../../core/game.js';
@@ -18,6 +18,23 @@ export function statusBadge(brief) {
   return brief.status === 'candidate'
     ? h('span', { class: 'badge candidate' }, 'Test candidate')
     : h('span', { class: 'badge preview' }, 'Preview: rewards held');
+}
+
+// How a show works, in six short steps. Plain instructions; no history is stated here.
+export function howToPlay() {
+  const steps = [
+    ['Pick a brief', 'Each brief is a real place and time. Its signature elements are what the judges look for.'],
+    ['Style a look', 'Choose pieces from your wardrobe and their colors. Jun\'s color wheel shows how your colors go together.'],
+    ['Walk the runway', 'You walk, or roll, after three rivals.'],
+    ['Hear the judges', 'Four judges score Theme, Color, Craft and Creativity. They judge the look, never you.'],
+    ['Restyle and walk again', 'Inés suggests one change. In test-candidate briefs a show pays thread once, for your best result.'],
+    ['Grow your wardrobe', 'Spend thread in the Wardrobe shop, save looks in your Lookbook and read cards in the Archive.'],
+  ];
+  openDialog({
+    title: 'How a show works',
+    body: h('ol', { class: 'howto' }, steps.map(([t, d]) => h('li', {}, h('strong', {}, t), h('br'), h('span', {}, d)))),
+    actions: [{ label: 'Got it', kind: '' }],
+  });
 }
 
 export function houseScreen() {
@@ -39,7 +56,10 @@ export function houseScreen() {
     topbar(`The House of Time`),
     h('main', { class: 'screen' },
       app.versionClosed ? h('p', { class: 'notice' }, 'A show you had open was scored under earlier rules. It closed with its best result and rewards as they stood.') : null,
-      h('h2', {}, `Welcome back, ${p.nickname}`),
+      h('h2', {}, p.shows.length ? `Welcome back, ${p.nickname}` : `Welcome to the House, ${p.nickname}`),
+      !p.shows.some((s) => s.attempts.length) ? h('div', { class: 'card', id: 'new-player' },
+        h('p', {}, 'Choose a brief below to start your first show. You style a look, walk the runway and hear four judges explain their scores.'),
+        btn('How a show works', howToPlay, { class: 'btn secondary', id: 'how-to-play-first' })) : null,
       open ? h('div', { class: 'card' },
         h('p', {}, `Your ${BRIEFS[open.briefId].title} show is still open.`),
         btn('Continue the show', () => { app.session = { showId: open.showId, look: open.attempts.length ? open.attempts.at(-1).look.map((e) => ({ ...e })) : [], undo: [], restyle: open.attempts.length > 0 }; go('styling'); }, { id: 'continue-show' }),
@@ -54,9 +74,11 @@ export function houseScreen() {
       h('div', { class: 'row' },
         btn('Wardrobe shop', () => go('shop'), { class: 'btn secondary', id: 'nav-shop' }),
         btn('Lookbook', () => go('lookbook'), { class: 'btn secondary', id: 'nav-lookbook' }),
+        btn('House record', () => go('record'), { class: 'btn secondary', id: 'nav-record' }),
         btn('Archive', () => go('archive'), { class: 'btn secondary', id: 'nav-archive' }),
         btn('Avatar', () => go('avatar', { back: 'house' }), { class: 'btn secondary', id: 'nav-avatar' }),
         btn('Settings and saves', () => go('settings'), { class: 'btn secondary', id: 'nav-settings' }),
         btn('Research status', () => go('research'), { class: 'btn secondary', id: 'nav-research' }),
+        btn('How to play', howToPlay, { class: 'btn secondary', id: 'nav-how' }),
         btn('Switch profile', async () => { await closeProfile(); app.versionClosed = false; go('profiles'); }, { class: 'btn ghost', id: 'nav-switch' }))));
 }
