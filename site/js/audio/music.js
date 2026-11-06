@@ -204,6 +204,25 @@ export function chime() {
   [76, 81, 88].forEach((n, i) => tone(t + i * 0.09, hz(n), { type: 'sine', d: 0.5, peak: 0.08, dest: sfxGain }));
 }
 
+// Small interface sounds.
+export function tick(on = true) {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.005;
+  tone(t, on ? 880 : 660, { type: 'triangle', d: 0.06, peak: 0.05, dest: sfxGain });
+  if (on) tone(t + 0.04, 1320, { type: 'sine', d: 0.05, peak: 0.025, dest: sfxGain });
+}
+
+export function swish() {
+  if (!ctx) return;
+  noise(ctx.currentTime + 0.005, { d: 0.14, peak: 0.05, hp: 1800, lp: 6000, dest: sfxGain });
+}
+
+export function fanfare() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.02;
+  [72, 76, 79, 84].forEach((n, i) => tone(t + i * 0.11, hz(n), { type: 'triangle', d: 0.35, peak: 0.07, dest: sfxGain }));
+}
+
 export function audioState() {
   return ctx ? ctx.state : 'none';
 }

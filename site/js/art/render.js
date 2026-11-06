@@ -50,6 +50,34 @@ function texDefs(uid, tex, colors) {
 
 // ---------- figure ----------
 
+export function baseDefs(uid) {
+  return [
+    `<linearGradient id="${uid}-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="0.55" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.16"/></linearGradient>`,
+    `<linearGradient id="${uid}-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.32" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="0.6" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.16"/></linearGradient>`,
+  ];
+}
+
+// Turns a garment's parts into SVG markup, grouped by draw layer.
+export function pushParts(parts, colors, uid, groups, addDef) {
+  for (const pt of parts) {
+    const extra = {};
+    if (pt.stroke) { extra.stroke = pt.stroke; extra['stroke-width'] = pt.strokeWidth || 1; }
+    if (pt.dash) extra['stroke-dasharray'] = pt.dash;
+    if (pt.line) { extra['stroke-linecap'] = 'round'; groups[pt.group].push(pathEl(pt.d, 'none', extra)); continue; }
+    if (pt.opacity) extra.opacity = pt.opacity;
+    if (!pt.stroke && pt.fill && pt.fill[0] === '#') { extra.stroke = shade(pt.fill, -38); extra['stroke-width'] = 0.7; }
+    groups[pt.group].push(pathEl(pt.d, pt.fill, extra));
+    if (pt.tex) {
+      const td = texDefs(uid, pt.tex, colors);
+      if (td) { addDef(td); groups[pt.group].push(pathEl(pt.d, `url(#${td.id})`, pt.opacity ? { opacity: pt.opacity } : {})); }
+    }
+    if (!pt.noSheen && pt.fill && pt.fill[0] === '#') {
+      groups[pt.group].push(pathEl(pt.d, `url(#${uid}-sheen)`));
+      if (pt.group !== 'head' && pt.group !== 'hand') groups[pt.group].push(pathEl(pt.d, `url(#${uid}-shade)`));
+    }
+  }
+}
+
 // look: [{ id, cw }]. Returns { svg, layers, garments } where garments holds each item's generator output.
 export function renderFigure({ avatar, look = [], pose = 'standing', uid = 'f', spin = false, costume = [] }) {
   const p = poseFor(avatar, pose);
@@ -57,7 +85,7 @@ export function renderFigure({ avatar, look = [], pose = 'standing', uid = 'f', 
   const defs = [];
   const seenDefs = new Set();
   const addDef = (d) => { if (d && !seenDefs.has(d.id)) { seenDefs.add(d.id); defs.push(d.body); } };
-  defs.push(`<linearGradient id="${uid}-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.32" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="0.6" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.16"/></linearGradient>`);
+  defs.push(...baseDefs(uid));
   const groups = Object.fromEntries(GROUP_ORDER.map((g) => [g, []]));
   const garments = [];
   const costumeItems = costume.map((c, i) => ({ e: { id: `costume-${i}` }, item: { id: `costume-${i}`, slot: c.slot || 'top', layer: c.layer ?? 5, art: c.art, colorways: [{ id: 'c', colors: [] }] }, colors: c.colors }));
@@ -67,25 +95,13 @@ export function renderFigure({ avatar, look = [], pose = 'standing', uid = 'f', 
     const g = garment(rg, item, colors, avatar);
     garments.push({ id: item.id, slot: item.slot, ...g });
     if (g.conflict) continue;
-    for (const pt of g.parts) {
-      const extra = {};
-      if (pt.stroke) { extra.stroke = pt.stroke; extra['stroke-width'] = pt.strokeWidth || 1; }
-      if (pt.dash) extra['stroke-dasharray'] = pt.dash;
-      if (pt.line) { extra['stroke-linecap'] = 'round'; groups[pt.group].push(pathEl(pt.d, 'none', extra)); continue; }
-      if (pt.opacity) extra.opacity = pt.opacity;
-      if (!pt.stroke && pt.fill && pt.fill[0] === '#') { extra.stroke = shade(pt.fill, -38); extra['stroke-width'] = 0.7; }
-      groups[pt.group].push(pathEl(pt.d, pt.fill, extra));
-      if (pt.tex) {
-        const td = texDefs(uid, pt.tex, colors);
-        if (td) { addDef(td); groups[pt.group].push(pathEl(pt.d, `url(#${td.id})`, pt.opacity ? { opacity: pt.opacity } : {})); }
-      }
-      if (!pt.noSheen && pt.fill && pt.fill[0] === '#') groups[pt.group].push(pathEl(pt.d, `url(#${uid}-sheen)`));
-    }
+    pushParts(g.parts, colors, uid, groups, addDef);
   }
   const hb = hairBack(rg, avatar, uid);
   const hf = hairFront(rg, avatar, uid);
   defs.push(hb.defs, hf.defs);
   const out = [];
+  out.push(groundShadow(rg));
   out.push(...chairBack(rg));
   out.push(...stoolParts(rg));
   out.push(...hb.parts);
@@ -107,6 +123,11 @@ export function renderFigure({ avatar, look = [], pose = 'standing', uid = 'f', 
   out.push(...groups.head);
   const svg = `<defs>${defs.join('')}</defs>${out.join('')}`;
   return { svg, rig: rg, garments, pose: p };
+}
+
+function groundShadow(rg) {
+  const w = rg.chair ? rg.chair.innerHW + 26 : rg.seated ? rg.hw.hip + 14 : rg.hw.hip + 26;
+  return `<ellipse cx="${rg.cx}" cy="${rg.floor + 1}" rx="${w.toFixed(1)}" ry="7" fill="rgba(35,20,40,0.18)"/>`;
 }
 
 function skinRgb(avatar) {

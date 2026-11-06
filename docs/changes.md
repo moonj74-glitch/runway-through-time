@@ -1,5 +1,14 @@
 # Change notes
 
+## v0.1.11 (release candidate: v0.1.10 plus the art upgrade)
+
+- Faces, hair, gele, garment folds, shading, ground shadows and stage art.
+- Wardrobe item thumbnails on every card, and Jun's color wheel showing where the look's colors sit and the relationship they make (it never shows a score).
+- Phones: wardrobe cards put the thumbnail on top so names and status use the card's full width.
+- Runway walk timing and name card; music and applause tweaks.
+- The two new public files (js/art/thumb.js, js/ui/colorwheel.js) were reviewed (no requests, storage or HTML from player input) and added to the release manifest.
+- Everything in v0.1.10 below.
+
 ## v0.1.10 (built on v0.1.9)
 
 - A quick second tap on "Save my look" no longer flashes "Not saved yet. Try again from the banner." (a save refused because another was still being written keeps nothing and shows no banner). The button rests while it saves; the shop, settings and PIN screens use the same wording rule; Walk waits while another save is written, so a result can never be refused and kept nowhere.

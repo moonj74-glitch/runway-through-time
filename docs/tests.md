@@ -1,3 +1,7 @@
+# Test report, v0.1.11 release candidate
+
+Run on November 6, 2026 in a cloud session, Chromium only: `npm test` 181 of 181 passed; `npm run e2e` (after `node tools/package.mjs`) 20 of 20 passed. The cape-in-wheelchair sheet was redrawn with the new art and looked at. Not run: real iPhone, iPad and Safari; Jason's contact-sheet sign-off; a person's read of the comment bank (T9).
+
 # Test report, v0.1.10
 
 Run on November 5, 2026 in a cloud session with Node 22.22 and Playwright 1.63, **Chromium only** (no WebKit, Safari, Firefox or real device).
