@@ -35,9 +35,13 @@ export function exportCredits(look) {
 export async function lookPng({ look, avatar, briefId, result, placement, pose = 'standing' }) {
   const brief = BRIEFS[briefId];
   const theme = brief.theme;
-  const stage = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="${W}" height="${Math.round(W * 0.75)}">${stageContent(theme, 'ex')}</svg>`;
+  // The stage fills the top 900px (cropped a little at the sides) and the whole figure stands on it,
+  // so nothing of the look is hidden behind the caption panel.
+  const STAGE_H = 900, STAGE_W = Math.round(STAGE_H * 4 / 3);
+  const FIG_H = 860, FIG_W = Math.round(FIG_H * 240 / 536);
+  const stage = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="${STAGE_W}" height="${STAGE_H}">${stageContent(theme, 'ex')}</svg>`;
   const fig = renderFigure({ avatar, look, pose, uid: 'exf' });
-  const figure = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -56 240 536" width="480" height="1072">${fig.svg}</svg>`;
+  const figure = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -56 240 536" width="${FIG_W}" height="${FIG_H}">${fig.svg}</svg>`;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -45,11 +49,11 @@ export async function lookPng({ look, avatar, briefId, result, placement, pose =
   ctx.fillStyle = '#fbf7f1';
   ctx.fillRect(0, 0, W, H);
   const [bg, fg] = await Promise.all([loadSvg(stage), loadSvg(figure)]);
-  ctx.drawImage(bg, 0, 0, W, Math.round(W * 0.75));
-  ctx.drawImage(fg, (W - 480) / 2, 10, 480, 1072);
+  ctx.drawImage(bg, Math.round((W - STAGE_W) / 2), 0, STAGE_W, STAGE_H);
+  ctx.drawImage(fg, Math.round((W - FIG_W) / 2), STAGE_H - FIG_H - 14, FIG_W, FIG_H);
   // caption panel
-  const top = 900;
-  ctx.fillStyle = 'rgba(251,247,241,0.96)';
+  const top = STAGE_H;
+  ctx.fillStyle = '#fbf7f1';
   ctx.fillRect(0, top, W, H - top);
   ctx.fillStyle = '#3a1f45';
   ctx.font = '600 52px Georgia, serif';

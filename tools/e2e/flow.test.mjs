@@ -96,6 +96,9 @@ for (const device of ['desktop', 'iphone']) {
         await page.waitForSelector('#png-preview');
         const size = await page.locator('#png-preview').evaluate((img) => new Promise((r) => (img.complete ? r([img.naturalWidth, img.naturalHeight]) : img.addEventListener('load', () => r([img.naturalWidth, img.naturalHeight])))));
         assert.deepEqual(size, [1080, 1440]);
+        // the whole figure stands on the stage: the caption panel just below it is plain background
+        const below = await page.locator('#png-preview').evaluate((img) => { const c = document.createElement('canvas'); c.width = 1080; c.height = 1440; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(300, 904, 480, 20).data; let off = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 251) + Math.abs(d[i + 1] - 247) + Math.abs(d[i + 2] - 241) > 12) off++; return off; });
+        assert.equal(below, 0, `${id}: figure pixels spill into the caption panel`);
         if (id === 'HA') {
           const dl = page.waitForEvent('download');
           await page.click('.dialog .actions button:has-text("Download")');
