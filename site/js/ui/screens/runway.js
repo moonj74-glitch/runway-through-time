@@ -22,7 +22,7 @@ const STEP_MS = 170;
 const WALK_S = 3.4;
 
 function modelEl(avatar, look, uid, label) {
-  const wrap = h('div', { class: 'model', role: 'img', 'aria-label': label });
+  const wrap = h('div', { class: avatar.wheelchair ? 'model' : 'model walker', role: 'img', 'aria-label': label });
   const frames = avatar.wheelchair
     ? [svgEl(figureSvg({ avatar, look, pose: 'standing', uid: `${uid}r`, spin: true }), 'frame')]
     : ['walkA', 'standing', 'walkB', 'standing'].map((pose, i) => svgEl(figureSvg({ avatar, look, pose, uid: `${uid}${i}` }), 'frame'));
@@ -46,6 +46,11 @@ function modelEl(avatar, look, uid, label) {
     timer = null;
     wrap.classList.remove('walking');
     frames.forEach((f, k) => { f.hidden = k !== (frames.length > 1 ? 1 : 0); });
+    // a small "present" at the front of the runway, then back to stillness
+    wrap.classList.remove('posed');
+    void wrap.offsetWidth;
+    wrap.classList.add('posed');
+    setTimeout(() => wrap.classList.remove('posed'), 900);
   };
   return wrap;
 }

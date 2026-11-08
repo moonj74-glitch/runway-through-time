@@ -311,3 +311,21 @@ input[type="range"] { accent-color: var(--plum); }
 .rival-look .rival-fig svg { width: 64px; height: auto; display: block; border-radius: 8px; background: linear-gradient(#fdfbf8, #efe6da); }
 .rival-look figcaption { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rival-look .edge { color: var(--plum); font-weight: 650; }
+
+/* Personality on the runway: walkers sway a little at the hips in step with their four-frame walk
+   (one sway per two steps); each model presents at the front. Wheelchair users keep the rolling bob
+   and spinning spokes. Reduced motion turns all of this off (see the rules above). */
+.model .bob { transform-origin: 50% 100%; }
+.model.walker.walking .bob { animation: stride 0.68s linear infinite; }
+@keyframes stride {
+  0% { transform: translateY(0) rotate(-0.9deg); }
+  25% { transform: translateY(-1.2%) rotate(0deg); }
+  50% { transform: translateY(0) rotate(0.9deg); }
+  75% { transform: translateY(-1.2%) rotate(0deg); }
+  100% { transform: translateY(0) rotate(-0.9deg); }
+}
+.model.posed .bob { animation: present 0.8s ease-out; }
+@keyframes present { 0% { transform: scale(1); } 35% { transform: translateY(-1.5%) scale(1.04); } 100% { transform: scale(1); } }
+/* The outfit preview breathes gently, so the figure feels alive while you style. */
+.preview > .pop { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite alternate; }
+@keyframes breathe { from { transform: scaleY(1); } to { transform: scaleY(1.008) translateY(-0.2%); } }
