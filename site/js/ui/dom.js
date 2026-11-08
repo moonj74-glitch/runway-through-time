@@ -133,3 +133,26 @@ export function dots(colors) {
     return s;
   }));
 }
+
+// Phones: once a screen's big preview scrolls out of view, a slim bar at the bottom keeps a small live
+// figure, an optional status line and one action in reach. Tapping the figure scrolls back to the
+// preview. Returns { bar, setFigure(markup), setStatus(text, ok) }. The bar shows only on narrow
+// screens (see .look-bar in app.css).
+export function lookBar(preview, { id, figureLabel, action, status = false }) {
+  const fig = h('button', { type: 'button', class: 'mini-fig', 'aria-label': figureLabel,
+    onclick: () => preview.scrollIntoView({ behavior: document.documentElement.classList.contains('reduce-motion') ? 'auto' : 'smooth', block: 'center' }) });
+  const line = status ? h('p', { class: 'mini-status small' }) : h('span', { class: 'mini-status' });
+  const bar = h('div', { class: 'look-bar', id, hidden: true }, fig, line, action);
+  if (typeof IntersectionObserver === 'function') {
+    const io = new IntersectionObserver(([e]) => {
+      if (!document.body.contains(preview)) { io.disconnect(); return; }
+      bar.hidden = e.isIntersecting;
+    }, { threshold: 0.15 });
+    setTimeout(() => io.observe(preview), 0);
+  }
+  return {
+    bar,
+    setFigure: (markup) => fig.replaceChildren(svgEl(markup, '')),
+    setStatus: (text, ok) => { line.textContent = text; line.className = `mini-status small ${ok ? 'ok' : 'no'}`; },
+  };
+}

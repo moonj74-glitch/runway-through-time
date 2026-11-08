@@ -71,3 +71,27 @@ test('results show the rivals\' looks with their scores and where they beat the 
     await srv.close();
   }
 });
+
+test('avatar maker on a phone keeps the avatar in view and Save in reach', { timeout: 120000 }, async () => {
+  const srv = await startServer();
+  const browser = await chromium.launch();
+  try {
+    const { page, problems } = await openPage(browser, `http://127.0.0.1:${srv.port}/`, 'iphone');
+    await page.click('#play'); await page.click('#new-profile'); await page.fill('#nick', 'Avi'); await page.click('.dialog .actions .btn:last-child');
+    await page.waitForSelector('#save-avatar');
+    assert.ok(await page.locator('#avatar-bar').isHidden());
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForFunction(() => !document.querySelector('#avatar-bar').hidden);
+    const before = await page.locator('#avatar-bar .mini-fig').innerHTML();
+    await page.getByRole('button', { name: 'Wheelchair (rolls the runway)' }).or(page.locator('.switch:has-text("Wheelchair") button')).first().click();
+    await page.waitForFunction((b) => document.querySelector('#avatar-bar .mini-fig').innerHTML !== b, before);
+    await page.click('#save-avatar-mini');
+    await page.waitForSelector('#brief-HA');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('rtt1:profile:')))).avatar.wheelchair);
+    assert.equal(saved, true);
+    assert.deepEqual(problems, []);
+  } finally {
+    await browser.close();
+    await srv.close();
+  }
+});

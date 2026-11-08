@@ -1,5 +1,5 @@
 // Avatar creator. These choices represent the player and are never inputs to any score.
-import { h, btn, svgEl, toast } from '../dom.js';
+import { h, btn, svgEl, toast, lookBar } from '../dom.js';
 import { app, go, commit, working, topbar } from '../app.js';
 import { figureSvg } from '../../art/render.js';
 import { clone } from '../../core/game.js';
@@ -16,8 +16,11 @@ const LABELS = {
 export function avatarScreen(_app, params) {
   const draft = app.avatarDraft || (app.avatarDraft = clone(working().avatar));
   const preview = h('div', { class: 'preview', id: 'avatar-preview' });
+  // Phones: the avatar stays in view (and Save in reach) while choosing options further down.
+  const mini = lookBar(preview, { id: 'avatar-bar', figureLabel: 'Back to the full view of your avatar', action: btn('Save', () => save(), { class: 'btn', id: 'save-avatar-mini' }) });
   const paint = () => {
     preview.replaceChildren(svgEl(figureSvg({ avatar: draft, look: PREVIEW_LOOK, pose: draft.pose, uid: 'av' }, { title: 'Your avatar' })));
+    mini.setFigure(figureSvg({ avatar: draft, look: PREVIEW_LOOK, pose: draft.pose, uid: 'avm' }));
   };
   const group = (title, options, key, label = (o) => String(o), swatch = null) => {
     const wrap = h('div', { class: 'opt-grid', role: 'group', 'aria-label': title });
@@ -62,5 +65,6 @@ export function avatarScreen(_app, params) {
           h('section', {}, h('h3', {}, 'Glasses, hearing aids and mobility'), toggle('Glasses', 'glasses'), toggle('Hearing aids', 'hearingAids'), toggle('Wheelchair (rolls the runway)', 'wheelchair')),
           group('Prosthetic leg', PROSTHETICS, 'prosthetic', (p) => LABELS.prosthetic[p]),
           group('How the judges refer to you', PRONOUNS, 'pronouns', (p) => LABELS.pronouns[p]),
-          h('div', { class: 'row', style: null }, btn('Save avatar', save, { class: 'btn big', id: 'save-avatar' }))))));
+          h('div', { class: 'row', style: null }, btn('Save avatar', save, { class: 'btn big', id: 'save-avatar' })))),
+      mini.bar));
 }

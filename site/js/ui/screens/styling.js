@@ -1,6 +1,6 @@
 // Styling and Restyle (Inés hosts Restyle). Tap to equip; the wardrobe never shows scoring tags.
-import { h, btn, svgEl, openDialog, toast, announce, dots, dialogOpen } from '../dom.js';
-import { app, go, working, commit, topbar, music, retryPending, reducedMotion } from '../app.js';
+import { h, btn, svgEl, openDialog, toast, announce, dots, dialogOpen, lookBar } from '../dom.js';
+import { app, go, working, commit, topbar, music, retryPending } from '../app.js';
 import { BRIEFS, ITEMS_BY_ID, SLOT_ORDER, SLOT_LABELS, REGION_NAMES, CONTENT } from '../../content/index.js';
 import { figureSvg, colorsFor } from '../../art/render.js';
 import { castPortrait } from '../../art/stage.js';
@@ -74,17 +74,8 @@ export function stylingScreen() {
   const walkBtn = btn(avatar.wheelchair ? 'Roll the runway' : 'Walk the runway', () => walk(), { class: 'btn big', id: 'walk' });
   // Phones: once the big preview scrolls out of view, a slim bar keeps the look, its status and the
   // Walk button in reach. Tapping the little figure scrolls back to the full preview.
-  const miniFig = h('button', { type: 'button', class: 'mini-fig', 'aria-label': 'Back to the full view of your look', onclick: () => preview.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }) });
-  const miniStatus = h('p', { class: 'mini-status small' });
   const miniWalk = btn(avatar.wheelchair ? 'Roll' : 'Walk', () => walk(), { class: 'btn', id: 'walk-mini' });
-  const lookBar = h('div', { class: 'look-bar', id: 'look-bar', hidden: true }, miniFig, miniStatus, miniWalk);
-  if (typeof IntersectionObserver === 'function') {
-    const io = new IntersectionObserver(([e]) => {
-      if (!document.body.contains(preview)) { io.disconnect(); return; }
-      lookBar.hidden = e.isIntersecting;
-    }, { threshold: 0.15 });
-    setTimeout(() => io.observe(preview), 0);
-  }
+  const mini = lookBar(preview, { id: 'look-bar', figureLabel: 'Back to the full view of your look', action: miniWalk, status: true });
   const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Wardrobe sections' });
   const items = h('div', { class: 'items', id: 'items', role: 'tabpanel' });
   const cwRow = h('div', { class: 'colorways', id: 'colorways', role: 'group', 'aria-label': 'Colors' });
@@ -124,9 +115,8 @@ export function stylingScreen() {
     validity.className = `validity ${st.ok ? 'ok' : 'no'}`;
     walkBtn.disabled = !st.ok || app.busy;
     miniWalk.disabled = walkBtn.disabled;
-    miniStatus.textContent = st.text;
-    miniStatus.className = `mini-status small ${st.ok ? 'ok' : 'no'}`;
-    miniFig.replaceChildren(svgEl(figureSvg({ avatar, look, pose: avatar.wheelchair ? 'standing' : avatar.pose, uid: 'stm' }), ''));
+    mini.setStatus(st.text, st.ok);
+    mini.setFigure(figureSvg({ avatar, look, pose: avatar.wheelchair ? 'standing' : avatar.pose, uid: 'stm' }));
     walkBtn.setAttribute('aria-describedby', 'validity');
     const equipped = bySlot(look);
     // tabs
@@ -279,7 +269,7 @@ export function stylingScreen() {
         h('div', {}, preview, validity, desc, h('div', { class: 'row' }, undoBtn, clearBtn, walkBtn), wheel),
         h('div', {}, h('h2', { class: 'visually-hidden' }, 'Wardrobe'), tabs, filters, cwRow, items,
           h('p', { class: 'small muted' }, 'Unlock more pieces in the Wardrobe shop. Tap ⓘ to see where and when a piece comes from.'))),
-      lookBar));
+      mini.bar));
 }
 
 export { retryPending };
