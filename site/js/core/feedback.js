@@ -207,6 +207,16 @@ export function inesNext(lines) {
 
 const CATEGORY_NAMES = Object.freeze({ T: 'Theme', C: 'Color', K: 'Craft', P: 'Creativity' });
 
+// The categories where a rival scored higher than the player (a category not scored for either is skipped).
+export function rivalEdges(mine, theirs) {
+  return ['T', 'C', 'K', 'P'].filter((k) => mine[k] !== null && theirs[k] !== null && theirs[k] > mine[k])
+    .map((k) => ({ category: k, name: CATEGORY_NAMES[k], theirs: theirs[k], mine: mine[k] }));
+}
+
+export function scoreLine(result) {
+  return ['T', 'C', 'K', 'P'].map((k) => `${CATEGORY_NAMES[k]} ${result[k] === null ? 'not scored' : result[k]}`).join(' · ');
+}
+
 // After a Restyle: how this walk compares with the one before it, category by category.
 export function walkDelta(prev, cur) {
   const d = cur.total - prev.total;

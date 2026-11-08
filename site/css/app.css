@@ -303,3 +303,11 @@ input[type="range"] { accent-color: var(--plum); }
   .styling { padding-bottom: 110px; }
   body:has(.look-bar:not([hidden])) .toast { bottom: calc(118px + var(--safe-b)); }
 }
+
+/* Results: the rivals' looks */
+#rival-looks summary { cursor: pointer; font-weight: 650; min-height: 44px; display: flex; align-items: center; }
+.rival-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.rival-look { margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: #fff; display: flex; gap: 8px; }
+.rival-look .rival-fig svg { width: 64px; height: auto; display: block; border-radius: 8px; background: linear-gradient(#fdfbf8, #efe6da); }
+.rival-look figcaption { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rival-look .edge { color: var(--plum); font-weight: 650; }

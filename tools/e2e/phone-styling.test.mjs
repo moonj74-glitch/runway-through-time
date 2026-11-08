@@ -44,3 +44,30 @@ test('phone look bar and the player name card', { timeout: 180000 }, async () =>
     await srv.close();
   }
 });
+
+test('results show the rivals\' looks with their scores and where they beat the player', { timeout: 180000 }, async () => {
+  const srv = await startServer();
+  const browser = await chromium.launch();
+  try {
+    const { page, problems } = await openPage(browser, `http://127.0.0.1:${srv.port}/`, 'iphone');
+    await newProfile(page, 'Compare');
+    await page.click('#brief-HB'); await page.click('#start-styling'); await page.waitForSelector('#items');
+    await equip(page, best.look);
+    await page.click('#walk'); await page.waitForSelector('#to-judges'); await page.click('#to-judges'); await page.waitForSelector('#rewards');
+    const show = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('rtt1:profile:')))).shows.at(-1));
+    await page.click('#rival-looks summary');
+    assert.equal(await page.locator('#rival-looks .rival-look svg').count(), 3);
+    const mine = show.attempts[0].result;
+    for (let i = 0; i < 3; i++) {
+      const text = await page.locator(`#rival-look-${i}`).innerText();
+      const rv = show.rivals[i].result;
+      assert.match(text, new RegExp(`Total ${rv.total}`));
+      const beat = ['T', 'C', 'K', 'P'].filter((k) => mine[k] !== null && rv[k] !== null && rv[k] > mine[k]);
+      if (beat.length) assert.match(text, /Beat you on/); else assert.match(text, /Did not beat you in any category/);
+    }
+    assert.deepEqual(problems, []);
+  } finally {
+    await browser.close();
+    await srv.close();
+  }
+});

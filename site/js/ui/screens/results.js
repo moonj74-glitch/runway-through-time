@@ -6,13 +6,14 @@ import { BRIEFS, CONTENT, ITEMS_BY_ID, CARDS, ECONOMY } from '../../content/inde
 import { JUDGES, PERSONAS } from '../../content/cast.js';
 import { castPortrait } from '../../art/stage.js';
 import { findShow, judgeLook, saveToLookbook, ownedItems, LOOKBOOK_SIZE, entitlement } from '../../core/game.js';
-import { judgeLines, whatWorked, render, inesLine, inesNext, walkDelta } from '../../core/feedback.js';
+import { judgeLines, whatWorked, render, inesLine, inesNext, walkDelta, rivalEdges, scoreLine } from '../../core/feedback.js';
+import { figureSvg } from '../../art/render.js';
 import { suggest } from '../../core/suggest.js';
 import { headwearFits } from '../../content/fit.js';
 import { placements } from '../../core/scorer.js';
 import { speak } from '../../audio/speech.js';
 import { chime } from '../../audio/music.js';
-import { rivalById } from './runway.js';
+import { rivalById, rivalAvatar } from './runway.js';
 import { showCard } from './brief.js';
 import { exportLook } from './lookbook.js';
 
@@ -47,6 +48,26 @@ function rewardsPanel(show, s) {
   if (ev && ev.card) box.append(h('p', {}, `New card in the Archive: ${CARDS[ev.card].title}. `, btn('Read it', () => showCard(ev.card), { class: 'btn small secondary' })));
   box.append(h('p', { class: 'small muted' }, `Thread now: ${p.balance}.${show.briefStatus === 'candidate' ? ` This show has paid ${show.rewardPaid} of the most it can pay (${entitlement(1, 100)}).` : ''}`));
   return box;
+}
+
+// The rivals' looks, drawn small, with their scores, so the player can compare choices. Where a rival
+// scored higher in a category it is noted plainly; nothing here is a judge's line.
+function rivalLooks(show, mine) {
+  const cards = show.rivals.map((rv, i) => {
+    const rc = rivalById(rv.castId);
+    const edges = rivalEdges(mine, rv.result);
+    return h('figure', { class: 'rival-look', id: `rival-look-${i}` },
+      svgEl(figureSvg({ avatar: rivalAvatar(rc), look: rv.look, uid: `rl${i}` }, { title: `${rc.name}'s look` }), 'rival-fig'),
+      h('figcaption', {},
+        h('strong', {}, rc.name), h('span', { class: 'small muted' }, PERSONAS[i].name),
+        h('span', { class: 'small' }, `Total ${rv.result.total}`),
+        h('span', { class: 'small muted' }, scoreLine(rv.result)),
+        edges.length ? h('span', { class: 'small edge' }, `Beat you on ${edges.map((e) => `${e.name.toLowerCase()} (${e.theirs} to your ${e.mine})`).join(', ')}`) : h('span', { class: 'small muted' }, 'Did not beat you in any category.')));
+  });
+  return h('details', { class: 'card', id: 'rival-looks' },
+    h('summary', {}, 'See the rivals\' looks'),
+    h('p', { class: 'small muted' }, 'Compare what they wore with your look. Where a rival scored higher than you in a category, it says so.'),
+    h('div', { class: 'rival-grid' }, cards));
 }
 
 export function resultsScreen() {
@@ -130,6 +151,7 @@ export function resultsScreen() {
           h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Place'), h('th', { scope: 'col' }, 'Model'), h('th', { scope: 'col' }, 'Total'))),
           h('tbody', {}, rows.map((x) => h('tr', { class: x.you ? 'you' : '' }, h('td', {}, String(x.place)), h('td', {}, x.name), h('td', {}, String(x.total))))))),
       h('div', { class: 'judges' }, judgeCards),
+      rivalLooks(show, r),
       h('section', { class: 'card', id: 'what-worked' }, h('h3', {}, 'What worked'), h('p', {}, ww ? `${JUDGES.find((j) => j.id === ww.judge).name}: ${render(ww, pron)}` : '')),
       h('section', { class: 'card judge', id: 'try-this' },
         svgEl(castPortrait('ines', { size: 72 }), 'portrait'),

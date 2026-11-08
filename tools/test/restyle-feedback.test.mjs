@@ -77,3 +77,12 @@ test('judge lines agree in number: items named in the plural are named as a pair
   // no template puts a possessive straight after an item placeholder ("gloves's")
   for (const t of templates) assert.doesNotMatch(t, /\{(item|other)\}'s/, t);
 });
+
+test('rival comparison names only the categories a rival won, and skips unscored Craft', async () => {
+  const { rivalEdges, scoreLine } = await import('../../site/js/core/feedback.js');
+  const mine = { T: 80, C: 70, K: null, P: 90 };
+  assert.deepEqual(rivalEdges(mine, { T: 85, C: 70, K: 60, P: 95 }).map((e) => [e.name, e.theirs, e.mine]), [['Theme', 85, 80], ['Creativity', 95, 90]]);
+  assert.deepEqual(rivalEdges(mine, { T: 80, C: 60, K: 100, P: 90 }), [], 'ties and lower scores are not edges; Craft unscored for the player is skipped');
+  assert.deepEqual(rivalEdges({ T: 50, C: 50, K: 50, P: 50 }, { T: 50, C: 50, K: null, P: 50 }), []);
+  assert.equal(scoreLine(mine), 'Theme 80 · Color 70 · Craft not scored · Creativity 90');
+});
