@@ -85,7 +85,8 @@ export function runwayScreen() {
   const stage = stageBox(brief.theme, els);
   stage.append(card);
   const showCard = (m) => {
-    card.replaceChildren(h('strong', {}, m.label === 'You' ? `And now: ${m.name}!` : m.name), h('span', {}, m.persona), m.line ? h('em', {}, `“${m.line}”`) : null);
+    // replaceChildren would print a missing line as the word "null", so only real parts are passed
+    card.replaceChildren(...[h('strong', {}, m.label === 'You' ? `And now: ${m.name}!` : m.name), h('span', {}, m.persona), m.line ? h('em', {}, `“${m.line}”`) : null].filter(Boolean));
     card.classList.remove('in');
     void card.offsetWidth;
     card.classList.add('in');

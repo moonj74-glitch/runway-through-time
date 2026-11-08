@@ -286,3 +286,20 @@ ol.howto { padding-left: 1.2em; margin: 0; display: grid; gap: 8px; }
 .shop-head .thumb svg { width: 56px; height: 56px; }
 /* sliders in the House colors */
 input[type="range"] { accent-color: var(--plum); }
+
+/* Phones: the look bar keeps the outfit and the Walk button in reach while choosing pieces. */
+.look-bar { display: none; }
+@media (max-width: 759px) {
+  .look-bar:not([hidden]) {
+    display: flex; align-items: center; gap: 10px; position: fixed; z-index: 40;
+    left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); bottom: calc(10px + var(--safe-b));
+    background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 6px 10px 6px 6px; box-shadow: var(--shadow);
+  }
+  .look-bar .mini-fig { flex: none; width: 52px; height: 88px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(#fdfbf8, #efe6da); overflow: hidden; cursor: pointer; }
+  .look-bar .mini-fig svg { width: 100%; height: 100%; display: block; }
+  .look-bar .mini-status { flex: 1; margin: 0; min-width: 0; }
+  .look-bar .mini-status.ok { color: #1e6b3a; font-weight: 650; }
+  .look-bar .btn { flex: none; }
+  .styling { padding-bottom: 110px; }
+  body:has(.look-bar:not([hidden])) .toast { bottom: calc(118px + var(--safe-b)); }
+}

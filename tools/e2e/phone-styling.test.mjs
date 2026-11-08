@@ -1,0 +1,46 @@
+// Phone styling: the look bar keeps the outfit and Walk in reach while scrolling the wardrobe, and the
+// player's runway name card never shows a missing line as text.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, startServer, openPage, newProfile, equip } from './helpers.mjs';
+import { CONTENT, BRIEFS, STARTER } from '../../site/js/content/index.js';
+import { searchLooks } from '../lib/search.mjs';
+
+const best = searchLooks(BRIEFS.HB, CONTENT, STARTER, { starts: 30, seed: 'e2e' })[0];
+
+test('phone look bar and the player name card', { timeout: 180000 }, async () => {
+  const srv = await startServer();
+  const browser = await chromium.launch();
+  try {
+    const { page, problems } = await openPage(browser, `http://127.0.0.1:${srv.port}/`, 'iphone');
+    await newProfile(page, 'Barry');
+    await page.click('#brief-HB'); await page.click('#start-styling'); await page.waitForSelector('#items');
+    assert.ok(await page.locator('#look-bar').isHidden(), 'hidden while the big preview shows');
+    await page.locator('#items').scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 400));
+    await page.waitForFunction(() => !document.querySelector('#look-bar').hidden);
+    assert.ok(await page.locator('#look-bar').isVisible());
+    assert.ok(await page.locator('#walk-mini').isDisabled(), 'nothing on yet');
+    await equip(page, best.look);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForFunction(() => !document.querySelector('#look-bar').hidden);
+    assert.match(await page.locator('.look-bar .mini-status').textContent(), /Ready to walk/);
+    assert.equal(await page.locator('.look-bar .mini-fig svg').count(), 1);
+    // the bar never covers the wardrobe's last card: the page leaves room for it
+    const covered = await page.evaluate(() => { const b = document.querySelector('#look-bar').getBoundingClientRect(); const items = [...document.querySelectorAll('#items .item')]; const last = items.at(-1).getBoundingClientRect(); return last.bottom > b.top + 1; });
+    assert.equal(covered, false);
+    // tapping the little figure brings the full preview back, and the bar steps aside
+    await page.click('.look-bar .mini-fig');
+    await page.waitForFunction(() => document.querySelector('#look-bar').hidden, null, { timeout: 5000 });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForFunction(() => !document.querySelector('#look-bar').hidden);
+    await page.click('#walk-mini');
+    await page.waitForSelector('#runway');
+    await page.waitForFunction(() => /And now: Barry!/.test(document.querySelector('.name-card')?.textContent || ''), null, { timeout: 20000 });
+    assert.doesNotMatch(await page.locator('.name-card').textContent(), /null|undefined/);
+    assert.deepEqual(problems, []);
+  } finally {
+    await browser.close();
+    await srv.close();
+  }
+});
