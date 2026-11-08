@@ -337,3 +337,9 @@ input[type="range"] { accent-color: var(--plum); }
 .checklist li { display: flex; gap: 8px; align-items: baseline; font-size: 0.9rem; color: var(--ink-soft); }
 .checklist li.got { color: var(--ink); font-weight: 600; }
 .checklist .tick { width: 1.1em; flex: none; color: var(--plum); font-weight: 700; }
+
+/* House: each theme opens with a banner cut from its stage art */
+.theme-head.banner { position: relative; height: 84px; border-radius: var(--radius); overflow: hidden; align-items: flex-end; padding: 10px 12px; margin-top: 18px; box-shadow: 0 4px 14px rgba(20, 10, 30, 0.18); }
+.theme-head.banner .banner-art, .theme-head.banner .banner-art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.theme-head.banner h3 { position: relative; color: #fff; background-color: rgba(20, 10, 26, 0.72); padding: 4px 12px; border-radius: 999px; font-size: 1.05rem; }
+.theme-head.banner.brief-banner { height: 120px; margin-top: 0; margin-bottom: 12px; }

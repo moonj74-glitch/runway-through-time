@@ -1,5 +1,6 @@
 // The House of Time: choose a brief, visit the wardrobe shop, Lookbook, Archive, avatar and settings.
-import { h, btn, openDialog } from '../dom.js';
+import { h, btn, openDialog, svgEl } from '../dom.js';
+import { stageContent } from '../../art/stage.js';
 import { app, go, working, topbar, closeProfile, music } from '../app.js';
 import { BRIEFS, BRIEF_ORDER, THEMES } from '../../content/index.js';
 import { openShow, bestAttempt } from '../../core/game.js';
@@ -42,7 +43,8 @@ export function houseScreen() {
   music('house');
   const open = openShow(p);
   const themes = Object.values(THEMES).map((t) => h('section', {},
-    h('div', { class: 'theme-head' }, h('h3', {}, t.title)),
+    // a soft banner cut from the theme's own stage art, with the title on a dark pill for contrast
+    h('div', { class: 'theme-head banner' }, svgEl(`<svg viewBox="0 40 400 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${stageContent(t.id, `hb-${t.id}`)}</svg>`, 'banner-art'), h('h3', {}, t.title)),
     h('div', { class: 'grid' }, BRIEF_ORDER.filter((id) => BRIEFS[id].theme === t.id).map((id) => {
       const b = BRIEFS[id];
       const best = bestFor(p, id);

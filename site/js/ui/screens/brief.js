@@ -2,7 +2,7 @@
 import { h, btn, svgEl, openDialog, toast } from '../dom.js';
 import { app, go, working, commit, topbar, music } from '../app.js';
 import { BRIEFS, THEMES, CARDS, REGION_NAMES } from '../../content/index.js';
-import { castPortrait } from '../../art/stage.js';
+import { castPortrait, stageContent } from '../../art/stage.js';
 import { createShow, startShow, markCardRead } from '../../core/game.js';
 import { newId } from '../../save/store.js';
 import { speak } from '../../audio/speech.js';
@@ -43,6 +43,7 @@ export function briefScreen(_app, { briefId }) {
   return h('div', {},
     topbar(b.title, { back: () => go('house') }),
     h('main', { class: 'screen' },
+      h('div', { class: 'theme-head banner brief-banner' }, svgEl(`<svg viewBox="0 20 400 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${stageContent(b.theme, 'bb')}</svg>`, 'banner-art'), h('h3', {}, `${b.setting}, ${b.fromYear}–${b.toYear}`)),
       h('div', { class: 'judge card' },
         svgEl(castPortrait('odette', { size: 72 }), 'portrait'),
         h('div', {},
