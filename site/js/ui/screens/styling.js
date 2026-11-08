@@ -6,7 +6,7 @@ import { figureSvg, colorsFor } from '../../art/render.js';
 import { castPortrait } from '../../art/stage.js';
 import { headwearFits } from '../../content/fit.js';
 import { coverage, resolveLook } from '../../core/scorer.js';
-import { findShow, commitAttempt, normalizeLook, ownedItems, bestAttempt, judgeLook } from '../../core/game.js';
+import { findShow, commitAttempt, normalizeLook, ownedItems, bestAttempt, judgeLook, elementsCovered } from '../../core/game.js';
 import { suggest } from '../../core/suggest.js';
 import { inesLine, inesNext, judgeLines, render, colorwayName } from '../../core/feedback.js';
 import { itemThumbSvg } from '../../art/thumb.js';
@@ -71,6 +71,7 @@ export function stylingScreen() {
   const preview = h('div', { class: 'preview', id: 'look-preview' });
   const desc = h('p', { class: 'outfit-desc', id: 'outfit-desc', 'aria-live': 'polite' });
   const validity = h('p', { class: 'validity', id: 'validity' });
+  const checklist = h('div', { class: 'checklist', id: 'brief-checklist', 'aria-live': 'polite' });
   const walkBtn = btn(avatar.wheelchair ? 'Roll the runway' : 'Walk the runway', () => walk(), { class: 'btn big', id: 'walk' });
   // Phones: once the big preview scrolls out of view, a slim bar keeps the look, its status and the
   // Walk button in reach. Tapping the little figure scrolls back to the full preview.
@@ -107,6 +108,15 @@ export function stylingScreen() {
   function paint() {
     const look = s.look;
     preview.replaceChildren(svgEl(figureSvg({ avatar, look, pose: avatar.wheelchair ? 'standing' : avatar.pose, uid: 'sty' }, { title: describeLook(look) }), 'pop'));
+    // the brief's signature elements this look covers (the same tags the Theme judge reads; no scores)
+    const cov = elementsCovered(look, brief);
+    const got = cov.filter((c) => c.covered).length;
+    checklist.replaceChildren(
+      h('div', { class: 'cat' }, `The brief asks for any ${brief.k} · your look covers ${got}`),
+      h('ul', {}, cov.map((c) => h('li', { class: c.covered ? 'got' : '' },
+        h('span', { class: 'tick', 'aria-hidden': 'true' }, c.covered ? '✓' : '○'),
+        h('span', {}, c.label, c.headwear ? h('span', { class: 'small muted' }, ' (headwear, optional)') : null),
+        h('span', { class: 'visually-hidden' }, c.covered ? ' (covered)' : ' (not yet)')))));
     const wi = wheelInfo(look, brief.palette);
     wheel.replaceChildren(svgEl(colorWheelSvg(wi), 'wheel-svg'), h('div', {}, h('div', { class: 'cat' }, 'Jun\'s color wheel'), h('p', { class: 'small', id: 'wheel-label' }, wi.label)));
     desc.textContent = describeLook(look);
@@ -266,7 +276,7 @@ export function stylingScreen() {
     h('main', { class: 'screen' },
       restylePanel,
       h('div', { class: 'styling' },
-        h('div', {}, preview, validity, desc, h('div', { class: 'row' }, undoBtn, clearBtn, walkBtn), wheel),
+        h('div', {}, preview, validity, desc, h('div', { class: 'row' }, undoBtn, clearBtn, walkBtn), checklist, wheel),
         h('div', {}, h('h2', { class: 'visually-hidden' }, 'Wardrobe'), tabs, filters, cwRow, items,
           h('p', { class: 'small muted' }, 'Unlock more pieces in the Wardrobe shop. Tap ⓘ to see where and when a piece comes from.'))),
       mini.bar));

@@ -21,10 +21,13 @@ test('phone look bar and the player name card', { timeout: 180000 }, async () =>
     await page.waitForFunction(() => !document.querySelector('#look-bar').hidden);
     assert.ok(await page.locator('#look-bar').isVisible());
     assert.ok(await page.locator('#walk-mini').isDisabled(), 'nothing on yet');
+    assert.match(await page.locator('#brief-checklist').innerText(), /YOUR LOOK COVERS 0|your look covers 0/i);
     await equip(page, best.look);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForFunction(() => !document.querySelector('#look-bar').hidden);
     assert.match(await page.locator('.look-bar .mini-status').textContent(), /Ready to walk/);
+    const ticked = await page.locator('#brief-checklist li.got').count();
+    assert.ok(ticked >= BRIEFS.HB.k, `the best look covers at least ${BRIEFS.HB.k} elements (${ticked})`);
     assert.equal(await page.locator('.look-bar .mini-fig svg').count(), 1);
     // the bar never covers the wardrobe's last card: the page leaves room for it
     const covered = await page.evaluate(() => { const b = document.querySelector('#look-bar').getBoundingClientRect(); const items = [...document.querySelectorAll('#items .item')]; const last = items.at(-1).getBoundingClientRect(); return last.bottom > b.top + 1; });

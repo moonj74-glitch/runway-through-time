@@ -329,3 +329,11 @@ input[type="range"] { accent-color: var(--plum); }
 /* The outfit preview breathes gently, so the figure feels alive while you style. */
 .preview > .pop { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite alternate; }
 @keyframes breathe { from { transform: scaleY(1); } to { transform: scaleY(1.008) translateY(-0.2%); } }
+
+/* Styling: the brief's signature elements, ticked as the look covers them */
+.checklist { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.checklist .cat { font-size: 0.78rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.06em; }
+.checklist ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
+.checklist li { display: flex; gap: 8px; align-items: baseline; font-size: 0.9rem; color: var(--ink-soft); }
+.checklist li.got { color: var(--ink); font-weight: 600; }
+.checklist .tick { width: 1.1em; flex: none; color: var(--plum); font-weight: 700; }

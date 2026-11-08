@@ -1,7 +1,7 @@
 // Pure game-state transitions: shows, immutable attempts, rewards, surprises, purchases, Lookbook.
 // Nothing here touches storage; callers build the new profile in memory, write it, and adopt it
 // only after the write succeeds (Pitch v2 section 13).
-import { score, placements, SCORER_VERSION } from './scorer.js';
+import { score, placements, SCORER_VERSION, resolveLook, clothKey } from './scorer.js';
 import { fnv1a32, mulberry32 } from './hash.js';
 import { buildRival } from './rivals.js';
 import { CONTENT, CONTENT_VERSION, BRIEFS, STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ECONOMY, ITEMS_BY_ID } from '../content/index.js';
@@ -462,4 +462,29 @@ export function houseRecord(profile, cardOrder = []) {
     { id: 'collector', name: 'Full wardrobe', how: 'Unlock every piece in the shop.', got: stats.unlocked === stats.unlockable },
   ];
   return { stats, honors };
+}
+
+// ---------- Brief checklist (for the styling screen) ----------
+
+// Which of the brief's signature elements the look covers, element by element, using the same item
+// tags (and same-cloth rule) the Theme judge reads. It says nothing about scores: the judge still
+// credits at most k elements and counts each piece toward at most two of them.
+export function elementsCovered(look, brief, content = CONTENT) {
+  const res = resolveLook(look, content);
+  const rows = res.ok ? res.rows : [];
+  return brief.elements.map((el) => {
+    let covered = false;
+    if (Array.isArray(el.any)) covered = rows.some((r) => r.item.tags.some((t) => el.any.includes(t)));
+    else if (Array.isArray(el.all)) {
+      const per = el.all.map((tag) => rows.filter((r) => r.item.tags.includes(tag)));
+      if (per.every((p) => p.length)) {
+        if (!el.sameCloth) covered = true;
+        else {
+          const keysPer = per.map((p) => new Set(p.map((r) => clothKey(r.item, r.cw.id)).filter((k) => k !== null)));
+          covered = [...keysPer[0]].some((k) => keysPer.every((s) => s.has(k)));
+        }
+      }
+    }
+    return { id: el.id, label: el.label, headwear: !!el.headwear, covered };
+  });
 }
