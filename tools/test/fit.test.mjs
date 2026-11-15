@@ -152,3 +152,18 @@ test('the cape stays visible in the wheelchair: it drapes over both upper arms a
     }
   }
 });
+
+test('in the wheelchair, trousers and ankle-length wrappers stop at the shoe top so footwear shows', () => {
+  for (const id of ['h-tux-trousers', 'l-trousers-relaxed', 'l-sokoto-plain', 'l-iro-etu', 'h-chain-skirt']) {
+    const item = ITEMS_LIST.find((i) => i.id === id);
+    for (const body of BODIES) for (const prosthetic of ['none', 'left', 'right']) {
+      const rg = rig(body, 'roll', prosthetic);
+      const g = garment(rg, item, colorsFor(item, null), { ...defaultAvatar(), body, wheelchair: true, prosthetic });
+      const lowest = Math.max(...g.parts.filter((pt) => pt.pts.length >= 3 && !pt.line).flatMap((pt) => pt.pts.map((p) => p.y)));
+      const shoeTop = Math.min(rg.legs.L.ankle.y, rg.legs.R.ankle.y);
+      // trousers stop at the shoe top; a draped wrapper or skirt may curve a little lower (the shoe is ~14 units tall)
+      const allow = item.art.g === 'trousers' ? 1.6 : 4.5;
+      assert.ok(lowest <= shoeTop + allow, `${id} body ${body} ${prosthetic}: hem at ${lowest.toFixed(1)}, shoe top ${shoeTop}`);
+    }
+  }
+});

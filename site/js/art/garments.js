@@ -62,7 +62,10 @@ function hemY(rg, length) {
   const a = rg.legs.R.ankle.y;
   if (rg.seated) {
     const bottom = rg.chair ? rg.chair.footY - 7 : FLOOR - 8;
-    return { knee: k + 16, calf: lerp(k + 16, bottom, 0.55), ankle: bottom, floor: bottom, full: bottom }[length];
+    // On the wheelchair footrest, ankle-length and full-length hems ride up to the top of the shoe (as
+    // trousers do when seated), so the shoes stay visible; floor-length gowns keep their drape.
+    const shoeTop = rg.chair ? Math.min(bottom, rg.legs.R.ankle.y + 1) : bottom;
+    return { knee: k + 16, calf: lerp(k + 16, bottom, 0.55), ankle: shoeTop, floor: bottom, full: shoeTop }[length];
   }
   return { knee: k + 6, calf: lerp(k, a, 0.52) + 6, ankle: a - 1, floor: FLOOR - 3, full: a + 6 }[length];
 }
@@ -375,7 +378,8 @@ function trousers(rg, a, colors) {
     const side = leg.knee.x > CX ? 1 : -1;
     const out = leg.outer.map((p, i) => P(p.x + side * (e + (i >= 3 ? e * 0.5 : 0)), p.y));
     const inn = leg.inner.map((p, i) => P(i === 0 ? CX : p.x - side * (e * 0.6 + (i >= 3 ? e * 0.4 : 0)), p.y));
-    const hem = leg.ankle.y + (a.length === 'full' ? 7 : 0);
+    // full-length trousers break over the shoe; on the wheelchair footrest they ride up to the shoe top
+    const hem = leg.ankle.y + (a.length === 'full' ? (rg.chair ? 1 : 7) : 0);
     const last = out.length - 1;
     out[last] = P(out[last].x + side * 1.5, hem);
     inn[last] = P(inn[last].x - side * 1, hem);
