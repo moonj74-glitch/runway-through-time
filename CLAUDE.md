@@ -23,6 +23,7 @@
 - **v0.1.0 first playable test candidate.** All three themes, six briefs, 51 items, six cards, five bodies, the full avatar range, original cast, rivals and music. The full loop: brief → style → runway → explained judges → committed rewards → Restyle → save and reload → Lookbook → PNG.
 - Harlem briefs are test candidates with a test economy. New York and Lagos briefs are previews with rewards held.
 - **v0.2.0 test candidate:** adds the art upgrade (faces, gele, stage, wardrobe thumbnails, Jun's color wheel), Restyle feedback, interrupted-show recovery, How to play, the House record with honors (derived, never paying), and a contrast test. These additions change no save format, scorer or content version.
+- **v0.3.0 test candidate:** phone look bar while styling and in the avatar maker, a live brief checklist, rivals' looks on the results, one-tap Restyle with Inés's change, runway personality (sway, present, breathing preview), theme stage banners, and fixes: the player's name card, the exported photo, and shoes in the wheelchair. Still no save-format, scorer or content-version change.
 
 ## Waiting on Jason
 
@@ -36,7 +37,7 @@
 
 ## Latest test results
 
-See `docs/tests.md`. Summary (v0.2.0): see the top of `docs/tests.md` (Chromium only).
+See `docs/tests.md`. Summary (v0.3.0): see the top of `docs/tests.md` (Chromium only).
 
 ## When changing things
 

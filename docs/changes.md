@@ -1,5 +1,17 @@
 # Change notes
 
+## v0.3.0 (test candidate: everything in v0.2.0, plus)
+
+- **Phones: the look stays in view.** While styling, once the big preview scrolls away, a slim bar keeps a live figure, the ready status and Walk (or Roll). The avatar maker has the same bar with Save. Tapping the little figure scrolls back.
+- **Live brief checklist** on the styling screen: the brief's signature elements, ticked as the look covers them (the Theme judge's own tags; no scores).
+- **See the rivals' looks** on the results: each rival's outfit, scores, and where they beat you.
+- **Restyle with this change:** one tap from Inés's Try this card; Undo returns to the walked look.
+- **Runway personality:** walkers sway slightly in step, models present at the front, the styling preview breathes. Reduced motion turns it off.
+- **Stage banners** open each theme on the House screen and each brief screen.
+- **Fixes:** the player's runway name card printed "null"; the exported photo hid the figure's legs behind the caption; in the wheelchair, trousers and ankle-length wrappers covered the shoes.
+- No save-format, scorer or content-version change; open shows stay open across the update.
+
+
 ## v0.2.0 (test candidate: everything in v0.1.11, plus)
 
 - **How a show works:** new players are welcomed ("Welcome to the House") with a short six-step guide; it stays under **How to play** on the House screen.

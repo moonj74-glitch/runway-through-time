@@ -1,4 +1,4 @@
-# Runway Through Time, v0.2.0 (test candidate)
+# Runway Through Time, v0.3.0 (test candidate)
 
 A single-player fashion-history styling game for the browser. Pick a brief set in a real place and time, style a look, walk (or roll) the runway with three rivals, hear four judges explain their scores, then restyle with Inés and try again.
 

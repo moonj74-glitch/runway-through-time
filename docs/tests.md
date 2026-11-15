@@ -1,3 +1,13 @@
+# Test report, v0.3.0 test candidate
+
+Run on November 15, 2026 in a cloud session, Chromium only (no WebKit, Safari, Firefox or real device).
+
+- `npm test`: 190 of 190 passed (adds the brief-checklist, rival-comparison and wheelchair-footwear tests).
+- `npm run e2e` (after `node tools/package.mjs`): 26 of 26 passed, including the phone look bar, avatar bar, rivals' looks, one-tap Restyle, photo pixel check, interrupted shows, contrast and layout tests.
+- Contact sheets regenerated after the footwear change and looked at.
+- The earlier RTv40 end-to-end recovery run (19 of 19) and RTv48 visual-fit check were on commit 001f61c (v0.2.0 label); they are not a test of this build.
+- Not run: real iPhone, iPad and Safari; Jason's playtest and creative approval; Jason's contact-sheet sign-off; a person's read of the comment bank (T9).
+
 # Test report, v0.2.0 test candidate
 
 Run on November 6, 2026 in a cloud session, Chromium only (no WebKit, Safari, Firefox or real device).
