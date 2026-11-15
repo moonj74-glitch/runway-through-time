@@ -155,7 +155,15 @@ export function resultsScreen() {
       h('section', { class: 'card', id: 'what-worked' }, h('h3', {}, 'What worked'), h('p', {}, ww ? `${JUDGES.find((j) => j.id === ww.judge).name}: ${render(ww, pron)}` : '')),
       h('section', { class: 'card judge', id: 'try-this' },
         svgEl(castPortrait('ines', { size: 72 }), 'portrait'),
-        h('div', {}, h('h3', {}, 'Try this'), h('p', {}, ines.text, ines.gain ? ` (+${ines.gain})` : ''))),
+        h('div', {}, h('h3', {}, 'Try this'), h('p', {}, ines.text, ines.gain ? ` (+${ines.gain})` : ''),
+          // one tap: open Restyle with Inés's change already made; Undo goes back to the look you walked
+          sg.ok && sg.best ? btn('Restyle with this change', () => {
+            s.restyle = true;
+            s.look = sg.best.look.map((e) => ({ id: e.id, cw: e.cw ?? ITEMS_BY_ID[e.id].colorways[0].id }));
+            s.undo = [attempt.look.map((e) => ({ ...e }))];
+            s.chimed = false; s.spoken = false;
+            go('styling');
+          }, { class: 'btn small secondary', id: 'try-it-now' }) : null)),
       rewardsPanel(show, s),
       h('div', { class: 'row' },
         btn('Restyle with Inés', () => { s.restyle = true; s.look = attempt.look.map((e) => ({ ...e })); s.undo = []; s.chimed = false; s.spoken = false; go('styling'); }, { class: 'btn big', id: 'restyle' }),

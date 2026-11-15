@@ -98,3 +98,37 @@ test('avatar maker on a phone keeps the avatar in view and Save in reach', { tim
     await srv.close();
   }
 });
+
+test('Try this: one tap opens Restyle with Inés\'s change made, and Undo returns to the walked look', { timeout: 180000 }, async () => {
+  // a look Inés can improve with one change from the starter wardrobe
+  const { suggest } = await import('../../site/js/core/suggest.js');
+  const { groupPool, generateCandidate } = await import('../../site/js/core/rivals.js');
+  const { mulberry32, fnv1a32 } = await import('../../site/js/core/hash.js');
+  const { score } = await import('../../site/js/core/scorer.js');
+  const stream = mulberry32(fnv1a32('try-it-now')), bySlot = groupPool([...STARTER], CONTENT);
+  let weak = null;
+  while (!weak) { const look = generateCandidate(stream, bySlot); if (look && score(look, BRIEFS.HA, CONTENT).ok && suggest(look, BRIEFS.HA, CONTENT, [...STARTER], () => true).best) weak = { look }; }
+  const srv = await startServer();
+  const browser = await chromium.launch();
+  try {
+    const { page, problems } = await openPage(browser, `http://127.0.0.1:${srv.port}/`, 'iphone');
+    await newProfile(page, 'Quick');
+    await page.click('#brief-HA'); await page.click('#start-styling'); await page.waitForSelector('#items');
+    await equip(page, weak.look);
+    const walked = await page.locator('#outfit-desc').textContent();
+    await page.click('#walk'); await page.waitForSelector('#to-judges'); await page.click('#to-judges'); await page.waitForSelector('#rewards');
+    assert.equal(await page.locator('#try-it-now').count(), 1, 'a weak look has a suggestion to try');
+    await page.click('#try-it-now');
+    await page.waitForSelector('#items');
+    const changed = await page.locator('#outfit-desc').textContent();
+    assert.notEqual(changed, walked, 'the change is already made');
+    assert.match(await page.locator('main').textContent(), /Last walk:/, 'it is a Restyle');
+    await page.click('#undo');
+    const pieces = (t) => t.replace(/^Wearing: /, '').replace(/\.$/, '').split(', ').sort();
+    assert.deepEqual(pieces(await page.locator('#outfit-desc').textContent()), pieces(walked), 'Undo goes back to the walked look');
+    assert.deepEqual(problems, []);
+  } finally {
+    await browser.close();
+    await srv.close();
+  }
+});
