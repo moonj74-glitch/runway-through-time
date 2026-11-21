@@ -1,3 +1,12 @@
+# Test results, v0.3.1 work (local, not a test candidate)
+
+Run on November 21, 2026 on Jason's Windows PC, Chromium only (no WebKit, Safari, Firefox or real device).
+
+- Unit tests (`node --test tools/test/*.test.mjs`): 193 tests, 191 passed, 0 failed, 2 skipped (Windows symlink permission). Adds the career ladder, today's brief and a syntax check of every site script.
+- Browser tests (`npm run e2e` equivalent, one at a time): 28 tests, 27 passed, 0 failed, 1 skipped (the release-zip test, because no zip was built; `tools/package.mjs` needs a `zip` tool this PC lacks). New: Design Studio on desktop and iPhone; the Studio added to the layout and contrast checks; today's brief opens its brief; the career title on the House and House record.
+- Commit d65ad09 did not load (a quote typo in the House screen); fixed in the next commit. The new syntax test fails on d65ad09 and passes on the fix.
+- Not run: WebKit; real iPhone, iPad and Safari; Jason's playtest.
+
 # Test report, v0.3.0 test candidate
 
 Run on November 15, 2026 in a cloud session, Chromium only (no WebKit, Safari, Firefox or real device).

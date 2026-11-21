@@ -41,10 +41,10 @@ export function howToPlay() {
 function dailyCard() {
   const b = BRIEFS[dailyBriefId()];
   return h('div', { class: 'card', id: 'daily' },
-    h('div', { class: 'cat' }, 'Today's brief'),
+    h('div', { class: 'cat' }, "Today's brief"),
     h('p', {}, h('strong', {}, b.title), ` · ${b.fromYear}–${b.toYear} · ${b.occasion} `, statusBadge(b)),
     h('p', { class: 'small muted' }, 'A new suggestion each day. It plays and pays like any other show.'),
-    btn('Open today's brief', () => go('brief', { briefId: b.id }), { class: 'btn secondary small', id: 'daily-brief' }));
+    btn("Open today's brief", () => go('brief', { briefId: b.id }), { class: 'btn secondary small', id: 'daily-brief' }));
 }
 
 export function houseScreen() {
