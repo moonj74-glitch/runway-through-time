@@ -32,9 +32,10 @@ export function exportCredits(look) {
   return look.map((e) => `${ITEMS_BY_ID[e.id].name}: ${ITEMS_BY_ID[e.id].credit}`);
 }
 
-export async function lookPng({ look, avatar, briefId, result, placement, pose = 'standing' }) {
-  const brief = BRIEFS[briefId];
-  const theme = brief.theme;
+// A Design Studio photo has no brief: pass `theme` for its stage instead of `briefId`.
+export async function lookPng({ look, avatar, briefId, theme: stageTheme, result, placement, pose = 'standing' }) {
+  const brief = briefId ? BRIEFS[briefId] : null;
+  const theme = brief ? brief.theme : stageTheme;
   // The stage fills the top 900px (cropped a little at the sides) and the whole figure stands on it,
   // so nothing of the look is hidden behind the caption panel.
   const STAGE_H = 900, STAGE_W = Math.round(STAGE_H * 4 / 3);
@@ -60,7 +61,7 @@ export async function lookPng({ look, avatar, briefId, result, placement, pose =
   ctx.fillText('Runway Through Time', 48, top + 70);
   ctx.font = '600 34px system-ui, sans-serif';
   ctx.fillStyle = '#23182b';
-  ctx.fillText(`${brief.title}, ${brief.fromYear}–${brief.toYear} · ${THEMES[theme].title}`, 48, top + 122);
+  ctx.fillText(brief ? `${brief.title}, ${brief.fromYear}–${brief.toYear} · ${THEMES[theme].title}` : `Design Studio · ${THEMES[theme].title} stage`, 48, top + 122);
   if (result) {
     ctx.font = '700 40px system-ui, sans-serif';
     ctx.fillStyle = '#c2417a';

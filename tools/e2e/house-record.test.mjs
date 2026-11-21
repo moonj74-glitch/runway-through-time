@@ -26,6 +26,7 @@ test('a new player is welcomed and shown how a show works; the House record coun
     await page.click('#nav-record');
     await page.waitForSelector('#record-honors');
     assert.match(await page.locator('#record-stats').textContent(), /0shows walked/);
+    assert.equal(await page.locator('#record-career h3').textContent(), 'Career: Intern');
     assert.equal(await page.locator('#record-honors .honor.got').count(), 0);
     await page.click('.topbar button');
     // walk a perfect look, then the record and the House change
@@ -35,10 +36,18 @@ test('a new player is welcomed and shown how a show works; the House record coun
     await page.click('#new-brief'); await page.waitForSelector('#brief-HA');
     assert.match(await page.locator('main h2').first().textContent(), /^Welcome back, Newcomer$/);
     assert.equal(await page.locator('#new-player').count(), 0, 'the new-player card is gone once a show is walked');
+    assert.equal(await page.locator('#career-title').textContent(), 'Assistant Stylist');
+    // today's brief opens that brief
+    const today = await page.locator('#daily strong').textContent();
+    await page.click('#daily-brief');
+    await page.waitForSelector('#start-styling');
+    assert.match(await page.locator('main').textContent(), new RegExp(today));
+    await page.click('.topbar button'); await page.waitForSelector('#nav-record');
     const balance = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('rtt1:profile:')))).balance);
     await page.click('#nav-record');
     await page.waitForSelector('#record-honors');
     assert.match(await page.locator('#record-stats').textContent(), /1shows walked/);
+    assert.equal(await page.locator('#record-career h3').textContent(), 'Career: Assistant Stylist');
     assert.match(await page.locator('#record-best').textContent(), new RegExp(`Harlem portrait sitting${best.result.total}`));
     const got = await page.locator('#record-honors .honor.got strong').allTextContents();
     assert.ok(got.includes('First walk'));

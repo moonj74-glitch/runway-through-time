@@ -124,7 +124,7 @@ test('touch taps on iPhone 13 emulation; layouts at phone, tablet and desktop si
       await page.waitForSelector('#items');
       await shot('restyle');
       await press('.topbar button');
-      for (const nav of ['shop', 'lookbook', 'record', 'archive', 'settings', 'research']) {
+      for (const nav of ['shop', 'studio', 'lookbook', 'record', 'archive', 'settings', 'research']) {
         await press(`#nav-${nav}`);
         await shot(nav);
         await press('.topbar button');
@@ -190,9 +190,15 @@ test('the timer pauses while a panel is open and while the game is in the backgr
     await page.waitForTimeout(2300);
     assert.equal(await page.locator('#timer').textContent(), t2, 'paused in the background');
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); });
-    await page.click('.topbar button');
-    await page.click('#nav-settings');
-    assert.match(await page.locator('main').textContent(), /Audio: running/);
+    // resuming is asynchronous and Settings shows the state when it opens, so reopen it until it reads running
+    let audio = '';
+    for (let i = 0; i < 10 && audio !== 'Audio: running'; i++) {
+      if (i) await page.waitForTimeout(500);
+      await page.click('.topbar button');
+      await page.click('#nav-settings');
+      audio = (await page.locator('main').textContent()).match(/Audio: [a-z]+/)?.[0];
+    }
+    assert.equal(audio, 'Audio: running');
     assert.deepEqual(problems, []);
   } finally {
     await browser.close();

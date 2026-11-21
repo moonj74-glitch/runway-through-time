@@ -15,10 +15,11 @@ A single-player fashion-history styling game for the browser. Pick a brief set i
 3. Tap **Restyle with Inés**, try her suggestion, walk again. Rewards only pay the increase.
    New players see **How a show works** on the House screen; it is also under **How to play**.
 4. Tap **Save my look**, then **Photo**, and try **Share or Save to Files**.
-5. Open **House record** to see your totals, best scores and honors.
-6. In **Settings and saves**: **Download save backup**, set a PIN, then switch profiles and reopen it.
-7. Add the game to the Home Screen and check it opens offline. Storage sharing with Safari varies by platform/version; use a backup file or Save Code if progress does not appear in both.
-8. Turn the silent switch on and off to hear whether music plays.
+5. Open **House record** to see your career title, totals, best scores and honors.
+6. Open **Design Studio**, mix pieces from different eras, switch the stage and tap **Take a photo**. Check **Today's brief** on the House screen on two different days.
+7. In **Settings and saves**: **Download save backup**, set a PIN, then switch profiles and reopen it.
+8. Add the game to the Home Screen and check it opens offline. Storage sharing with Safari varies by platform/version; use a backup file or Save Code if progress does not appear in both.
+9. Turn the silent switch on and off to hear whether music plays.
 
 ## What isn't done or isn't verified
 

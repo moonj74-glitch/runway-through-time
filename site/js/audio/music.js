@@ -29,7 +29,8 @@ export function unlockAudio() {
       sfxGain.connect(master);
       applyVolumes();
     }
-    if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume();
+    // always ask: a suspend started by going to the background may still be pending while state reads 'running'
+    if (ctx.state !== 'closed') ctx.resume().catch(() => {});
     return true;
   } catch {
     return false;

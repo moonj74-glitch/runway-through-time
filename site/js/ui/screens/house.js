@@ -3,7 +3,7 @@ import { h, btn, openDialog, svgEl } from '../dom.js';
 import { stageContent } from '../../art/stage.js';
 import { app, go, working, topbar, closeProfile, music } from '../app.js';
 import { BRIEFS, BRIEF_ORDER, THEMES } from '../../content/index.js';
-import { openShow, bestAttempt } from '../../core/game.js';
+import { openShow, bestAttempt, careerRank, dailyBriefId } from '../../core/game.js';
 
 export function bestFor(profile, briefId) {
   let best = null;
@@ -38,6 +38,15 @@ export function howToPlay() {
   });
 }
 
+function dailyCard() {
+  const b = BRIEFS[dailyBriefId()];
+  return h('div', { class: 'card', id: 'daily' },
+    h('div', { class: 'cat' }, 'Today's brief'),
+    h('p', {}, h('strong', {}, b.title), ` · ${b.fromYear}–${b.toYear} · ${b.occasion} `, statusBadge(b)),
+    h('p', { class: 'small muted' }, 'A new suggestion each day. It plays and pays like any other show.'),
+    btn('Open today's brief', () => go('brief', { briefId: b.id }), { class: 'btn secondary small', id: 'daily-brief' }));
+}
+
 export function houseScreen() {
   const p = working();
   music('house');
@@ -59,6 +68,7 @@ export function houseScreen() {
     h('main', { class: 'screen' },
       app.versionClosed ? h('p', { class: 'notice' }, 'A show you had open was scored under earlier rules. It closed with its best result and rewards as they stood.') : null,
       h('h2', {}, p.shows.length ? `Welcome back, ${p.nickname}` : `Welcome to the House, ${p.nickname}`),
+      h('p', { class: 'small muted', id: 'career-title' }, careerRank(p.shows.filter((s) => s.attempts.length).length).title),
       !p.shows.some((s) => s.attempts.length) ? h('div', { class: 'card', id: 'new-player' },
         h('p', {}, 'Choose a brief below to start your first show. You style a look, walk the runway and hear four judges explain their scores.'),
         btn('How a show works', howToPlay, { class: 'btn secondary', id: 'how-to-play-first' })) : null,
@@ -71,10 +81,12 @@ export function houseScreen() {
           app.session = { showId: open.showId, lastAttemptN: last.n, lastEvents: null, saved: true, duplicate: false, look: last.look.map((e) => ({ ...e })), undo: [], restyle: false };
           go('results');
         }, { class: 'btn secondary', id: 'see-last-judging' }) : null) : null,
+      dailyCard(),
       themes,
       h('div', { class: 'hr' }),
       h('div', { class: 'row' },
         btn('Wardrobe shop', () => go('shop'), { class: 'btn secondary', id: 'nav-shop' }),
+        btn('Design Studio', () => go('studio'), { class: 'btn secondary', id: 'nav-studio' }),
         btn('Lookbook', () => go('lookbook'), { class: 'btn secondary', id: 'nav-lookbook' }),
         btn('House record', () => go('record'), { class: 'btn secondary', id: 'nav-record' }),
         btn('Archive', () => go('archive'), { class: 'btn secondary', id: 'nav-archive' }),

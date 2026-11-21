@@ -25,6 +25,8 @@
 - **v0.2.0 test candidate:** adds the art upgrade (faces, gele, stage, wardrobe thumbnails, Jun's color wheel), Restyle feedback, interrupted-show recovery, How to play, the House record with honors (derived, never paying), and a contrast test. These additions change no save format, scorer or content version.
 - **v0.3.0 test candidate:** phone look bar while styling and in the avatar maker, a live brief checklist, rivals' looks on the results, one-tap Restyle with Inés's change, runway personality (sway, present, breathing preview), theme stage banners, and fixes: the player's name card, the exported photo, and shoes in the wheelchair. Still no save-format, scorer or content-version change.
 
+- **v0.3.1 in progress** (work branch `claude/runway-0.3.1`): career ladder (derived from shows walked), the Design Studio (free styling and photo, nothing saved), today's brief (date picks a suggestion only), and two fixes (audio resume race, Archive count lag). Still no save-format, scorer or content-version change. Next from the Later list: Alterations Room, Archive Night, Inspired By; all three need a save-format change, which needs Jason's approval before merge.
+
 ## Waiting on Jason
 
 - Sign-off on the fitting contact sheets (`docs/contact-sheets/`).

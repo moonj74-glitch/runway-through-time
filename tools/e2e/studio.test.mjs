@@ -1,0 +1,55 @@
+// Design Studio: free styling with no judges. Nothing is scored, paid or saved; a photo keeps a look.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { chromium, startServer, openPage, newProfile, equip, OUT } from './helpers.mjs';
+import { CONTENT, BRIEFS, STARTER } from '../../site/js/content/index.js';
+import { searchLooks } from '../lib/search.mjs';
+
+const look = searchLooks(BRIEFS.HA, CONTENT, STARTER, { starts: 30, seed: 'e2e' })[0].look;
+const profileText = (page) => page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('rtt1:profile:'))));
+
+for (const device of ['desktop', 'iphone']) {
+  test(`the Design Studio styles, changes stage and takes a photo without touching the save (${device})`, { timeout: 180000 }, async () => {
+    const srv = await startServer();
+    const browser = await chromium.launch();
+    try {
+      const { page, problems } = await openPage(browser, `http://127.0.0.1:${srv.port}/`, device);
+      await newProfile(page, 'Studio');
+      const before = await profileText(page);
+      await page.click('#nav-studio');
+      await page.waitForSelector('#studio-note');
+      assert.ok(await page.locator('#studio-photo').isDisabled(), 'nothing on yet, so no photo');
+      await equip(page, look);
+      assert.match(await page.locator('#outfit-desc').textContent(), /^Wearing: /);
+      assert.equal(await page.locator('#studio-stages button').count(), 3);
+      await page.click('#stage-lagos');
+      assert.equal(await page.getAttribute('#stage-lagos', 'aria-pressed'), 'true');
+      assert.equal(await page.locator('#look-preview .stage-bg svg').count(), 1);
+      await page.click('#undo');
+      assert.equal(await page.getAttribute('#stage-lagos', 'aria-pressed'), 'true', 'a stage change is not an undo step');
+      await equip(page, look);
+      // no judges, no checklist, no walk
+      assert.equal(await page.locator('#walk, #brief-checklist, #timer').count(), 0);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no sideways scroll');
+      await page.screenshot({ path: join(OUT, `studio-${device}.png`), fullPage: false });
+      await page.click('#studio-photo');
+      await page.waitForSelector('#png-preview');
+      await page.waitForFunction(() => document.querySelector('#png-preview').naturalWidth === 1080);
+      const dl = page.waitForEvent('download');
+      await page.click('.dialog button:has-text("Download")');
+      assert.equal((await dl).suggestedFilename(), 'runway-through-time-studio-look.png');
+      await page.keyboard.press('Escape');
+      // the look survives leaving and coming back in this visit, and the save never changed
+      await page.click('.topbar button');
+      await page.click('#nav-studio');
+      await page.waitForSelector('#studio-note');
+      assert.match(await page.locator('#outfit-desc').textContent(), /^Wearing: /);
+      assert.equal(await profileText(page), before);
+      assert.deepEqual(problems, []);
+    } finally {
+      await browser.close();
+      await srv.close();
+    }
+  });
+}

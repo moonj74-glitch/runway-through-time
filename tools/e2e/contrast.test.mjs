@@ -45,7 +45,7 @@ test('text contrast meets WCAG AA on every screen', { timeout: 180000 }, async (
   await page.click('#walk'); await page.waitForSelector('#to-judges'); all.push(...await audit('runway'));
   await page.click('#to-judges'); await page.waitForSelector('#rewards'); all.push(...await audit('results'));
   await page.click('#new-brief'); await page.waitForSelector('#brief-HA');
-  for (const id of ['shop', 'lookbook', 'archive', 'settings', 'research', 'record']) { await page.click(`#nav-${id}`); await page.waitForTimeout(250); all.push(...await audit(id)); await home(); }
+  for (const id of ['shop', 'studio', 'lookbook', 'archive', 'settings', 'research', 'record']) { await page.click(`#nav-${id}`); await page.waitForTimeout(250); all.push(...await audit(id)); await home(); }
   assert.ok(await page.evaluate(() => window.__checked) > 300, 'enough text was measured');
   assert.deepEqual(all, []);
   await browser.close(); await srv.close();

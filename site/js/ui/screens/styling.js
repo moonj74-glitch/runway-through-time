@@ -3,7 +3,7 @@ import { h, btn, svgEl, openDialog, toast, announce, dots, dialogOpen, lookBar }
 import { app, go, working, commit, topbar, music, retryPending } from '../app.js';
 import { BRIEFS, ITEMS_BY_ID, SLOT_ORDER, SLOT_LABELS, REGION_NAMES, CONTENT } from '../../content/index.js';
 import { figureSvg, colorsFor } from '../../art/render.js';
-import { castPortrait } from '../../art/stage.js';
+import { castPortrait, stageContent } from '../../art/stage.js';
 import { headwearFits } from '../../content/fit.js';
 import { coverage, resolveLook } from '../../core/scorer.js';
 import { findShow, commitAttempt, normalizeLook, ownedItems, bestAttempt, judgeLook, elementsCovered } from '../../core/game.js';
@@ -13,6 +13,7 @@ import { itemThumbSvg } from '../../art/thumb.js';
 import { wheelInfo, colorWheelSvg } from '../colorwheel.js';
 import { THEMES } from '../../content/index.js';
 import { tick as tickSound, swish } from '../../audio/music.js';
+import { exportLook } from './lookbook.js';
 
 const COVER_SLOTS = ['dress', 'top', 'bottom'];
 
@@ -54,44 +55,17 @@ export function lookStatus(look) {
   return { ok: false, text: msg || 'This look isn\'t complete yet.' };
 }
 
-let tick = null;
+const bySlot = (look) => new Map(look.map((e) => [ITEMS_BY_ID[e.id].slot, e]));
 
-export function stylingScreen() {
-  const s = app.session;
-  const p = working();
-  const show = s && findShow(p, s.showId);
-  if (!show || show.status !== 'open') { setTimeout(() => go('house'), 0); return h('div'); }
-  const brief = BRIEFS[show.briefId];
-  music(brief.theme);
-  const avatar = p.avatar;
-  const owned = show.unlocked;
-  s.tab = s.tab || 'dress';
-  const fits = (id) => ITEMS_BY_ID[id].slot !== 'head' || headwearFits(id, avatar).ok;
-
-  const preview = h('div', { class: 'preview', id: 'look-preview' });
-  const desc = h('p', { class: 'outfit-desc', id: 'outfit-desc', 'aria-live': 'polite' });
-  const validity = h('p', { class: 'validity', id: 'validity' });
-  const checklist = h('div', { class: 'checklist', id: 'brief-checklist', 'aria-live': 'polite' });
-  const walkBtn = btn(avatar.wheelchair ? 'Roll the runway' : 'Walk the runway', () => walk(), { class: 'btn big', id: 'walk' });
-  // Phones: once the big preview scrolls out of view, a slim bar keeps the look, its status and the
-  // Walk button in reach. Tapping the little figure scrolls back to the full preview.
-  const miniWalk = btn(avatar.wheelchair ? 'Roll' : 'Walk', () => walk(), { class: 'btn', id: 'walk-mini' });
-  const mini = lookBar(preview, { id: 'look-bar', figureLabel: 'Back to the full view of your look', action: miniWalk, status: true });
+// The wardrobe: section tabs, era filters, colors for the piece that's on, and the pieces themselves.
+// Shared by Styling and the Design Studio. `change` records an undo step and repaints; `repaint` only repaints.
+function wardrobe(s, owned, avatar, homeTheme, change, repaint) {
   const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Wardrobe sections' });
   const items = h('div', { class: 'items', id: 'items', role: 'tabpanel' });
   const cwRow = h('div', { class: 'colorways', id: 'colorways', role: 'group', 'aria-label': 'Colors' });
   const filters = h('div', { class: 'tabs filters', role: 'group', 'aria-label': 'Show pieces from' });
-  const wheel = h('div', { class: 'wheel-panel', id: 'color-wheel' });
+  s.tab = s.tab || 'dress';
   s.filter = s.filter || 'all';
-  const timerEl = h('span', { class: 'timer', id: 'timer', role: 'timer', 'aria-live': 'off' });
-
-  const bySlot = (look) => new Map(look.map((e) => [ITEMS_BY_ID[e.id].slot, e]));
-  const change = (fn) => {
-    s.undo.push(s.look.map((e) => ({ ...e })));
-    if (s.undo.length > 60) s.undo.shift();
-    s.look = fn(s.look.map((e) => ({ ...e })));
-    paint();
-  };
   const toggleItem = (id) => change((look) => {
     const it = ITEMS_BY_ID[id];
     const cur = bySlot(look).get(it.slot);
@@ -104,37 +78,14 @@ export function stylingScreen() {
     tickSound(true);
     return next;
   });
-
   function paint() {
-    const look = s.look;
-    preview.replaceChildren(svgEl(figureSvg({ avatar, look, pose: avatar.wheelchair ? 'standing' : avatar.pose, uid: 'sty' }, { title: describeLook(look) }), 'pop'));
-    // the brief's signature elements this look covers (the same tags the Theme judge reads; no scores)
-    const cov = elementsCovered(look, brief);
-    const got = cov.filter((c) => c.covered).length;
-    checklist.replaceChildren(
-      h('div', { class: 'cat' }, `The brief asks for any ${brief.k} · your look covers ${got}`),
-      h('ul', {}, cov.map((c) => h('li', { class: c.covered ? 'got' : '' },
-        h('span', { class: 'tick', 'aria-hidden': 'true' }, c.covered ? '✓' : '○'),
-        h('span', {}, c.label, c.headwear ? h('span', { class: 'small muted' }, ' (headwear, optional)') : null),
-        h('span', { class: 'visually-hidden' }, c.covered ? ' (covered)' : ' (not yet)')))));
-    const wi = wheelInfo(look, brief.palette);
-    wheel.replaceChildren(svgEl(colorWheelSvg(wi), 'wheel-svg'), h('div', {}, h('div', { class: 'cat' }, 'Jun\'s color wheel'), h('p', { class: 'small', id: 'wheel-label' }, wi.label)));
-    desc.textContent = describeLook(look);
-    const st = lookStatus(look);
-    validity.textContent = st.text;
-    validity.className = `validity ${st.ok ? 'ok' : 'no'}`;
-    walkBtn.disabled = !st.ok || app.busy;
-    miniWalk.disabled = walkBtn.disabled;
-    mini.setStatus(st.text, st.ok);
-    mini.setFigure(figureSvg({ avatar, look, pose: avatar.wheelchair ? 'standing' : avatar.pose, uid: 'stm' }));
-    walkBtn.setAttribute('aria-describedby', 'validity');
-    const equipped = bySlot(look);
+    const equipped = bySlot(s.look);
     // tabs
     tabs.replaceChildren();
     for (const slot of SLOT_ORDER) {
       if (!owned.some((id) => ITEMS_BY_ID[id].slot === slot)) continue;
       const t = h('button', { type: 'button', class: `chip${equipped.has(slot) ? ' has' : ''}`, role: 'tab', 'aria-selected': String(s.tab === slot), id: `tab-${slot}` }, SLOT_LABELS[slot]);
-      t.addEventListener('click', () => { s.tab = slot; paint(); });
+      t.addEventListener('click', () => { s.tab = slot; repaint(); });
       tabs.append(t);
     }
     // items
@@ -144,10 +95,10 @@ export function stylingScreen() {
     if (!themesHere.includes(s.filter)) s.filter = 'all';
     filters.replaceChildren(...(themesHere.length > 2 ? themesHere.map((t) => {
       const c = h('button', { type: 'button', class: 'chip small-chip', 'aria-pressed': String(s.filter === t), id: `filter-${t}` }, t === 'all' ? 'All' : t === 'basics' ? 'Basics' : THEMES[t].short);
-      c.addEventListener('click', () => { s.filter = t; paint(); });
+      c.addEventListener('click', () => { s.filter = t; repaint(); });
       return c;
     }) : []));
-    const order = (x) => (ITEMS_BY_ID[x].theme === brief.theme ? 0 : ITEMS_BY_ID[x].theme === 'basics' ? 1 : 2);
+    const order = (x) => (ITEMS_BY_ID[x].theme === homeTheme ? 0 : ITEMS_BY_ID[x].theme === 'basics' ? 1 : 2);
     for (const id of inSlot.filter((x) => s.filter === 'all' || ITEMS_BY_ID[x].theme === s.filter).sort((a, b) => order(a) - order(b) || ITEMS_BY_ID[a].name.localeCompare(ITEMS_BY_ID[b].name))) {
       const it = ITEMS_BY_ID[id];
       const on = equipped.has(it.slot) && equipped.get(it.slot).id === id;
@@ -186,6 +137,67 @@ export function stylingScreen() {
         cwRow.append(h('span', { class: 'small muted' }, `${it.name}: ${it.lockReason}`));
       }
     }
+  }
+  return { tabs, filters, cwRow, items, paint };
+}
+
+let tick = null;
+
+export function stylingScreen() {
+  const s = app.session;
+  const p = working();
+  const show = s && findShow(p, s.showId);
+  if (!show || show.status !== 'open') { setTimeout(() => go('house'), 0); return h('div'); }
+  const brief = BRIEFS[show.briefId];
+  music(brief.theme);
+  const avatar = p.avatar;
+  const owned = show.unlocked;
+  const fits = (id) => ITEMS_BY_ID[id].slot !== 'head' || headwearFits(id, avatar).ok;
+
+  const preview = h('div', { class: 'preview', id: 'look-preview' });
+  const desc = h('p', { class: 'outfit-desc', id: 'outfit-desc', 'aria-live': 'polite' });
+  const validity = h('p', { class: 'validity', id: 'validity' });
+  const checklist = h('div', { class: 'checklist', id: 'brief-checklist', 'aria-live': 'polite' });
+  const walkBtn = btn(avatar.wheelchair ? 'Roll the runway' : 'Walk the runway', () => walk(), { class: 'btn big', id: 'walk' });
+  // Phones: once the big preview scrolls out of view, a slim bar keeps the look, its status and the
+  // Walk button in reach. Tapping the little figure scrolls back to the full preview.
+  const miniWalk = btn(avatar.wheelchair ? 'Roll' : 'Walk', () => walk(), { class: 'btn', id: 'walk-mini' });
+  const mini = lookBar(preview, { id: 'look-bar', figureLabel: 'Back to the full view of your look', action: miniWalk, status: true });
+  const wheel = h('div', { class: 'wheel-panel', id: 'color-wheel' });
+  const timerEl = h('span', { class: 'timer', id: 'timer', role: 'timer', 'aria-live': 'off' });
+
+  const change = (fn) => {
+    s.undo.push(s.look.map((e) => ({ ...e })));
+    if (s.undo.length > 60) s.undo.shift();
+    s.look = fn(s.look.map((e) => ({ ...e })));
+    paint();
+  };
+  const w = wardrobe(s, owned, avatar, brief.theme, change, () => paint());
+
+  function paint() {
+    const look = s.look;
+    preview.replaceChildren(svgEl(figureSvg({ avatar, look, pose: avatar.wheelchair ? 'standing' : avatar.pose, uid: 'sty' }, { title: describeLook(look) }), 'pop'));
+    // the brief's signature elements this look covers (the same tags the Theme judge reads; no scores)
+    const cov = elementsCovered(look, brief);
+    const got = cov.filter((c) => c.covered).length;
+    checklist.replaceChildren(
+      h('div', { class: 'cat' }, `The brief asks for any ${brief.k} · your look covers ${got}`),
+      h('ul', {}, cov.map((c) => h('li', { class: c.covered ? 'got' : '' },
+        h('span', { class: 'tick', 'aria-hidden': 'true' }, c.covered ? '✓' : '○'),
+        h('span', {}, c.label, c.headwear ? h('span', { class: 'small muted' }, ' (headwear, optional)') : null),
+        h('span', { class: 'visually-hidden' }, c.covered ? ' (covered)' : ' (not yet)')))));
+    const wi = wheelInfo(look, brief.palette);
+    wheel.replaceChildren(svgEl(colorWheelSvg(wi), 'wheel-svg'), h('div', {}, h('div', { class: 'cat' }, 'Jun\'s color wheel'), h('p', { class: 'small', id: 'wheel-label' }, wi.label)));
+    desc.textContent = describeLook(look);
+    const st = lookStatus(look);
+    validity.textContent = st.text;
+    validity.className = `validity ${st.ok ? 'ok' : 'no'}`;
+    walkBtn.disabled = !st.ok || app.busy;
+    miniWalk.disabled = walkBtn.disabled;
+    mini.setStatus(st.text, st.ok);
+    mini.setFigure(figureSvg({ avatar, look, pose: avatar.wheelchair ? 'standing' : avatar.pose, uid: 'stm' }));
+    walkBtn.setAttribute('aria-describedby', 'validity');
+    w.paint();
     undoBtn.disabled = s.undo.length === 0;
   }
 
@@ -277,9 +289,72 @@ export function stylingScreen() {
       restylePanel,
       h('div', { class: 'styling' },
         h('div', {}, preview, validity, desc, h('div', { class: 'row' }, undoBtn, clearBtn, walkBtn), checklist, wheel),
-        h('div', {}, h('h2', { class: 'visually-hidden' }, 'Wardrobe'), tabs, filters, cwRow, items,
+        h('div', {}, h('h2', { class: 'visually-hidden' }, 'Wardrobe'), w.tabs, w.filters, w.cwRow, w.items,
           h('p', { class: 'small muted' }, 'Unlock more pieces in the Wardrobe shop. Tap ⓘ to see where and when a piece comes from.'))),
       mini.bar));
 }
 
 export { retryPending };
+
+// ---------- Design Studio: free styling with no judges ----------
+
+// Everything the profile owns, from any era, on a stage of the player's choice. Nothing is scored, no
+// thread is paid and nothing is written to the save; a photo is how a Studio look is kept.
+export function studioScreen() {
+  const p = working();
+  if (!app.studio || app.studio.profileId !== p.profileId) app.studio = { profileId: p.profileId, look: [], undo: [], theme: Object.keys(THEMES)[0] };
+  const s = app.studio;
+  music(s.theme);
+  const avatar = p.avatar;
+  const pose = avatar.wheelchair ? 'standing' : avatar.pose;
+  const owned = ownedItems(p);
+  const preview = h('div', { class: 'preview studio-stage', id: 'look-preview' });
+  const desc = h('p', { class: 'outfit-desc', id: 'outfit-desc', 'aria-live': 'polite' });
+  const wheel = h('div', { class: 'wheel-panel', id: 'color-wheel' });
+  const stages = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Stage', id: 'studio-stages' });
+  const photo = () => { if (s.look.length) exportLook({ look: s.look, avatar, theme: s.theme, pose }); };
+  const photoBtn = btn('Take a photo', photo, { class: 'btn big', id: 'studio-photo' });
+  const miniPhoto = btn('Photo', photo, { class: 'btn', id: 'studio-photo-mini' });
+  const mini = lookBar(preview, { id: 'look-bar', figureLabel: 'Back to the full view of your look', action: miniPhoto, status: true });
+  const change = (fn) => {
+    s.undo.push(s.look.map((e) => ({ ...e })));
+    if (s.undo.length > 60) s.undo.shift();
+    s.look = fn(s.look.map((e) => ({ ...e })));
+    paint();
+  };
+  const w = wardrobe(s, owned, avatar, s.theme, change, () => paint());
+  const undoBtn = btn('Undo', () => { if (!s.undo.length) return; s.look = s.undo.pop(); announce('Undone.'); paint(); }, { class: 'btn secondary small', id: 'undo' });
+  const clearBtn = btn('Clear', () => change(() => []), { class: 'btn secondary small', id: 'clear' });
+
+  function paint() {
+    preview.replaceChildren(
+      svgEl(`<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${stageContent(s.theme, 'studio')}</svg>`, 'stage-bg'),
+      svgEl(figureSvg({ avatar, look: s.look, pose, uid: 'stu' }, { title: describeLook(s.look) }), 'pop'));
+    desc.textContent = describeLook(s.look);
+    const wi = wheelInfo(s.look);
+    wheel.replaceChildren(svgEl(colorWheelSvg(wi), 'wheel-svg'), h('div', {}, h('div', { class: 'cat' }, 'Jun\'s color wheel'), h('p', { class: 'small', id: 'wheel-label' }, wi.label)));
+    stages.replaceChildren(...Object.values(THEMES).map((t) => {
+      const c = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(s.theme === t.id), id: `stage-${t.id}` }, t.short);
+      c.addEventListener('click', () => { s.theme = t.id; music(t.id); paint(); });
+      return c;
+    }));
+    const ready = s.look.length > 0;
+    photoBtn.disabled = miniPhoto.disabled = !ready;
+    mini.setStatus(ready ? 'Ready for a photo.' : 'Put something on.', ready);
+    mini.setFigure(figureSvg({ avatar, look: s.look, pose, uid: 'stum' }));
+    w.paint();
+    undoBtn.disabled = s.undo.length === 0;
+  }
+
+  paint();
+  return h('div', {},
+    topbar('Design Studio', { back: () => go('house') }),
+    h('main', { class: 'screen' },
+      h('h2', {}, 'Design Studio'),
+      h('p', { class: 'small muted', id: 'studio-note' }, 'No judges here. Mix any pieces you own, from any era, on any stage. Nothing is scored and no thread is paid. Studio looks aren\'t kept in your saves, so take a photo to keep one.'),
+      h('div', { class: 'styling' },
+        h('div', {}, preview, h('div', { class: 'cat' }, 'Stage'), stages, desc, h('div', { class: 'row' }, undoBtn, clearBtn, photoBtn), wheel),
+        h('div', {}, h('h2', { class: 'visually-hidden' }, 'Wardrobe'), w.tabs, w.filters, w.cwRow, w.items,
+          h('p', { class: 'small muted' }, 'Unlock more pieces in the Wardrobe shop. Tap ⓘ to see where and when a piece comes from.'))),
+      mini.bar));
+}

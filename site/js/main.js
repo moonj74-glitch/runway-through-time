@@ -5,7 +5,7 @@ import { profilesScreen } from './ui/screens/profiles.js';
 import { avatarScreen } from './ui/screens/avatar.js';
 import { houseScreen } from './ui/screens/house.js';
 import { briefScreen } from './ui/screens/brief.js';
-import { stylingScreen } from './ui/screens/styling.js';
+import { stylingScreen, studioScreen } from './ui/screens/styling.js';
 import { runwayScreen } from './ui/screens/runway.js';
 import { resultsScreen } from './ui/screens/results.js';
 import { lookbookScreen } from './ui/screens/lookbook.js';
@@ -18,7 +18,7 @@ import { recordScreen } from './ui/screens/record.js';
 boot({
   title: titleScreen, profiles: profilesScreen, avatar: avatarScreen, house: houseScreen, brief: briefScreen,
   styling: stylingScreen, runway: runwayScreen, results: resultsScreen, lookbook: lookbookScreen, shop: shopScreen,
-  archive: archiveScreen, settings: settingsScreen, research: researchScreen, record: recordScreen,
+  archive: archiveScreen, settings: settingsScreen, research: researchScreen, record: recordScreen, studio: studioScreen,
 });
 
 // Offline support with safe, deferred updates: a new version waits until the player chooses to apply it

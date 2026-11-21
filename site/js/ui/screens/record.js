@@ -8,13 +8,18 @@ import { houseRecord } from '../../core/game.js';
 export function recordScreen() {
   const p = working();
   music('house');
-  const { stats, honors } = houseRecord(p, CARD_ORDER);
+  const { stats, honors, career } = houseRecord(p, CARD_ORDER);
   const got = honors.filter((x) => x.got).length;
   const stat = (label, value) => h('div', { class: 'stat' }, h('span', { class: 'stat-v' }, String(value)), h('span', { class: 'stat-l small muted' }, label));
   return h('div', {},
     topbar('House record', { back: () => go('house') }),
     h('main', { class: 'screen' },
       h('h2', {}, `${p.nickname}'s House record`),
+      h('section', { class: 'card', id: 'record-career' },
+        h('h3', {}, `Career: ${career.title}`),
+        h('p', { class: 'small muted' }, career.next
+          ? `Walk ${career.next.showsToGo} more ${career.next.showsToGo === 1 ? 'show' : 'shows'} to become ${career.next.title}. Your title never changes a score.`
+          : 'The top of the ladder. Your title never changes a score.')),
       h('section', { class: 'card' },
         h('div', { class: 'stats', id: 'record-stats' },
           stat('shows walked', stats.shows),

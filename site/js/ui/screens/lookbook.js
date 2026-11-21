@@ -14,7 +14,7 @@ export async function exportLook(opts) {
     toast('The photo couldn\'t be made in this browser.');
     return;
   }
-  const name = `runway-through-time-${opts.briefId.toLowerCase()}-${opts.result ? opts.result.total : 'look'}.png`;
+  const name = `runway-through-time-${opts.briefId ? opts.briefId.toLowerCase() : 'studio'}-${opts.result ? opts.result.total : 'look'}.png`;
   const file = new File([blob], name, { type: 'image/png' });
   const url = URL.createObjectURL(blob);
   const img = h('img', { src: url, alt: 'Photo of your look with credits', id: 'png-preview' });

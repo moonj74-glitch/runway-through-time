@@ -137,6 +137,10 @@ p { margin: 6px 0; }
 .preview { position: relative; background: linear-gradient(#fdfbf8, #efe6da); border-radius: var(--radius); border: 1px solid var(--line); padding: 6px; text-align: center; }
 .preview svg { height: min(62vh, 560px); width: auto; max-width: 100%; display: block; margin: 0 auto; }
 @media (max-width: 759px) { .preview svg { height: 42vh; } }
+/* Design Studio: the chosen stage fills the preview behind the figure */
+.preview.studio-stage { overflow: hidden; }
+.preview .stage-bg, .preview .stage-bg svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; }
+.preview.studio-stage > .pop { position: relative; }
 .outfit-desc { font-size: 0.9rem; color: var(--ink-soft); margin: 6px 4px 0; text-align: left; }
 .validity { font-weight: 600; margin: 4px; }
 .validity.ok { color: var(--good); }

@@ -4,7 +4,7 @@
 import { score, placements, SCORER_VERSION, resolveLook, clothKey } from './scorer.js';
 import { fnv1a32, mulberry32 } from './hash.js';
 import { buildRival } from './rivals.js';
-import { CONTENT, CONTENT_VERSION, BRIEFS, STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ECONOMY, ITEMS_BY_ID } from '../content/index.js';
+import { CONTENT, CONTENT_VERSION, BRIEFS, BRIEF_ORDER, STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ECONOMY, ITEMS_BY_ID } from '../content/index.js';
 import { PERSONAS, RIVALS } from '../content/cast.js';
 import { RIVAL_HEADWEAR } from '../content/fit.js';
 
@@ -461,7 +461,29 @@ export function houseRecord(profile, cardOrder = []) {
     { id: 'reader', name: 'Archive reader', how: 'Read every Archive card.', got: cardOrder.length > 0 && cardOrder.every((c) => profile.cardsRead.includes(c)) },
     { id: 'collector', name: 'Full wardrobe', how: 'Unlock every piece in the shop.', got: stats.unlocked === stats.unlockable },
   ];
-  return { stats, honors };
+  return { stats, honors, career: careerRank(stats.shows) };
+}
+
+// Today's brief: the player's local calendar day picks one brief in turn. The date only chooses which
+// brief is suggested; it never changes a score, a reward or anything saved.
+export function dailyBriefId(date = new Date(), order = BRIEF_ORDER) {
+  const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+  return order[day % order.length];
+}
+
+// Career ladder: a title earned by shows walked. Like honors, it never pays, unlocks or changes a score.
+export const CAREER_RANKS = [
+  { at: 0, title: 'Intern' },
+  { at: 1, title: 'Assistant Stylist' },
+  { at: 3, title: 'Stylist' },
+  { at: 6, title: 'Senior Stylist' },
+  { at: 10, title: 'Head Stylist' },
+  { at: 15, title: 'Creative Director' },
+];
+export function careerRank(shows) {
+  const i = CAREER_RANKS.findLastIndex((r) => shows >= r.at);
+  const next = CAREER_RANKS[i + 1] || null;
+  return { title: CAREER_RANKS[i].title, next: next && { title: next.title, showsToGo: next.at - shows } };
 }
 
 // ---------- Brief checklist (for the styling screen) ----------

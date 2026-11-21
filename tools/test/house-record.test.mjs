@@ -1,7 +1,7 @@
 // House record and honors: worked out from the profile, never stored, never paying.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newProfile, createShow, startShow, commitAttempt, houseRecord, saveToLookbook, ownedItems } from '../../site/js/core/game.js';
+import { newProfile, createShow, startShow, commitAttempt, houseRecord, careerRank, dailyBriefId, saveToLookbook, ownedItems } from '../../site/js/core/game.js';
 import { CONTENT, BRIEFS, BRIEF_ORDER, STARTER, CARD_ORDER, PURCHASE_ORDER } from '../../site/js/content/index.js';
 import { defaultAvatar, defaultSettings } from '../../site/js/content/identity.js';
 import { searchLooks } from '../lib/search.mjs';
@@ -60,6 +60,28 @@ test('Lookbook, Archive cards and a full wardrobe are counted from the profile',
   assert.equal(r.stats.lookbook, 10);
   for (const id of ['lookbook', 'reader', 'collector']) assert.ok(r.honors.find((h) => h.id === id).got, id);
   assert.ok(ownedItems(p).length >= STARTER.length);
+});
+
+test('the career ladder climbs from Intern to Creative Director by shows walked', () => {
+  const at = (n) => careerRank(n);
+  assert.deepEqual(at(0), { title: 'Intern', next: { title: 'Assistant Stylist', showsToGo: 1 } });
+  assert.deepEqual(at(4), { title: 'Stylist', next: { title: 'Senior Stylist', showsToGo: 2 } });
+  assert.deepEqual(at(15), { title: 'Creative Director', next: null });
+  assert.equal(at(99).title, 'Creative Director');
+  let p = fresh();
+  assert.equal(houseRecord(p, CARD_ORDER).career.title, 'Intern');
+  const w = walk(p, 'HA', looks.HA.at(-1).look, 1); p = w.p;
+  const again = commitAttempt(p, w.showId, looks.HA[0].look); assert.ok(again.ok);
+  assert.equal(houseRecord(again.profile, CARD_ORDER).career.title, 'Assistant Stylist', 'a Restyle in the same show is still one show');
+});
+
+test("today's brief follows the local calendar day and cycles through every brief", () => {
+  const seen = new Set();
+  for (let d = 1; d <= BRIEF_ORDER.length; d++) seen.add(dailyBriefId(new Date(2026, 10, d)));
+  assert.equal(seen.size, BRIEF_ORDER.length, 'consecutive days walk through all briefs');
+  assert.equal(dailyBriefId(new Date(2026, 10, 21, 0, 1)), dailyBriefId(new Date(2026, 10, 21, 23, 59)), 'stable through a day');
+  assert.notEqual(dailyBriefId(new Date(2026, 10, 21)), dailyBriefId(new Date(2026, 10, 22)));
+  assert.equal(dailyBriefId(new Date(2026, 2, 8, 12)), dailyBriefId(new Date(2026, 2, 8, 1)), 'a clock change day is still one day');
 });
 
 test('the record never changes the profile it reads', () => {

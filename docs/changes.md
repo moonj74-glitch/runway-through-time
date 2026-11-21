@@ -1,5 +1,15 @@
 # Change notes
 
+## v0.3.1 (in progress on the `claude/runway-0.3.1` work branch; not a test candidate yet)
+
+- **Career ladder:** a title earned by shows walked: Intern, Assistant Stylist (1 show), Stylist (3), Senior Stylist (6), Head Stylist (10), Creative Director (15). It shows under the House welcome and on the House record with the shows still to go. A Restyle in the same show counts once. Worked out from the existing save; it never pays thread, unlocks anything or changes a score.
+- **Design Studio** (House screen): free styling with every piece you own from any era, on the Harlem, New York or Lagos stage. No judges, no score, no thread, no timer. **Take a photo** makes the same PNG as the Lookbook, captioned "Design Studio" with automatic credits and no score. Studio looks stay while the game is open but are not written to the save, so a photo is how one is kept.
+- **Today's brief** (House screen): each local calendar day suggests one brief, cycling through all six, with a button to open it. The date only chooses the suggestion; the show plays and pays like any other.
+- The Styling screen and the Studio now share one wardrobe picker; Styling behaves as before.
+- **Fix: music could stay silent after returning to the game.** Going to the background pauses the audio, and that pause takes a moment to finish. A tap during that moment skipped the restart. A tap now always asks the audio to restart.
+- **Fix: the Archive count could lag.** Closing a card saves it as read in the background. If the Archive or House record was opened before that save finished, it showed the old count until reopened. It now updates when the save lands.
+- No save-format, scorer or content-version change.
+
 ## v0.3.0 (test candidate: everything in v0.2.0, plus)
 
 - **Phones: the look stays in view.** While styling, once the big preview scrolls away, a slim bar keeps a live figure, the ready status and Walk (or Roll). The avatar maker has the same bar with Save. Tapping the little figure scrolls back.

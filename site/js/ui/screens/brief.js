@@ -1,6 +1,6 @@
 // A brief: Odette introduces the place, years, occasion and creative invitation. No timer runs here.
 import { h, btn, svgEl, openDialog, toast } from '../dom.js';
-import { app, go, working, commit, topbar, music } from '../app.js';
+import { app, go, working, commit, topbar, music, rerender } from '../app.js';
 import { BRIEFS, THEMES, CARDS, REGION_NAMES } from '../../content/index.js';
 import { castPortrait, stageContent } from '../../art/stage.js';
 import { createShow, startShow, markCardRead } from '../../core/game.js';
@@ -21,7 +21,10 @@ export function showCard(cardId) {
     actions: [{ label: 'Close', kind: '' }],
     onClose: async () => {
       const p = working();
-      if (p && !p.cardsRead.includes(cardId)) await commit(markCardRead(p, cardId), 'Archive progress');
+      if (!p || p.cardsRead.includes(cardId)) return;
+      const r = await commit(markCardRead(p, cardId), 'Archive progress');
+      // the save can finish after the player has already opened a screen that counts cards read
+      if (r.ok && ['archive', 'record'].includes(app.screen)) rerender();
     },
   });
 }
