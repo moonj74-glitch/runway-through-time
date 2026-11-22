@@ -198,7 +198,9 @@ test('the timer pauses while a panel is open and while the game is in the backgr
       await page.click('#nav-settings');
       audio = (await page.locator('main').textContent()).match(/Audio: [a-z]+/)?.[0];
     }
-    assert.equal(audio, 'Audio: running');
+    // Playwright's Windows WebKit build has no Web Audio; the game then says so instead of failing
+    const hasAudio = await page.evaluate(() => !!(globalThis.AudioContext || globalThis.webkitAudioContext));
+    assert.equal(audio, hasAudio ? 'Audio: running' : 'Audio: none');
     assert.deepEqual(problems, []);
   } finally {
     await browser.close();

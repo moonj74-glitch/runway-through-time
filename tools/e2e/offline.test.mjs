@@ -26,6 +26,8 @@ test('offline play after the first visit; updates wait for the player', { timeou
     });
     const cacheBefore = await page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('rtt-')));
     assert.equal(cacheBefore.length, 1);
+    // the first install is not an update (WebKit showed "An update is ready" on first visits)
+    assert.equal(await page.locator('.banner.info:has-text("An update is ready")').count(), 0);
     // offline: reload and play a show
     await context.setOffline(true);
     await page.reload();

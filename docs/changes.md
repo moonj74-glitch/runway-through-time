@@ -8,6 +8,8 @@
 - The Styling screen and the Studio now share one wardrobe picker; Styling behaves as before.
 - **Fix: music could stay silent after returning to the game.** Going to the background pauses the audio, and that pause takes a moment to finish. A tap during that moment skipped the restart. A tap now always asks the audio to restart.
 - **Fix: the Archive count could lag.** Closing a card saves it as read in the background. If the Archive or House record was opened before that save finished, it showed the old count until reopened. It now updates when the save lands.
+- **Fix (Safari): a false "An update is ready" on a first visit.** Safari hands the page its first offline copy in a different order than Chrome, so the game took its own first install for an update. The banner could also push Play down as it was tapped. An update is now recognized only when an older version was already installed.
+- Browser tests can now run in WebKit, Safari's engine (`E2E_BROWSER=webkit`).
 - No save-format, scorer or content-version change.
 
 ## v0.3.0 (test candidate: everything in v0.2.0, plus)

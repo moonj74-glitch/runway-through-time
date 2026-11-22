@@ -23,7 +23,7 @@ A single-player fashion-history styling game for the browser. Pick a brief set i
 
 ## What isn't done or isn't verified
 
-- **No real iPhone, iPad, Safari or WebKit testing yet.** Every browser test ran in Chromium (desktop, and Chromium emulating iPhone 13 and iPad screens). Jason's real-device play is still the acceptance step.
+- **No real iPhone, iPad or Safari testing yet.** The browser tests run in Chromium (desktop, and Chromium emulating iPhone 13 and iPad screens) and, from v0.3.1, in Playwright's WebKit build on Windows (`E2E_BROWSER=webkit`), which is Safari's engine but not Safari on a device. Jason's real-device play is still the acceptance step.
 - **Content is a test candidate, not final.** New York and Lagos briefs are playable previews whose rewards are held. Harlem pays a test economy. See `docs/content-flags.md`.
 - **The fitting contact sheets** (`docs/contact-sheets/`) still need Jason's sign-off (RTv5 section 17).
 - **A person still has to read** the whole judge comment bank in context before release (test T9's human half).

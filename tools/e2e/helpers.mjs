@@ -6,7 +6,10 @@ import { serve } from '../lib/serve.mjs';
 import { ITEMS_BY_ID } from '../../site/js/content/items.js';
 
 const require = createRequire(import.meta.url);
-export const { chromium, devices } = require('playwright');
+const pw = require('playwright');
+export const { devices } = pw;
+// E2E_BROWSER=webkit runs the same tests in WebKit; the export keeps its name so the test files stay unchanged
+export const chromium = pw[process.env.E2E_BROWSER || 'chromium'];
 
 export const SITE = fileURLToPath(new URL('../../site/', import.meta.url));
 export const OUT = fileURLToPath(new URL('./.out/', import.meta.url));
@@ -28,7 +31,16 @@ export async function openPage(browser, base, profile = 'desktop', extra = {}) {
   const page = await context.newPage();
   const problems = [];
   const origin = new URL(base).origin;
-  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`); });
+  // WebKit screenshots inject Playwright's own stylesheet, which the game's CSP rightly refuses; ignore only that, only then
+  let shooting = false;
+  const shot = page.screenshot.bind(page);
+  page.screenshot = async (o) => { shooting = true; try { return await shot(o); } finally { shooting = false; } };
+  page.on('console', (m) => {
+    if (shooting && m.text().startsWith('Refused to apply a stylesheet')) return;
+    // WebKit's note that COOP without COEP leaves SharedArrayBuffer off; the game never uses it
+    if (m.text().startsWith('This document is not cross-origin isolated')) return;
+    if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+  });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('request', (r) => { const u = r.url(); if (!u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('blob:')) problems.push(`external request: ${u}`); });
   await page.goto(base);

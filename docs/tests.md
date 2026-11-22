@@ -1,3 +1,14 @@
+# First WebKit pass, v0.3.1 work (local, not a test candidate)
+
+Run on November 22, 2026 on Jason's Windows PC with Playwright 1.65.1 and its WebKit 27.2 build (`E2E_BROWSER=webkit`). This is Safari's engine on Windows, not Safari on an iPhone, iPad or Mac.
+
+- Found and fixed a real Safari bug: on a first visit WebKit showed "An update is ready" (18 of 20 fresh visits), because it gives the page its first offline worker before that worker reports "installed". The banner slid in above Play and could make an early tap miss. An update now counts only when an older worker was already active: 0 of 20 after the fix. `offline.test.mjs` now checks that a first visit shows no update banner (fails on the old code in WebKit, passes on the fix in both browsers).
+- Test-only adjustments, none in the game: Playwright's screenshot stylesheet and WebKit's cross-origin-isolation note are ignored (the game's CSP rightly refuses the first; the game never uses SharedArrayBuffer); the audio check accepts "Audio: none" when the browser has no Web Audio, as in Playwright's Windows WebKit. Real Safari has Web Audio, so music has not been heard in WebKit.
+- Browser tests in WebKit: 28 tests, 26 passed, 0 failed, 1 skipped (release zip), 1 timed out at 240 s on a fully loaded PC (phone/tablet/desktop layouts; usually about 40 s). That test passed when rerun alone (156 s, still under load).
+- Unit tests: 193 tests, 191 passed, 0 failed, 2 skipped.
+- Browser tests in Chromium on the same code: 28 tests, 27 passed, 0 failed, 1 skipped (release zip).
+- Not run: Safari on a real iPhone, iPad or Mac; Jason's playtest.
+
 # Test results, v0.3.1 work (local, not a test candidate)
 
 Run on November 21, 2026 on Jason's Windows PC, Chromium only (no WebKit, Safari, Firefox or real device).

@@ -28,9 +28,11 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     if (reg.waiting && navigator.serviceWorker.controller) setSwWaiting(reg);
     reg.addEventListener('updatefound', () => {
       const nw = reg.installing;
-      if (!nw) return;
+      // an update only if an older worker was already active; WebKit sets the controller before the first
+      // install reports 'installed', so checking the controller alone took a first visit for an update
+      if (!nw || !reg.active) return;
       nw.addEventListener('statechange', () => {
-        if (nw.state === 'installed' && navigator.serviceWorker.controller) setSwWaiting(reg);
+        if (nw.state === 'installed') setSwWaiting(reg);
       });
     });
   }).catch(() => { /* offline support unavailable; the game still runs */ });
