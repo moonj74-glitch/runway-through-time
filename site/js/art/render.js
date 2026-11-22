@@ -4,6 +4,7 @@ import { rig, VIEW } from './bodies.js';
 import { garment, shade } from './garments.js';
 import { bodyParts, armSkin, handSkin, headParts, hairBack, hairFront, coveringFront, glassesParts, hearingAidParts, chairBack, chairWheels, stoolParts, pathEl } from './person.js';
 import { ITEMS_BY_ID } from '../content/items.js';
+import { altered } from '../content/alterations.js';
 import { SWATCHES } from '../content/swatches.js';
 import { fnv1a32 } from '../core/hash.js';
 import { SKIN_TONES } from '../content/identity.js';
@@ -78,7 +79,7 @@ export function pushParts(parts, colors, uid, groups, addDef) {
   }
 }
 
-// look: [{ id, cw }]. Returns { svg, layers, garments } where garments holds each item's generator output.
+// look: [{ id, cw, alt? }] (alt: Studio-only hem and sleeve changes). Returns { svg, layers, garments } where garments holds each item's generator output.
 export function renderFigure({ avatar, look = [], pose = 'standing', uid = 'f', spin = false, costume = [] }) {
   const p = poseFor(avatar, pose);
   const rg = rig(avatar.body, p, avatar.prosthetic);
@@ -92,7 +93,7 @@ export function renderFigure({ avatar, look = [], pose = 'standing', uid = 'f', 
   const sorted = [...look].map((e) => ({ e, item: ITEMS_BY_ID[e.id] })).filter((x) => x.item).concat(costumeItems).sort((a, b) => a.item.layer - b.item.layer || (a.item.id < b.item.id ? -1 : 1));
   for (const { e, item, colors: given } of sorted) {
     const colors = given || colorsFor(item, e.cw);
-    const g = garment(rg, item, colors, avatar);
+    const g = garment(rg, altered(item, e.alt), colors, avatar);
     garments.push({ id: item.id, slot: item.slot, ...g });
     if (g.conflict) continue;
     pushParts(g.parts, colors, uid, groups, addDef);

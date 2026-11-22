@@ -14,6 +14,7 @@ import { wheelInfo, colorWheelSvg } from '../colorwheel.js';
 import { THEMES } from '../../content/index.js';
 import { tick as tickSound, swish } from '../../audio/music.js';
 import { exportLook } from './lookbook.js';
+import { ALTERATIONS, ALTER_LABELS, alterText } from '../../content/alterations.js';
 
 const COVER_SLOTS = ['dress', 'top', 'bottom'];
 
@@ -37,7 +38,7 @@ export function itemInfo(item) {
 
 export function describeLook(look) {
   if (!look.length) return 'Nothing on yet.';
-  return `Wearing: ${look.map((e) => { const it = ITEMS_BY_ID[e.id]; return `${it.name} (${colorwayName(CONTENT, it, e.cw)})`; }).join(', ')}.`;
+  return `Wearing: ${look.map((e) => { const it = ITEMS_BY_ID[e.id]; const alt = alterText(it, e.alt); return `${it.name} (${colorwayName(CONTENT, it, e.cw)}${alt ? `; ${alt}` : ''})`; }).join(', ')}.`;
 }
 
 export function lookStatus(look) {
@@ -312,6 +313,7 @@ export function studioScreen() {
   const desc = h('p', { class: 'outfit-desc', id: 'outfit-desc', 'aria-live': 'polite' });
   const wheel = h('div', { class: 'wheel-panel', id: 'color-wheel' });
   const stages = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Stage', id: 'studio-stages' });
+  const alts = h('div', { id: 'alterations' });
   const photo = () => { if (s.look.length) exportLook({ look: s.look, avatar, theme: s.theme, pose }); };
   const photoBtn = btn('Take a photo', photo, { class: 'btn big', id: 'studio-photo' });
   const miniPhoto = btn('Photo', photo, { class: 'btn', id: 'studio-photo-mini' });
@@ -342,8 +344,28 @@ export function studioScreen() {
     photoBtn.disabled = miniPhoto.disabled = !ready;
     mini.setStatus(ready ? 'Ready for a photo.' : 'Put something on.', ready);
     mini.setFigure(figureSvg({ avatar, look: s.look, pose, uid: 'stum' }));
+    alts.replaceChildren(...alterRows());
     w.paint();
     undoBtn.disabled = s.undo.length === 0;
+  }
+
+  // Alterations Room: hem and sleeve chips for each piece on that can be altered (drawing only; an undo step)
+  function alterRows() {
+    const rows = s.look.filter((e) => ALTERATIONS[e.id]).map((e) => {
+      const it = ITEMS_BY_ID[e.id];
+      return h('div', { class: 'alter-row' }, h('p', { class: 'small' }, h('strong', {}, it.name)),
+        ...Object.entries(ALTERATIONS[e.id]).map(([k, values]) => {
+          const cur = e.alt?.[k] ?? it.art[k];
+          const lab = ALTER_LABELS[k];
+          return h('div', { class: 'tabs', role: 'group', 'aria-label': `${it.name}: ${lab.title}` }, h('span', { class: 'cat' }, `${lab.title}:`),
+            ...values.map((v) => {
+              const c = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(cur === v), id: `alt-${e.id}-${k}-${v}` }, lab[v]);
+              c.addEventListener('click', () => { if (cur !== v) change((look) => look.map((x) => (x.id === e.id ? { ...x, alt: { ...x.alt, [k]: v } } : x))); });
+              return c;
+            }));
+        }));
+    });
+    return [h('div', { class: 'cat' }, 'Alterations'), ...(rows.length ? rows : [h('p', { class: 'small muted' }, 'Put on a dress, skirt or top to change its hem or sleeves.')])];
   }
 
   paint();
@@ -351,9 +373,9 @@ export function studioScreen() {
     topbar('Design Studio', { back: () => go('house') }),
     h('main', { class: 'screen' },
       h('h2', {}, 'Design Studio'),
-      h('p', { class: 'small muted', id: 'studio-note' }, 'No judges here. Mix any pieces you own, from any era, on any stage. Nothing is scored and no thread is paid. Studio looks aren\'t kept in your saves, so take a photo to keep one.'),
+      h('p', { class: 'small muted', id: 'studio-note' }, 'No judges here. Mix any pieces you own, from any era, on any stage. Nothing is scored and no thread is paid. Alterations change only how a piece is drawn here. Studio looks aren\'t kept in your saves, so take a photo to keep one.'),
       h('div', { class: 'styling' },
-        h('div', {}, preview, h('div', { class: 'cat' }, 'Stage'), stages, desc, h('div', { class: 'row' }, undoBtn, clearBtn, photoBtn), wheel),
+        h('div', {}, preview, h('div', { class: 'cat' }, 'Stage'), stages, desc, h('div', { class: 'row' }, undoBtn, clearBtn, photoBtn), alts, wheel),
         h('div', {}, h('h2', { class: 'visually-hidden' }, 'Wardrobe'), w.tabs, w.filters, w.cwRow, w.items,
           h('p', { class: 'small muted' }, 'Unlock more pieces in the Wardrobe shop. Tap ⓘ to see where and when a piece comes from.'))),
       mini.bar));

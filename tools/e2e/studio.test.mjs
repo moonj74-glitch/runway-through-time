@@ -32,6 +32,20 @@ for (const device of ['desktop', 'iphone']) {
       // no judges, no checklist, no walk
       assert.equal(await page.locator('#walk, #brief-checklist, #timer').count(), 0);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no sideways scroll');
+      // Alterations Room: change the dress's hem and sleeves; Undo steps back; the photo uses the altered look
+      await page.click('#clear');
+      await equip(page, [{ id: 'h-dress-beaded-silver' }]);
+      const dress = '#alt-h-dress-beaded-silver';
+      assert.equal(await page.getAttribute(`${dress}-length-knee`, 'aria-pressed'), 'true', 'its own hem is selected');
+      const plain = await page.locator('#look-preview .pop svg').innerHTML();
+      await page.click(`${dress}-length-floor`);
+      await page.click(`${dress}-sleeve-long`);
+      assert.equal(await page.getAttribute(`${dress}-length-floor`, 'aria-pressed'), 'true');
+      assert.match(await page.locator('#outfit-desc').textContent(), /floor hem, long sleeves/);
+      assert.notEqual(await page.locator('#look-preview .pop svg').innerHTML(), plain, 'the figure is redrawn');
+      await page.click('#undo');
+      assert.equal(await page.getAttribute(`${dress}-sleeve-none`, 'aria-pressed'), 'true', 'undo takes back the sleeves');
+      assert.equal(await page.getAttribute(`${dress}-length-floor`, 'aria-pressed'), 'true');
       await page.screenshot({ path: join(OUT, `studio-${device}.png`), fullPage: false });
       await page.click('#studio-photo');
       await page.waitForSelector('#png-preview');

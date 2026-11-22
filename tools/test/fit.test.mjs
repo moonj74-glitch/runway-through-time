@@ -11,6 +11,7 @@ import { pointInPolygon, grow } from '../../site/js/art/geom.js';
 import { ITEMS_LIST } from '../../site/js/content/items.js';
 import { defaultAvatar, HAIR_STYLES, HAIR_VOLUMES, COVERINGS } from '../../site/js/content/identity.js';
 import { FIT_TABLE, HEADWEAR, headwearFits } from '../../site/js/content/fit.js';
+import { ALTERATIONS, altered, alterText } from '../../site/js/content/alterations.js';
 
 const BODIES = Object.keys(BODY_MEASURES).map(Number);
 const LEG_ITEMS = new Set(['shoes', 'trousers', 'skirt', 'wrapper', 'dress', 'stockings', 'coat']);
@@ -60,6 +61,34 @@ for (const item of garments) {
     assert.deepEqual(problems.slice(0, 8), []);
   });
 }
+
+// Alterations Room: every hem and sleeve option fits like the piece itself, and each list includes the piece's own value.
+for (const [id, opts] of Object.entries(ALTERATIONS)) {
+  test(`T20 alterations ${id}: every option on all bodies and poses`, () => {
+    const base = ITEMS_LIST.find((i) => i.id === id);
+    assert.ok(base, `${id} exists`);
+    const problems = [];
+    for (const [k, values] of Object.entries(opts)) {
+      assert.ok(values.includes(base.art[k]), `${id} ${k} list includes its own ${base.art[k]}`);
+      for (const v of values) {
+        const item = altered(base, { [k]: v });
+        assert.equal(item.art[k], v);
+        for (const body of BODIES) for (const pose of POSES) for (const p of ['none', 'left', 'right']) check(item, body, pose, p, defaultAvatar(), problems);
+      }
+    }
+    assert.deepEqual(problems.slice(0, 8), []);
+  });
+}
+
+test('alterations: unknown values are ignored and only changes are described', () => {
+  const dress = ITEMS_LIST.find((i) => i.id === 'h-dress-beaded-silver');
+  assert.equal(altered(dress, { length: 'train' }).art.length, 'knee');
+  assert.equal(altered(dress, { length: 'floor' }).art.length, 'floor');
+  assert.equal(altered(dress, null), dress);
+  assert.equal(alterText(dress, { length: 'knee', sleeve: 'long' }), 'long sleeves');
+  assert.equal(alterText(dress, { length: 'floor', sleeve: 'cap' }), 'floor hem, cap sleeves');
+  assert.equal(alterText(ITEMS_LIST.find((i) => i.id === 'n-gown-print'), { length: 'knee' }), '');
+});
 
 test('T20 headwear: each headwear over each covering, hair style and volume fits or is a listed conflict', () => {
   const doc = readFileSync(new URL('../../docs/fit-conflicts.md', import.meta.url), 'utf8');

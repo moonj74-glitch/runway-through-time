@@ -17,6 +17,7 @@ export const PUBLIC_SITE_FILES = Object.freeze([
   "js/art/thumb.js",
   "js/audio/music.js",
   "js/audio/speech.js",
+  "js/content/alterations.js",
   "js/content/briefs.js",
   "js/content/cards.js",
   "js/content/cast.js",

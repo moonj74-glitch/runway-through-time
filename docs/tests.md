@@ -1,3 +1,13 @@
+# Alterations Room, v0.3.1 work (local, not a test candidate)
+
+Run on November 22, 2026 on Jason's Windows PC (Playwright 1.65.1; Chromium and WebKit 27.2).
+
+- Unit tests: 206 tests, 204 passed, 0 failed, 2 skipped (Windows symlink permission). New: every hem and sleeve option of the 12 alterable pieces passes the T20 fit checks on all five bodies, every pose and both prosthetic sides; each option list includes the piece's own value; unknown values are ignored.
+- All 58 options drawn on one sheet and looked at (scratch output, not kept).
+- Browser tests in WebKit: 28 tests, 27 passed, 0 failed, 1 skipped (release zip). The Studio test now alters a dress's hem and sleeves, checks the description and redrawn figure, and that Undo steps back.
+- Browser tests in Chromium: 28 tests, 26 passed, 1 failed, 1 skipped. The failure was the keyboard-only show timing out while creating a profile on a busy PC (before the Studio); it passed when rerun alone (12 s).
+- Not run: Safari on a real device; Jason's playtest.
+
 # First WebKit pass, v0.3.1 work (local, not a test candidate)
 
 Run on November 22, 2026 on Jason's Windows PC with Playwright 1.65.1 and its WebKit 27.2 build (`E2E_BROWSER=webkit`). This is Safari's engine on Windows, not Safari on an iPhone, iPad or Mac.
