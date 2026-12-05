@@ -1,3 +1,12 @@
+# Studio prints, v0.3.1 work (local, not a test candidate)
+
+Run on December 4, 2026 on Jason's Windows PC (Playwright 1.65.1).
+
+- Fit and alteration unit tests: 68 of 68 passed, including a new prints test (offered pieces exist, keep their own texture first, never reach Lagos cloth or the fur coat; unknown textures ignored; every print draws a pattern).
+- All 97 print options drawn on one sheet and looked at (scratch output, not kept).
+- Studio browser test (now also applies a stripe print): passed in Chromium and WebKit, desktop and iPhone. Contrast test: passed in Chromium (one earlier run timed out at 184 s on a fully loaded PC and passed when rerun in 10 s).
+- Unit tests: 207 tests, 205 passed, 0 failed, 2 skipped.
+
 # Alterations Room, v0.3.1 work (local, not a test candidate)
 
 Run on November 22, 2026 on Jason's Windows PC (Playwright 1.65.1; Chromium and WebKit 27.2).

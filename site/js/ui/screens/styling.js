@@ -14,7 +14,7 @@ import { wheelInfo, colorWheelSvg } from '../colorwheel.js';
 import { THEMES } from '../../content/index.js';
 import { tick as tickSound, swish } from '../../audio/music.js';
 import { exportLook } from './lookbook.js';
-import { ALTERATIONS, ALTER_LABELS, alterText } from '../../content/alterations.js';
+import { ALTER_LABELS, alterOptions, alterLabel, alterText } from '../../content/alterations.js';
 
 const COVER_SLOTS = ['dress', 'top', 'bottom'];
 
@@ -349,23 +349,23 @@ export function studioScreen() {
     undoBtn.disabled = s.undo.length === 0;
   }
 
-  // Alterations Room: hem and sleeve chips for each piece on that can be altered (drawing only; an undo step)
+  // Alterations Room: hem, sleeve and print chips for each piece on that can be altered (drawing only; an undo step)
   function alterRows() {
-    const rows = s.look.filter((e) => ALTERATIONS[e.id]).map((e) => {
+    const rows = s.look.filter((e) => alterOptions(ITEMS_BY_ID[e.id])).map((e) => {
       const it = ITEMS_BY_ID[e.id];
       return h('div', { class: 'alter-row' }, h('p', { class: 'small' }, h('strong', {}, it.name)),
-        ...Object.entries(ALTERATIONS[e.id]).map(([k, values]) => {
-          const cur = e.alt?.[k] ?? it.art[k];
+        ...Object.entries(alterOptions(it)).map(([k, values]) => {
+          const cur = e.alt?.[k] ?? it.art[k] ?? (k === 'texture' ? 'plain' : undefined);
           const lab = ALTER_LABELS[k];
           return h('div', { class: 'tabs', role: 'group', 'aria-label': `${it.name}: ${lab.title}` }, h('span', { class: 'cat' }, `${lab.title}:`),
             ...values.map((v) => {
-              const c = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(cur === v), id: `alt-${e.id}-${k}-${v}` }, lab[v]);
+              const c = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(cur === v), id: `alt-${e.id}-${k}-${v}` }, alterLabel(it, k, v));
               c.addEventListener('click', () => { if (cur !== v) change((look) => look.map((x) => (x.id === e.id ? { ...x, alt: { ...x.alt, [k]: v } } : x))); });
               return c;
             }));
         }));
     });
-    return [h('div', { class: 'cat' }, 'Alterations'), ...(rows.length ? rows : [h('p', { class: 'small muted' }, 'Put on a dress, skirt or top to change its hem or sleeves.')])];
+    return [h('div', { class: 'cat' }, 'Alterations'), ...(rows.length ? rows : [h('p', { class: 'small muted' }, 'Put on a dress, top, skirt, trousers, jacket or cape to change its hem, sleeves or print.')])];
   }
 
   paint();

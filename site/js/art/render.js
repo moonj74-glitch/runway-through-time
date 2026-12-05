@@ -44,6 +44,18 @@ function texDefs(uid, tex, colors) {
     case 'adire': body = `<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="3" fill="none" stroke="${c2}" stroke-width="1.3"/><circle cx="7" cy="7" r="0.9" fill="${c2}"/><circle cx="0" cy="0" r="1.2" fill="${c2}"/><circle cx="14" cy="14" r="1.2" fill="${c2}"/></pattern>`; break;
     case 'fur': body = `<pattern id="${id}" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4L2 0M2 4L4 0" stroke="${shade(c2, 25)}" stroke-width="0.8" opacity="0.7"/></pattern>`; break;
     case 'embroidery': body = `<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M3 9q3-6 6 0q-3-2-6 0" fill="${c2 === c1 ? shade(c1, 40) : c2}"/><circle cx="9" cy="3" r="0.9" fill="#d8b44a"/></pattern>`; break;
+    // Studio prints: drawn in the colorway's second color, or a lighter or darker shade of a one-color piece
+    case 'dots': case 'stripes': case 'checks': case 'zigzag': {
+      const light = [1, 3, 5].reduce((s, i) => s + parseInt(c1.slice(i, i + 2), 16), 0) > 420;
+      const a = colors[1] || shade(c1, light ? -45 : 45);
+      body = {
+        dots: `<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.7" fill="${a}"/><circle cx="7.5" cy="7.5" r="1.7" fill="${a}"/></pattern>`,
+        stripes: `<pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="0" y="0" width="3" height="8" fill="${a}"/></pattern>`,
+        checks: `<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse"><rect x="0" y="0" width="6" height="6" fill="${a}" opacity="0.8"/><rect x="6" y="6" width="6" height="6" fill="${a}" opacity="0.8"/></pattern>`,
+        zigzag: `<pattern id="${id}" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 6L3 2L6 6L9 2L12 6" fill="none" stroke="${a}" stroke-width="1.6"/></pattern>`,
+      }[tex];
+      break;
+    }
     default: return null;
   }
   return { id, body };

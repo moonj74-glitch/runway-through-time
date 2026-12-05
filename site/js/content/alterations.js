@@ -1,4 +1,4 @@
-// Alterations Room (Design Studio only): cosmetic hem and sleeve changes. They change the drawing, never the
+// Alterations Room (Design Studio only): cosmetic hem, sleeve and print changes. They change the drawing, never the
 // item, its tags or a score, and Studio looks are not saved. Each list includes the piece's own value.
 // Left out until research says otherwise: the train gown, strapless or one-shoulder sleeves, Lagos wrappers and bubas.
 const HEMS4 = ['knee', 'calf', 'ankle', 'floor'];
@@ -19,24 +19,47 @@ export const ALTERATIONS = {
   'b-shirt-white': { sleeve: ['short', 'long'] },
 };
 
+// Prints (the first step of the design mode): a motif drawn in the piece's own colorway. Lagos cloth and prints
+// belong to their garments, and the fur coat keeps its fur, so those are left out.
+export const PRINTS = ['plain', 'dots', 'stripes', 'checks', 'zigzag'];
+export const PRINT_ITEMS = Object.freeze([
+  'h-dress-beaded-silver', 'h-dress-beaded-long', 'h-tux-jacket', 'h-tux-waistcoat', 'h-tux-trousers', 'h-stage-top',
+  'h-chain-skirt', 'h-cape', 'n-gown-velvet', 'n-gown-fauxwrap', 'n-gown-party', 'n-gown-print', 'n-coat-cocoon',
+  'n-dress-cocktail', 'n-jacket-spencer', 'n-gown-birds', 'n-jacket-dinner', 'b-shirt-white',
+]);
+
 export const ALTER_LABELS = {
   length: { title: 'Hem', knee: 'Knee', calf: 'Calf', ankle: 'Ankle', floor: 'Floor' },
   sleeve: { title: 'Sleeves', none: 'None', cap: 'Cap', short: 'Short', long: 'Long' },
+  texture: { title: 'Print', own: 'Original', plain: 'Plain', dots: 'Dots', stripes: 'Stripes', checks: 'Checks', zigzag: 'Zigzag' },
 };
+const TEXT = { plain: 'plain cloth', dots: 'dot print', stripes: 'stripe print', checks: 'check print', zigzag: 'zigzag print' };
+
+// What can be changed on a piece: its shape options plus, where offered, prints (its own texture first).
+export function alterOptions(item) {
+  const shape = ALTERATIONS[item.id];
+  if (!PRINT_ITEMS.includes(item.id)) return shape || null;
+  const own = item.art.texture || 'plain';
+  return { ...shape, texture: [own, ...PRINTS.filter((t) => t !== own)] };
+}
+
+export function alterLabel(item, k, v) {
+  return k === 'texture' && v === item.art.texture && !PRINTS.includes(v) ? ALTER_LABELS.texture.own : ALTER_LABELS[k][v];
+}
 
 // The item as drawn with a look entry's alterations; values not on the item's list are ignored.
 export function altered(item, alt) {
-  const opts = ALTERATIONS[item.id];
-  if (!alt || !opts) return item;
+  const opts = alt && alterOptions(item);
+  if (!opts) return item;
   const art = { ...item.art };
   for (const k of Object.keys(opts)) if (opts[k].includes(alt[k])) art[k] = alt[k];
   return { ...item, art };
 }
 
-// "floor hem, long sleeves" for the changed values only, or ''.
+// "floor hem, long sleeves, dot print" for the changed values only, or ''.
 export function alterText(item, alt) {
-  const opts = ALTERATIONS[item.id];
-  if (!alt || !opts) return '';
-  return Object.keys(opts).filter((k) => opts[k].includes(alt[k]) && alt[k] !== item.art[k])
-    .map((k) => `${ALTER_LABELS[k][alt[k]].toLowerCase()} ${k === 'length' ? 'hem' : 'sleeves'}`).join(', ');
+  const opts = alt && alterOptions(item);
+  if (!opts) return '';
+  return Object.keys(opts).filter((k) => opts[k].includes(alt[k]) && alt[k] !== (item.art[k] ?? (k === 'texture' ? 'plain' : undefined)))
+    .map((k) => (k === 'texture' ? TEXT[alt[k]] : `${ALTER_LABELS[k][alt[k]].toLowerCase()} ${k === 'length' ? 'hem' : 'sleeves'}`)).join(', ');
 }

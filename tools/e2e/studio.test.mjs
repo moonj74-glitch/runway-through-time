@@ -46,6 +46,10 @@ for (const device of ['desktop', 'iphone']) {
       await page.click('#undo');
       assert.equal(await page.getAttribute(`${dress}-sleeve-none`, 'aria-pressed'), 'true', 'undo takes back the sleeves');
       assert.equal(await page.getAttribute(`${dress}-length-floor`, 'aria-pressed'), 'true');
+      // prints: the dress's own beading shows as Original; a print is described and drawn
+      assert.equal(await page.locator(`${dress}-texture-beads`).textContent(), 'Original');
+      await page.click(`${dress}-texture-stripes`);
+      assert.match(await page.locator('#outfit-desc').textContent(), /floor hem, stripe print/);
       await page.screenshot({ path: join(OUT, `studio-${device}.png`), fullPage: false });
       await page.click('#studio-photo');
       await page.waitForSelector('#png-preview');

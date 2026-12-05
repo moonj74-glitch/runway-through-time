@@ -11,7 +11,7 @@ import { pointInPolygon, grow } from '../../site/js/art/geom.js';
 import { ITEMS_LIST } from '../../site/js/content/items.js';
 import { defaultAvatar, HAIR_STYLES, HAIR_VOLUMES, COVERINGS } from '../../site/js/content/identity.js';
 import { FIT_TABLE, HEADWEAR, headwearFits } from '../../site/js/content/fit.js';
-import { ALTERATIONS, altered, alterText } from '../../site/js/content/alterations.js';
+import { ALTERATIONS, PRINTS, PRINT_ITEMS, altered, alterText, alterOptions, alterLabel } from '../../site/js/content/alterations.js';
 
 const BODIES = Object.keys(BODY_MEASURES).map(Number);
 const LEG_ITEMS = new Set(['shoes', 'trousers', 'skirt', 'wrapper', 'dress', 'stockings', 'coat']);
@@ -88,6 +88,29 @@ test('alterations: unknown values are ignored and only changes are described', (
   assert.equal(alterText(dress, { length: 'knee', sleeve: 'long' }), 'long sleeves');
   assert.equal(alterText(dress, { length: 'floor', sleeve: 'cap' }), 'floor hem, cap sleeves');
   assert.equal(alterText(ITEMS_LIST.find((i) => i.id === 'n-gown-print'), { length: 'knee' }), '');
+});
+
+test('prints: offered pieces exist, keep their own texture first, and never reach Lagos cloth or the fur coat', () => {
+  for (const id of PRINT_ITEMS) {
+    const item = ITEMS_LIST.find((i) => i.id === id);
+    assert.ok(item, `${id} exists`);
+    assert.notEqual(item.theme, 'lagos');
+    const t = alterOptions(item).texture;
+    assert.equal(t[0], item.art.texture || 'plain');
+    assert.deepEqual([...t].sort(), [...new Set([t[0], ...PRINTS])].sort());
+  }
+  assert.ok(!PRINT_ITEMS.includes('h-coat-fur'));
+  const dress = ITEMS_LIST.find((i) => i.id === 'h-dress-beaded-silver');
+  assert.equal(altered(dress, { texture: 'dots' }).art.texture, 'dots');
+  assert.equal(altered(dress, { texture: 'fur' }).art.texture, 'beads', 'textures not on the list are ignored');
+  assert.equal(alterText(dress, { texture: 'beads' }), '');
+  assert.equal(alterText(dress, { length: 'floor', texture: 'zigzag' }), 'floor hem, zigzag print');
+  assert.equal(alterLabel(dress, 'texture', 'beads'), 'Original');
+  const jacket = ITEMS_LIST.find((i) => i.id === 'h-tux-jacket');
+  assert.equal(alterText(jacket, { texture: 'plain' }), '');
+  assert.equal(alterText(jacket, { texture: 'checks' }), 'check print');
+  // every print draws a pattern into the figure, in the piece's own colors
+  for (const tex of PRINTS.slice(1)) assert.match(renderFigure({ avatar: defaultAvatar(), look: [{ id: dress.id, alt: { texture: tex } }] }).svg, /<pattern /);
 });
 
 test('T20 headwear: each headwear over each covering, hair style and volume fits or is a listed conflict', () => {
