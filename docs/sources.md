@@ -10,7 +10,7 @@ Evidence labels: DOCUMENTED, RECONSTRUCTION, INTERPRETATION, UNKNOWN. Where a us
 - S2: https://nga.gov/press/exhibitions/exhibitions-2021/5511.html
 - S3: https://www.nga.gov/exhibitions/james-van-der-zees-photographs-portrait-harlem.html
 - S4: https://www.nga.gov/artworks/223865-couple-harlem
-- S5: https://www.nga.gov/collection/art-object-page.223858.html
+- S5: https://www.nga.gov/artworks/223858-dancer-harlem (1925 negative, printed 1974; the old art-object-page link no longer loads)
 - S6: https://americanart.si.edu/node/42234
 - S8: https://www.metmuseum.org/art/collection/search/259639
 - S9: https://www.metmuseum.org/art/collection/search/259641

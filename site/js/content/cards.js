@@ -6,7 +6,7 @@ export const CARDS = Object.freeze({
     id: 'card-vanderzee', theme: 'harlem', title: 'James Van Der Zee (1886–1983)',
     body: [
       'By the late 1910s, James Van Der Zee had his own photography studio in Harlem.',
-      'Sitters could choose painted backdrops, props and polished wardrobe options. He retouched and hand-colored his prints, and sometimes etched extra jewelry onto the negative.',
+      'Sitters could choose painted backdrops, props and polished wardrobe options. He retouched and hand-colored his prints, and sometimes drew (and once in a while etched) extra jewelry onto the negative.',
       'His 1924 "Portrait of a Couple" shows a beaded evening dress and a three-piece tuxedo.',
     ],
     sources: 'National Gallery of Art: 2000.83.1 and the 2021 exhibition pages (Harlem S1–S3).',
@@ -25,7 +25,7 @@ export const CARDS = Object.freeze({
     body: [
       'Born in Clayton, Alabama, Ann Lowe ran salons on Madison and Lexington Avenues in New York.',
       'In 1953 she designed Jacqueline Bouvier\'s wedding dress: 50 yards of ivory silk taffeta with a bouffant skirt and tiny wax flowers. When a burst pipe ruined most of the wedding party\'s gowns ten days before the wedding, she remade them, and she wasn\'t credited at the time.',
-      'Her ball gowns hide careful engineering: boned bodices, and petticoats attached inside with hooks and snaps.',
+      'Some of her ball gowns hide careful engineering: boned bodices, and petticoats attached inside with hooks and snaps.',
     ],
     sources: 'The Met; JFK Library; National Archives (Prologue); NMAAHC 2007.3.21 and 2007.3.25 (New York S3, S9, S10, S26–S28). The wedding dress is on this card only; it is not in the wardrobe.',
   }),
@@ -33,8 +33,8 @@ export const CARDS = Object.freeze({
     id: 'card-valdes', theme: 'newyork', title: 'Zelda Wynn Valdes (1905–2001)',
     body: [
       'By 1948, Zelda Wynn Valdes had a dressmaking shop, Zelda Wynn, on upper Broadway in New York.',
-      'In the 1950s she worked on West 57th Street, where the shop was known as Chez Zelda.',
-      'Most of her clients were performers. She made a beaded gown that Eartha Kitt wore around 1955, and gowns for Ella Fitzgerald\'s 1955 shows at the Mocambo in Hollywood.',
+      'In the 1950s she worked on 57th Street in midtown Manhattan, where the shop was known as Chez Zelda.',
+      'Many of her clients were performers. She made a beaded gown that Eartha Kitt wore around 1955, and gowns for Ella Fitzgerald\'s 1955 shows at the Mocambo in Hollywood.',
     ],
     sources: 'The Met; NMAAHC; Amsterdam News; Women\'s Activism NYC; Wikipedia for the death year (New York S37, S47, S48, S50, S51, S53). Sources differ on the shop\'s exact opening date, address and when the name Chez Zelda was first used.',
   }),
@@ -42,14 +42,15 @@ export const CARDS = Object.freeze({
     id: 'card-asooke', theme: 'lagos', title: 'Aso oke',
     body: [
       'Aso oke is cloth hand-woven by Yoruba weavers in narrow strips, which are then sewn edge to edge.',
-      'Its three basic types are sanyan (undyed raw silk), alaari (magenta-dyed silk) and etu (indigo). Later cloths add Lurex and rayon.',
+      'Its three classic types are sanyan (tan wild silk), alaari (crimson-to-magenta dyed silk) and etu (dark indigo, often cotton). Later cloths add Lurex and rayon.',
+      'Men traditionally weave the narrow strips on horizontal looms. Women also weave a broader cloth on upright looms.',
     ],
-    sources: 'Saint Louis Art Museum, 2023; British Museum 2018,2036.11 (Lagos S7, S14, S15).',
+    sources: 'Saint Louis Art Museum, 2023, and its audio guide; Smithsonian NMAfA 2000-18-1; British Museum 2018,2036.11 (Lagos S7, S14, S15).',
   }),
   'card-adire': Object.freeze({
     id: 'card-adire', theme: 'lagos', title: 'Adire',
     body: [
-      'Adire is indigo resist-dyed cloth made by Yoruba women.',
+      'Adire is indigo resist-dyed cloth, traditionally dyed by Yoruba women. Men cut the metal stencils and did the machine stitching.',
       'Patterns are made before dyeing: by tying the cloth with raffia (oniko), painting on a cassava-starch paste (eleko) or stitching (alabere).',
       'A 1971 cloth from Ibadan called "Ibadan Dun" carries 21 motifs.',
     ],

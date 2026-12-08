@@ -87,11 +87,11 @@ export const BRIEFS = Object.freeze({
     ],
     intro: [
       'New York, 1953 to 1958: a gala night.',
-      'Ann Lowe\'s gowns hid serious engineering inside: boned bodices, and petticoats hooked and snapped in place.',
+      'Some of Ann Lowe\'s gowns hid serious engineering inside: boned bodices, and petticoats hooked and snapped in place.',
       'This one asks for three signatures. Make one detail sing.',
     ],
     observations: [
-      'In Lowe\'s documented ball gowns the petticoat belongs to the dress. It\'s hooked and snapped inside, not a separate piece.',
+      'In one documented Lowe ball gown the petticoat belongs to the dress. It\'s hooked and snapped inside, not a separate piece.',
       'Nobody has found the glove rules for these years written down, so I won\'t pretend to grade gloves.',
     ],
     flags: ['Preview: New York item uses are mostly "made in New York"; where pieces were worn is not documented.', 'Preview: rewards are held until item validation finishes.'],
@@ -132,7 +132,7 @@ export const BRIEFS = Object.freeze({
     ],
     intro: [
       'An owambe in Lagos, any time from 2020 to now.',
-      'The celebrant picks one cloth and its colors, and guests wear it. Tonight\'s cloth is coral and gold.',
+      'The celebrant sets the cloth or its colors, and guests wear them. Tonight\'s colors are coral and gold.',
       'Two signatures, one detail people remember.',
     ],
     observations: [
