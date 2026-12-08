@@ -10,6 +10,7 @@ import { PERSONAS } from '../content/cast.js';
 import { fnv1a32, hex32 } from '../core/hash.js';
 import { parsePinRecord } from './pin.js';
 import { credits, showLifecycleValid } from '../core/game.js';
+import { canonicalAlt } from '../content/alterations.js';
 
 export const MAX_TEXT_BYTES = 1_500_000;
 export const MAX_DEPTH = 12;
@@ -79,14 +80,19 @@ function checkSettings(s) {
   int(s.timerSeconds, 60, 600, 'timerSeconds');
 }
 
-function checkLook(look, name) {
+// Alterations (format 2+) must be stored as canonicalAlt keeps them: only changed values, from the piece's lists.
+function checkLook(look, name, formatVersion = 1) {
   arr(look, LIMITS.look, name);
   const slots = new Set();
   for (const e of look) {
-    keys(e, ['id', 'cw']);
+    keys(e, ['id', 'cw'], formatVersion >= 2 ? ['alt'] : []);
     const it = ITEMS_BY_ID[e.id];
     if (typeof e.id !== 'string' || !Object.hasOwn(ITEMS_BY_ID,e.id)) fail(`unknown item ${String(e.id).slice(0, 40)}`);
     if (!it.colorways.some((c) => c.id === e.cw)) fail(`unknown colorway for ${e.id}`);
+    if (Object.hasOwn(e, 'alt')) {
+      keys(e.alt, [], ['length', 'sleeve', 'texture']);
+      if (JSON.stringify(canonicalAlt(it, e.alt)) !== JSON.stringify(e.alt)) fail(`bad alterations for ${e.id}`);
+    }
     if (slots.has(it.slot)) fail(`two items in one slot in ${name}`);
     slots.add(it.slot);
   }
@@ -186,7 +192,7 @@ export function validateProfile(p, { allowSeq = true } = {}) {
       s.attempts.forEach((a, i) => {
         keys(a, ['n', 'look', 'result', 'placement']);
         int(a.n, i + 1, i + 1, 'attempt.n');
-        checkLook(a.look, 'attempt look');
+        checkLook(a.look, 'attempt look', p.formatVersion);
         checkResult(a.result, 'attempt');
         int(a.placement, 1, 4, 'placement');
         const k = lookKey(a.look);
@@ -234,7 +240,7 @@ export function validateProfile(p, { allowSeq = true } = {}) {
       str(e.showId, /^s-[a-z0-9-]{4,40}$/, 'lookbook.showId');
       if (typeof e.briefId !== 'string' || !Object.hasOwn(BRIEFS,e.briefId)) fail('unknown Lookbook brief');
       int(e.attemptN, 1, LIMITS.attempts, 'lookbook.attemptN');
-      checkLook(e.look, 'Lookbook look');
+      checkLook(e.look, 'Lookbook look', p.formatVersion);
       checkAvatar(e.avatar);
       checkResult(e.result, 'Lookbook');
       int(e.placement, 1, 4, 'lookbook.placement');

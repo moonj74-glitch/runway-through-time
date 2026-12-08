@@ -5,7 +5,7 @@ import { app, go, working, commit, topbar, retryPending, music, notSavedText } f
 import { BRIEFS, CONTENT, ITEMS_BY_ID, CARDS, ECONOMY } from '../../content/index.js';
 import { JUDGES, PERSONAS } from '../../content/cast.js';
 import { castPortrait } from '../../art/stage.js';
-import { findShow, judgeLook, saveToLookbook, ownedItems, LOOKBOOK_SIZE, entitlement } from '../../core/game.js';
+import { findShow, judgeLook, normalizeLook, saveToLookbook, ownedItems, LOOKBOOK_SIZE, entitlement } from '../../core/game.js';
 import { judgeLines, whatWorked, render, inesLine, inesNext, walkDelta, rivalEdges, scoreLine } from '../../core/feedback.js';
 import { figureSvg } from '../../art/render.js';
 import { suggest } from '../../core/suggest.js';
@@ -159,7 +159,7 @@ export function resultsScreen() {
           // one tap: open Restyle with Inés's change already made; Undo goes back to the look you walked
           sg.ok && sg.best ? btn('Restyle with this change', () => {
             s.restyle = true;
-            s.look = sg.best.look.map((e) => ({ id: e.id, cw: e.cw ?? ITEMS_BY_ID[e.id].colorways[0].id }));
+            s.look = normalizeLook(sg.best.look);
             s.undo = [attempt.look.map((e) => ({ ...e }))];
             s.chimed = false; s.spoken = false;
             go('styling');

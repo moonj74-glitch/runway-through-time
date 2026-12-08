@@ -4,8 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   newProfile, createShow, startShow, commitAttempt, purchase, nextPurchase, ledgerProblems, entitlement, surpriseDraw,
-  surpriseOutcome, saveToLookbook, closeStaleShows, judgeLook, ownedItems, clone, rivalCast,
+  surpriseOutcome, saveToLookbook, closeStaleShows, judgeLook, ownedItems, clone, rivalCast, FORMAT_VERSION, lookKey,
 } from '../../site/js/core/game.js';
+import { ITEMS_BY_ID } from '../../site/js/content/index.js';
+import { alterOptions } from '../../site/js/content/alterations.js';
+import { prepareWrite } from '../../site/js/save/restore.js';
 import { score } from '../../site/js/core/scorer.js';
 import { fnv1a32, mulberry32 } from '../../site/js/core/hash.js';
 import { CONTENT, BRIEFS, BRIEF_ORDER, STARTER, ECONOMY, ARCHIVE_ORDER, PURCHASE_ORDER } from '../../site/js/content/index.js';
@@ -246,13 +249,18 @@ test('T18: validation accepts a real profile and refuses tampering, unknown and 
   bad((q) => { q.shows[0].attempts[0].result.total -= 1; }, 'edited total');
   bad((q) => { q.shows[0].attempts[0].result.C = 40; }, 'edited category');
   bad((q) => { q.shows[0].rivals[0].look = q.shows[0].attempts[0].look; }, 'weakened rival');
-  bad((q) => { q.formatVersion = 2; }, 'future format');
+  bad((q) => { q.formatVersion = FORMAT_VERSION + 1; }, 'future format');
   bad((q) => { q.extra = 1; }, 'unknown field');
   bad((q) => { q.owned['h-cloche'] = { source: 'purchase', ref: 'pu-9' }; }, 'unearned item');
   bad((q) => { q.nickname = '<script>'; }, 'unsafe nickname');
   bad((q) => { q.avatar.skin = 99; }, 'bad avatar');
   bad((q) => { q.shows[0].surprise.r = 1; }, 'edited surprise');
   bad((q) => { q.contentVersion = 'content-9.9.9'; }, 'future content');
+  // alterations: only in format 2+, only from the piece's lists, only changed values
+  bad((q) => { q.shows[0].attempts[0].look[0].alt = { texture: 'tartan' }; }, 'unknown print');
+  bad((q) => { q.shows[0].attempts[0].look[0].alt = {}; }, 'empty alterations');
+  bad((q) => { q.shows[0].attempts[0].look[0].alt = { glow: 'on' }; }, 'unknown alteration');
+  bad((q) => { q.formatVersion = 1; const e = q.shows[0].attempts[0].look.find((x) => alterOptions(ITEMS_BY_ID[x.id])); e.alt = { texture: 'dots' }; }, 'alterations in a version 1 save');
   assert.throws(() => safeParse('{"__proto__": {"x": 1}}'));
   assert.throws(() => safeParse('['.repeat(40) + ']'.repeat(40)));
 });
@@ -334,4 +342,62 @@ test('Try this never suggests headwear that does not fit the covering', () => {
   const fits = (id) => id !== 'l-asoebi-gele';
   const s = suggest(look.look, BRIEFS.LA, CONTENT, unlocked, fits, -100);
   assert.ok(!s.best || s.best.item !== 'l-asoebi-gele');
+});
+
+test('alterations in shows: kept on the attempt and in the Lookbook, never scored, a new hem is a new walk', () => {
+  let p = showFor(mk(), 'HA');
+  const sid = p.shows[0].showId;
+  const plain = best.HA[0].look;
+  const target = plain.find((e) => alterOptions(ITEMS_BY_ID[e.id]));
+  assert.ok(target, 'the test look has an alterable piece');
+  const opts = alterOptions(ITEMS_BY_ID[target.id]);
+  const k = Object.keys(opts).find((x) => opts[x].length > 1);
+  const own = ITEMS_BY_ID[target.id].art[k] ?? 'plain';
+  const other = opts[k].find((v) => v !== own);
+  const withAlt = (v) => plain.map((e) => (e.id === target.id ? { ...e, alt: { [k]: v, glow: 'x' } } : e));
+  // the same score with or without alterations
+  const a = judgeLook(p.shows[0], plain);
+  const b = judgeLook(p.shows[0], withAlt(other));
+  assert.equal(b.total, a.total);
+  assert.deepEqual(b.hits, a.hits);
+  // walking keeps only the changed, known value
+  let r = commitAttempt(p, sid, withAlt(other));
+  assert.ok(r.ok && !r.duplicate);
+  p = r.profile;
+  const saved = p.shows[0].attempts[0].look.find((e) => e.id === target.id);
+  assert.deepEqual(saved.alt, { [k]: other });
+  const paid = p.balance;
+  // the piece's own value is no alteration at all, so that walk is a new look; repeating it is a duplicate
+  r = commitAttempt(p, sid, withAlt(own));
+  assert.ok(r.ok && !r.duplicate);
+  p = r.profile;
+  assert.equal(p.shows[0].attempts[1].look.find((e) => e.id === target.id).alt, undefined);
+  assert.equal(p.balance, paid, 'the same score pays nothing more');
+  assert.equal(commitAttempt(p, sid, plain).duplicate, true);
+  assert.equal(commitAttempt(p, sid, withAlt(other)).duplicate, true);
+  assert.notEqual(lookKey(p.shows[0].attempts[0].look), lookKey(p.shows[0].attempts[1].look));
+  // the Lookbook keeps the altered look, and the whole profile validates and round-trips
+  const lb = saveToLookbook(p, { showId: sid, attemptN: 1, avatar: p.avatar });
+  assert.ok(lb.ok);
+  p = lb.profile;
+  assert.deepEqual(p.lookbook[0].look.find((e) => e.id === target.id).alt, { [k]: other });
+  assert.equal(validateProfile(clone(p)).ok, true, validateProfile(clone(p)).error);
+  assert.deepEqual(decodeImport(encodeSaveCode(p, '0.4.0')).profile, p);
+  // a Lookbook entry whose alterations differ from its attempt is refused
+  const q = clone(p);
+  q.lookbook[0].look = q.shows[0].attempts[1].look;
+  assert.equal(validateProfile(q).ok, false);
+});
+
+test('format 2: version 1 profiles still load and move up on their next write', () => {
+  assert.equal(FORMAT_VERSION, 2);
+  let v1 = showFor(mk(), 'HB');
+  v1 = commitAttempt(v1, v1.shows[0].showId, best.HB[0].look).profile;
+  v1.formatVersion = 1;
+  assert.equal(validateProfile(clone(v1)).ok, true, 'a version 1 save without alterations is valid');
+  assert.equal(decodeImport(encodeBackup(v1, '0.3.1')).ok, true, 'a version 1 backup imports');
+  const w = prepareWrite({ profile: v1, mainRaw: JSON.stringify(v1), backupRaw: null, writer: 'w-test', lastSeq: v1.saveSeq, create: false });
+  assert.ok(w.ok, w.reason);
+  assert.equal(w.profile.formatVersion, 2);
+  assert.equal(JSON.parse(w.text).formatVersion, 2);
 });

@@ -1,5 +1,14 @@
 # Change notes
 
+## v0.4.0 candidate: alterations in shows (held on `claude/runway-0.4-alterations-in-shows`; save-format change, needs Jason's approval before merge)
+
+- **Alterations in shows:** the hem, sleeve and print chips from the Studio now sit on the styling screen too. A note says the judges score the pieces and colors, not alterations, and they do: the same pieces score the same with any hem, sleeve or print.
+- A changed hem, sleeve or print is a new walk (not "the same look"), but it pays only if the best result improves, which an alteration alone never does. Restyle, Inés's one-tap change and a recolor keep the alterations on the pieces that stay.
+- The runway, results, rivals' comparison, Lookbook and photo draw the altered pieces; each Lookbook entry lists its alterations ("White dress shirt: short sleeves, stripe print"). Credits are unchanged.
+- **Save format 2:** look entries in attempts and the Lookbook may carry `alt`, holding only the changed values from that piece's own lists. Validation refuses unknown alterations, unchanged values, empty sets and any `alt` in a format 1 save. Format 1 saves, backups and Save Codes still load and move to format 2 on their next save. An older copy of the game refuses a format 2 save as "from a newer version" rather than misreading it.
+- Alteration chips now wrap instead of scrolling sideways.
+- No scorer or content-version change.
+
 ## v0.3.1 (in progress on the `claude/runway-0.3.1` work branch; not a test candidate yet)
 
 - **Career ladder:** a title earned by shows walked: Intern, Assistant Stylist (1 show), Stylist (3), Senior Stylist (6), Head Stylist (10), Creative Director (15). It shows under the House welcome and on the House record with the shows still to go. A Restyle in the same show counts once. Worked out from the existing save; it never pays thread, unlocks anything or changes a score.

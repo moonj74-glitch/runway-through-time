@@ -1,6 +1,7 @@
 // Worker-only: authenticate local identity, then validate and serialize the finalized save once.
 import { validateProfile, MAX_TEXT_BYTES, safeParse } from './validate.js';
 import { authorizeReplacement } from './pin.js';
+import { FORMAT_VERSION } from '../core/game.js';
 
 export function localProfile(raw, id) {
   try {
@@ -22,7 +23,8 @@ export function prepareWrite({ profile, mainRaw, backupRaw, writer, lastSeq, cre
     if (create && (mainRaw !== null || backupRaw !== null)) return { ok: false, reason: 'exists' };
     const current = localProfile(mainRaw, profile.profileId);
     if (!create && (!current || current.saveSeq !== lastSeq || profile.saveSeq !== current.saveSeq)) return { ok: false, reason: 'stale' };
-    const next = { ...profile, saveSeq: nextSaveSeq(current?.saveSeq), writer };
+    // every write carries the current format (version 1 profiles move up on their next save)
+    const next = { ...profile, formatVersion: FORMAT_VERSION, saveSeq: nextSaveSeq(current?.saveSeq), writer };
     if (!validateProfile(next).ok) return { ok: false, reason: 'invalid' };
     const text = JSON.stringify(next);
     // The previous progress keeps the CURRENT PIN, in the same verified transaction.

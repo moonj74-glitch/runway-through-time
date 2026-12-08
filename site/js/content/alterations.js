@@ -1,5 +1,6 @@
-// Alterations Room (Design Studio only): cosmetic hem, sleeve and print changes. They change the drawing, never the
-// item, its tags or a score, and Studio looks are not saved. Each list includes the piece's own value.
+// Alterations: cosmetic hem, sleeve and print changes, in the Design Studio and in shows. They change the drawing,
+// never the item, its tags or a score. Each list includes the piece's own value. A walked look keeps only the
+// changed values (canonicalAlt), so saves stay small and the same look always has the same key.
 // Left out until research says otherwise: the train gown, strapless or one-shoulder sleeves, Lagos wrappers and bubas.
 const HEMS4 = ['knee', 'calf', 'ankle', 'floor'];
 const SLEEVES4 = ['none', 'cap', 'short', 'long'];
@@ -43,6 +44,17 @@ export function alterOptions(item) {
   return { ...shape, texture: [own, ...PRINTS.filter((t) => t !== own)] };
 }
 
+const own = (item, k) => item.art[k] ?? (k === 'texture' ? 'plain' : undefined);
+
+// The values that differ from the piece's own, in a fixed order, or null when nothing is changed.
+export function canonicalAlt(item, alt) {
+  const opts = alt && typeof alt === 'object' && alterOptions(item);
+  if (!opts) return null;
+  const out = {};
+  for (const k of Object.keys(opts)) if (opts[k].includes(alt[k]) && alt[k] !== own(item, k)) out[k] = alt[k];
+  return Object.keys(out).length ? out : null;
+}
+
 export function alterLabel(item, k, v) {
   return k === 'texture' && v === item.art.texture && !PRINTS.includes(v) ? ALTER_LABELS.texture.own : ALTER_LABELS[k][v];
 }
@@ -58,8 +70,8 @@ export function altered(item, alt) {
 
 // "floor hem, long sleeves, dot print" for the changed values only, or ''.
 export function alterText(item, alt) {
-  const opts = alt && alterOptions(item);
-  if (!opts) return '';
-  return Object.keys(opts).filter((k) => opts[k].includes(alt[k]) && alt[k] !== (item.art[k] ?? (k === 'texture' ? 'plain' : undefined)))
-    .map((k) => (k === 'texture' ? TEXT[alt[k]] : `${ALTER_LABELS[k][alt[k]].toLowerCase()} ${k === 'length' ? 'hem' : 'sleeves'}`)).join(', ');
+  const c = canonicalAlt(item, alt);
+  if (!c) return '';
+  return Object.keys(c)
+    .map((k) => (k === 'texture' ? TEXT[c[k]] : `${ALTER_LABELS[k][c[k]].toLowerCase()} ${k === 'length' ? 'hem' : 'sleeves'}`)).join(', ');
 }

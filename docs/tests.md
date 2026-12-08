@@ -1,3 +1,12 @@
+# Alterations in shows, v0.4.0 candidate (held branch `claude/runway-0.4-alterations-in-shows`; save format 2)
+
+Run on December 4 and 8, 2026 on Jason's Windows PC (Playwright 1.65.1).
+
+- Unit tests: 209 tests, 207 passed, 0 failed, 2 skipped. New: an altered walk scores the same as the plain one; only changed, known values are kept; a new sleeve is a new walk that pays nothing more; the same look again is a duplicate; the Lookbook keeps the alterations; Save Codes round-trip; a Lookbook entry that differs from its attempt is refused. Validation refuses unknown prints, empty or unknown alterations, and any alteration in a format 1 save. Format 1 saves and backups still load and move to format 2 on their next write.
+- New browser test (`alterations-show.test.mjs`): alter the shirt in a Harlem show, walk, same total, no extra thread, saved as format 2, Lookbook names the change. Passed in Chromium and WebKit.
+- Full Chromium browser suite, all files: every test passed (the package test skips until `tools/package.mjs` is run). It was run in parts, because background runs were cut off when the session paused.
+- WebKit: the alterations, Studio, saves and phone-styling files passed (16 of 16).
+
 # Studio prints, v0.3.1 work (local, not a test candidate)
 
 Run on December 4, 2026 on Jason's Windows PC (Playwright 1.65.1).

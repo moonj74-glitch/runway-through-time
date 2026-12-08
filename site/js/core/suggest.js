@@ -18,7 +18,7 @@ export function singleChanges(look, content, unlocked, fits = () => true) {
     if (it.locked || it.colorways.length < 2) continue;
     for (const cw of it.colorways) {
       if (cw.id === (e.cw ?? it.colorways[0].id)) continue;
-      out.push({ type: 'recolor', slot: it.slot, item: it.id, cw: cw.id, from: e, look: replace(it.slot, { id: it.id, cw: cw.id }) });
+      out.push({ type: 'recolor', slot: it.slot, item: it.id, cw: cw.id, from: e, look: replace(it.slot, { ...e, cw: cw.id }) });
     }
   }
   const unlockedSorted = [...unlocked].sort();

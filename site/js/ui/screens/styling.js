@@ -144,6 +144,26 @@ function wardrobe(s, owned, avatar, homeTheme, change, repaint) {
 
 let tick = null;
 
+// Alterations: hem, sleeve and print chips for each piece on that can be altered (drawing only, never scored;
+// each change is an undo step). Shared by shows and the Design Studio.
+function alterRows(look, change, note = null) {
+  const rows = look.filter((e) => alterOptions(ITEMS_BY_ID[e.id])).map((e) => {
+    const it = ITEMS_BY_ID[e.id];
+    return h('div', { class: 'alter-row' }, h('p', { class: 'small' }, h('strong', {}, it.name)),
+      ...Object.entries(alterOptions(it)).map(([k, values]) => {
+        const cur = e.alt?.[k] ?? it.art[k] ?? (k === 'texture' ? 'plain' : undefined);
+        const lab = ALTER_LABELS[k];
+        return h('div', { class: 'tabs', role: 'group', 'aria-label': `${it.name}: ${lab.title}` }, h('span', { class: 'cat' }, `${lab.title}:`),
+          ...values.map((v) => {
+            const c = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(cur === v), id: `alt-${e.id}-${k}-${v}` }, alterLabel(it, k, v));
+            c.addEventListener('click', () => { if (cur !== v) change((l) => l.map((x) => (x.id === e.id ? { ...x, alt: { ...x.alt, [k]: v } } : x))); });
+            return c;
+          }));
+      }));
+  });
+  return [h('div', { class: 'cat' }, 'Alterations'), note && rows.length ? h('p', { class: 'small muted', id: 'alter-note' }, note) : null, ...(rows.length ? rows : [h('p', { class: 'small muted' }, 'Put on a dress, top, skirt, trousers, jacket or cape to change its hem, sleeves or print.')])].filter(Boolean);
+}
+
 export function stylingScreen() {
   const s = app.session;
   const p = working();
@@ -166,6 +186,7 @@ export function stylingScreen() {
   const mini = lookBar(preview, { id: 'look-bar', figureLabel: 'Back to the full view of your look', action: miniWalk, status: true });
   const wheel = h('div', { class: 'wheel-panel', id: 'color-wheel' });
   const timerEl = h('span', { class: 'timer', id: 'timer', role: 'timer', 'aria-live': 'off' });
+  const alts = h('div', { id: 'alterations' });
 
   const change = (fn) => {
     s.undo.push(s.look.map((e) => ({ ...e })));
@@ -198,6 +219,7 @@ export function stylingScreen() {
     mini.setStatus(st.text, st.ok);
     mini.setFigure(figureSvg({ avatar, look, pose: avatar.wheelchair ? 'standing' : avatar.pose, uid: 'stm' }));
     walkBtn.setAttribute('aria-describedby', 'validity');
+    alts.replaceChildren(...alterRows(look, change, 'A new hem, sleeve or print is yours to choose. The judges score the pieces and colors, not alterations.'));
     w.paint();
     undoBtn.disabled = s.undo.length === 0;
   }
@@ -250,7 +272,7 @@ export function stylingScreen() {
         h('strong', {}, 'Inés Ortega · Restyle'),
         h('p', { class: 'small' }, `Last walk: ${prev.result.total} (Theme ${prev.result.T}, Color ${prev.result.C}, Craft ${prev.result.K === null ? 'not scored' : prev.result.K}, Creativity ${prev.result.P}). Your rivals and the brief stay the same.`),
         h('p', {}, line.text, line.gain ? ` (+${line.gain})` : ''),
-        sg.ok && sg.best ? btn('Try it', () => change(() => sg.best.look.map((e) => ({ id: e.id, cw: e.cw ?? ITEMS_BY_ID[e.id].colorways[0].id }))), { class: 'btn small secondary', id: 'apply-tip' }) : null));
+        sg.ok && sg.best ? btn('Try it', () => change(() => normalizeLook(sg.best.look)), { class: 'btn small secondary', id: 'apply-tip' }) : null));
   }
 
   // Relaxed timer: pauses in the background and while a panel is open; never submits an incomplete look.
@@ -289,7 +311,7 @@ export function stylingScreen() {
     h('main', { class: 'screen' },
       restylePanel,
       h('div', { class: 'styling' },
-        h('div', {}, preview, validity, desc, h('div', { class: 'row' }, undoBtn, clearBtn, walkBtn), checklist, wheel),
+        h('div', {}, preview, validity, desc, h('div', { class: 'row' }, undoBtn, clearBtn, walkBtn), checklist, alts, wheel),
         h('div', {}, h('h2', { class: 'visually-hidden' }, 'Wardrobe'), w.tabs, w.filters, w.cwRow, w.items,
           h('p', { class: 'small muted' }, 'Unlock more pieces in the Wardrobe shop. Tap ⓘ to see where and when a piece comes from.'))),
       mini.bar));
@@ -344,28 +366,9 @@ export function studioScreen() {
     photoBtn.disabled = miniPhoto.disabled = !ready;
     mini.setStatus(ready ? 'Ready for a photo.' : 'Put something on.', ready);
     mini.setFigure(figureSvg({ avatar, look: s.look, pose, uid: 'stum' }));
-    alts.replaceChildren(...alterRows());
+    alts.replaceChildren(...alterRows(s.look, change));
     w.paint();
     undoBtn.disabled = s.undo.length === 0;
-  }
-
-  // Alterations Room: hem, sleeve and print chips for each piece on that can be altered (drawing only; an undo step)
-  function alterRows() {
-    const rows = s.look.filter((e) => alterOptions(ITEMS_BY_ID[e.id])).map((e) => {
-      const it = ITEMS_BY_ID[e.id];
-      return h('div', { class: 'alter-row' }, h('p', { class: 'small' }, h('strong', {}, it.name)),
-        ...Object.entries(alterOptions(it)).map(([k, values]) => {
-          const cur = e.alt?.[k] ?? it.art[k] ?? (k === 'texture' ? 'plain' : undefined);
-          const lab = ALTER_LABELS[k];
-          return h('div', { class: 'tabs', role: 'group', 'aria-label': `${it.name}: ${lab.title}` }, h('span', { class: 'cat' }, `${lab.title}:`),
-            ...values.map((v) => {
-              const c = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(cur === v), id: `alt-${e.id}-${k}-${v}` }, alterLabel(it, k, v));
-              c.addEventListener('click', () => { if (cur !== v) change((look) => look.map((x) => (x.id === e.id ? { ...x, alt: { ...x.alt, [k]: v } } : x))); });
-              return c;
-            }));
-        }));
-    });
-    return [h('div', { class: 'cat' }, 'Alterations'), ...(rows.length ? rows : [h('p', { class: 'small muted' }, 'Put on a dress, top, skirt, trousers, jacket or cape to change its hem, sleeves or print.')])];
   }
 
   paint();

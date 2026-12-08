@@ -5,6 +5,7 @@ import { BRIEFS, ITEMS_BY_ID } from '../../content/index.js';
 import { figureSvg } from '../../art/render.js';
 import { removeFromLookbook, LOOKBOOK_SIZE } from '../../core/game.js';
 import { lookPng, canShareFile } from '../export.js';
+import { alterText } from '../../content/alterations.js';
 
 export async function exportLook(opts) {
   let blob;
@@ -36,12 +37,14 @@ export function lookbookScreen() {
   const entries = p.lookbook.map((e) => {
     const b = BRIEFS[e.briefId];
     const versionNote = e.contentVersion !== p.contentVersion ? 'Scored under earlier rules.' : '';
+    const alts = e.look.map((x) => { const t = alterText(ITEMS_BY_ID[x.id], x.alt); return t && `${ITEMS_BY_ID[x.id].name}: ${t}`; }).filter(Boolean);
     return h('article', { class: 'card lb-entry', id: `lb-${e.id}` },
       svgEl(figureSvg({ avatar: e.avatar, look: e.look, uid: `lb${e.id}` }, { title: `Look for ${b.title}` })),
       h('h3', {}, `${b.title}`),
       h('p', { class: 'small' }, `Total ${e.result.total} · place ${e.placement} of 4`),
       h('p', { class: 'small muted' }, `Theme ${e.result.T} · Color ${e.result.C} · Craft ${e.result.K === null ? 'not scored' : e.result.K} · Creativity ${e.result.P}`),
       versionNote ? h('p', { class: 'small muted' }, versionNote) : null,
+      alts.length ? h('p', { class: 'small lb-alts' }, `Alterations: ${alts.join('; ')}`) : null,
       h('details', {}, h('summary', {}, 'Credits'), h('ul', { class: 'small' }, e.credits.map((c) => h('li', {}, c)))),
       h('div', { class: 'row' },
         btn('Photo', () => exportLook({ look: e.look, avatar: e.avatar, briefId: e.briefId, result: e.result, placement: e.placement }), { class: 'btn small secondary' }),

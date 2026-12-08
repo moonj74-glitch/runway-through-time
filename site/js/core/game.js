@@ -7,10 +7,12 @@ import { buildRival } from './rivals.js';
 import { CONTENT, CONTENT_VERSION, BRIEFS, BRIEF_ORDER, STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ECONOMY, ITEMS_BY_ID } from '../content/index.js';
 import { PERSONAS, RIVALS } from '../content/cast.js';
 import { RIVAL_HEADWEAR } from '../content/fit.js';
+import { canonicalAlt } from '../content/alterations.js';
 
 const RIVAL_HEADWEAR_SET = new Set(RIVAL_HEADWEAR);
 
-export const FORMAT_VERSION = 1;
+// 2: look entries may carry `alt` (cosmetic alterations; never scored). Version 1 saves still load.
+export const FORMAT_VERSION = 2;
 export const LOOKBOOK_SIZE = 10;
 const STARTER_SET = new Set(STARTER);
 
@@ -18,13 +20,20 @@ export function clone(x) {
   return JSON.parse(JSON.stringify(x));
 }
 
+// Alterations are part of a look's identity (a new hem is a new walk) but never of its score; an entry without
+// them keys exactly as before, so version 1 saves and rivals are unchanged.
 export function lookKey(look) {
-  return look.map((e) => `${e.id}:${e.cw ?? ITEMS_BY_ID[e.id].colorways[0].id}`).sort().join('|');
+  const alt = (a) => (a ? `~${Object.entries(a).map(([k, v]) => `${k}=${v}`).join(',')}` : '');
+  return look.map((e) => `${e.id}:${e.cw ?? ITEMS_BY_ID[e.id].colorways[0].id}${alt(e.alt)}`).sort().join('|');
 }
 
 export function normalizeLook(look) {
   return look
-    .map((e) => ({ id: e.id, cw: e.cw ?? ITEMS_BY_ID[e.id].colorways[0].id }))
+    .map((e) => {
+      const n = { id: e.id, cw: e.cw ?? ITEMS_BY_ID[e.id].colorways[0].id };
+      const alt = canonicalAlt(ITEMS_BY_ID[e.id], e.alt);
+      return alt ? { ...n, alt } : n;
+    })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
