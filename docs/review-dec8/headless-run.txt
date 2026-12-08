@@ -1,0 +1,61 @@
+HA (candidate, k=2) walk1 h-dress-beaded-silver+h-tstrap total=95 T100 C85 Knull P100 place=1 paid=30 surprise=none card=card-vanderzee rivals=83/87/86
+  duplicate walk: duplicate=true attempts=1
+  Try this: recolor h-dress-beaded-silver gain=5 -> total=100 place=1 paid=0 newBest=true
+  climb best (starter): 100 [h-dress-beaded-silver,h-tstrap] ; from rival seed: 100
+  repeat score stable: true
+HB (candidate, k=2) walk1 h-dress-beaded-silver+h-tstrap total=73 T50 C85 Knull P100 place=3 paid=15 surprise=none card=card-walker rivals=75/69/87
+  duplicate walk: duplicate=true attempts=1
+  Try this: add h-cape gain=22 -> total=95 place=1 paid=15 newBest=true
+  climb best (starter): 95 [h-dress-beaded-silver,h-tstrap,h-cape] ; from rival seed: 100
+  repeat score stable: true
+FA (preview, k=3) walk1 n-dress-cocktail+n-pumps-embroidered total=76 T45 C100 Knull P100 place=4 paid=0 surprise=none(held:preview-brief) card=card-lowe rivals=89/96/80
+  duplicate walk: duplicate=true attempts=1
+  Try this: swap n-gown-fauxwrap gain=24 -> total=100 place=1 paid=0 newBest=true
+  climb best (starter): 100 [n-gown-fauxwrap,n-pumps-embroidered] ; from rival seed: 100
+  repeat score stable: true
+FB (preview, k=2) walk1 n-dress-cocktail+n-pumps-embroidered total=87 T70 C100 Knull P100 place=2 paid=0 surprise=none(held:preview-brief) card=card-valdes rivals=82/79/100
+  duplicate walk: duplicate=true attempts=1
+  Try this: swap n-gown-party gain=13 -> total=100 place=1 paid=0 newBest=true
+  climb best (starter): 100 [n-gown-party,n-pumps-embroidered] ; from rival seed: 91
+  repeat score stable: true
+LA (preview, k=2) walk1 l-dress-ankara+l-loafers total=56 T25 C100 Knull P55 place=4 paid=0 surprise=none(held:preview-brief) card=card-asooke rivals=89/74/78
+  duplicate walk: duplicate=true attempts=1
+  Try this: add l-asoebi-agbada gain=31 -> total=87 place=2 paid=0 newBest=true
+  climb best (starter): 98 [l-dress-ankara,l-loafers,l-asoebi-agbada,l-asoebi-gele] ; from rival seed: 97
+  walk climbed: total=98 place=1 paid=0 rewardPaid=0
+  repeat score stable: true
+LB (preview, k=1) walk1 l-dress-ankara+l-loafers total=89 T100 C100 Knull P55 place=2 paid=0 surprise=none(held:preview-brief) card=card-adire rivals=96/88/89
+  duplicate walk: duplicate=true attempts=1
+  Try this: add l-blazer-adire gain=11 -> total=100 place=1 paid=0 newBest=true
+  climb best (starter): 100 [l-dress-ankara,l-loafers,l-blazer-adire] ; from rival seed: 96
+  repeat score stable: true
+balance 60 ledgerProblems []
+purchase harlem h-dress-beaded-long: ok
+purchase newyork n-gown-print: ok
+purchase lagos l-iro-adire: ok
+balance after purchases 0 ledger []
+lookbook save true 
+lookbook stops at 10 full
+validateProfile live true 
+backup round trip true  true
+save code round trip true  length 44852
+tampered balance (checksum fixed) rejected: true ledger check failed: chronological balance mismatch
+bad checksum rejected: true
+garbage rejected: true RTT2 rejected: true
+forged score rejected: true an attempt score does not match the rules
+house record {"shows":6,"walks":13,"firsts":7,"best":{"HA":100,"HB":95,"FA":100,"FB":100,"LA":98,"LB":100},"lookbook":10,"unlocked":3,"unlockable":10,"archiveFound":0,"archiveTotal":3,"cardsRead":0,"cardsTotal":6} first-walk,restyled,first-place,perfect,every-brief,lookbook
+
+40 HA shows same 2-piece look: thread earned 1145 per show avg 28.6 surprises {"none":37,"archive":1,"archive-exhausted":2} owned h-watch-chain ledger []
+HA rival totals min 63 median 82 max 100 share>=95 0.12 unavailable 0
+HB rival totals min 61 median 79 max 100 share>=95 0.05 unavailable 0
+FA rival totals min 68 median 85 max 100 share>=95 0.07 unavailable 0
+FB rival totals min 64 median 79 max 100 share>=95 0.05 unavailable 0
+LA rival totals min 61 median 81 max 100 share>=95 0.04 unavailable 0
+LB rival totals min 56 median 86 max 100 share>=95 0.08 unavailable 0
+
+HA starter best 100 no head/eyes 100 turban-fit 100 | bare look h-dress-beaded-silver+h-tstrap+h-tux-waistcoat+h-coat-fur
+HB starter best 100 no head/eyes 100 turban-fit 100 | bare look h-stage-top+h-chain-skirt+b-oxfords+h-cape
+FA starter best 100 no head/eyes 100 turban-fit 100 | bare look n-gown-velvet+n-pumps-embroidered+n-wrap-satin
+FB starter best 100 no head/eyes 100 turban-fit 100 | bare look n-gown-party+n-pumps-embroidered+n-wrap-satin
+LA starter best 100 no head/eyes 100 turban-fit 100 | bare look l-buba-plain+l-asoebi-iro+l-sandals+b-bag
+LB starter best 100 no head/eyes 100 turban-fit 100 | bare look l-dress-ankara+l-sandals+b-bag
