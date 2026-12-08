@@ -1,5 +1,12 @@
 # Change notes
 
+## v0.3.2 (beta candidate, Dec 8, 2026: everything in v0.3.0, plus)
+
+- **Content review fixes** (see `docs/review-dec8/fixes-dec8.md`): wording on the Van Der Zee, Ann Lowe, Zelda Wynn Valdes, aso oke and adire cards; the FA and LA brief text; item notes for the cloche, bowler, silk slip, dinner jacket and Weston gown; two new Harlem observations (the stage dancer as a working professional, and museum pieces versus Harlem-documented ones); LA's lace element label; a softer Marcus line.
+- **Evening stole** now rests on Met 2009.300.2610 (Charles James evening stole, 1949–50). This is a scoring change, so content moves to `content-0.1.1`; the `content-0.1.0` tables stay registered and saves made under them import and re-verify. Open shows from 0.1.0 close on load with their rewards as they stood (D13).
+- **New York is a paid test theme** (D32). FA and FB are candidates. The archive bird-print gown stays held because its museum record is still unread.
+- **Lagos is held out of the beta** (D33): its briefs, shop shelf, research entries, Archive cards and wardrobe pieces are hidden unless a player already has a Lagos show or card. Nothing is deleted.
+
 ## v0.3.0 (test candidate: everything in v0.2.0, plus)
 
 - **Phones: the look stays in view.** While styling, once the big preview scrolls away, a slim bar keeps a live figure, the ready status and Walk (or Roll). The avatar maker has the same bar with Save. Tapping the little figure scrolls back.

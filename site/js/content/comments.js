@@ -236,7 +236,7 @@ export const BANK = Object.freeze({
       ],
       b2: [
         'Too many accessories are crowding the {item}. Edit, edit.',
-        'I counted the accessories and ran out of fingers. Let the {item} breathe.',
+        'I counted the accessories and lost count. Let the {item} breathe.',
       ],
       b3: [
         'The accessories are drowning the look. Strip back to four, tops.',

@@ -1,3 +1,11 @@
+# Test report, v0.3.2 beta candidate
+
+Run on December 8, 2026 in a cloud session, headless Node only.
+
+- `npm test` (`node --test 'tools/test/*.test.mjs'`): 197 of 197 passed. New: content versions (old and new tables, a 0.1.0 save that still validates and re-scores, forged status refused, stale shows close), New York candidates pay once, Lagos held from the beta.
+- Starter-set search: every brief still reaches 100, with and without head or eye pieces and with a turban.
+- Not run: `npm run e2e` (the browser download is blocked in this cloud session), real iPhone, iPad and Safari, Jason's playtest, a Nigerian reader's check of Lagos.
+
 # Test report, v0.3.0 test candidate
 
 Run on November 15, 2026 in a cloud session, Chromium only (no WebKit, Safari, Firefox or real device).

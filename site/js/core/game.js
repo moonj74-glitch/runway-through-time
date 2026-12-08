@@ -4,7 +4,7 @@
 import { score, placements, SCORER_VERSION, resolveLook, clothKey } from './scorer.js';
 import { fnv1a32, mulberry32 } from './hash.js';
 import { buildRival } from './rivals.js';
-import { CONTENT, CONTENT_VERSION, BRIEFS, STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ECONOMY, ITEMS_BY_ID } from '../content/index.js';
+import { CONTENT, CONTENT_VERSION, contentFor, BRIEFS, STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ECONOMY, ITEMS_BY_ID } from '../content/index.js';
 import { PERSONAS, RIVALS } from '../content/cast.js';
 import { RIVAL_HEADWEAR } from '../content/fit.js';
 
@@ -165,7 +165,7 @@ export function createShow(profile, briefId, showId, headwearForRivals = RIVAL_H
 // Rebuilds a show's rival looks from its seed and frozen snapshot (used to verify imported saves).
 export function rebuildRivals(show) {
   const brief = BRIEFS[show.briefId];
-  return PERSONAS.map((persona, index) => buildRival(show.showId, index, persona, brief, CONTENT, show.unlocked, RIVAL_HEADWEAR_SET));
+  return PERSONAS.map((persona, index) => buildRival(show.showId, index, persona, brief, contentFor(show.contentVersion) || CONTENT, show.unlocked, RIVAL_HEADWEAR_SET));
 }
 
 export function summarize(r) {
@@ -228,7 +228,7 @@ export function closeStaleShows(profile) {
 // Scores a look for an open show (does not change state).
 export function judgeLook(show, look) {
   const brief = BRIEFS[show.briefId];
-  const r = score(normalizeLook(look), brief, CONTENT, show.scorerVersion);
+  const r = score(normalizeLook(look), brief, contentFor(show.contentVersion) || CONTENT, show.scorerVersion);
   if (!r.ok) return r;
   const totals = [r.total, ...show.rivals.map((x) => x.result.total)];
   const place = placements(totals);

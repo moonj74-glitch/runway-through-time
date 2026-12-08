@@ -84,7 +84,9 @@ test('briefs match RTv5 B.1: years, regions, k values 2/2/3/2/2/1, focal invitat
   assert.deepEqual(BRIEFS.HA.regions, ['harlem', 'newyork']);
   assert.deepEqual(BRIEFS.LA.craft, ['CL1']);
   assert.equal(RULES.CL2.status, 'held');
-  for (const id of ['FA', 'FB', 'LA', 'LB']) assert.equal(BRIEFS[id].status, 'preview', `${id} stays preview`);
+  // D32 (Dec 8, 2026): New York items were checked against the museums, so FA and FB became candidates. Lagos waits for a Nigerian reader.
+  for (const id of ['FA', 'FB']) assert.equal(BRIEFS[id].status, 'candidate', `${id} is a candidate`);
+  for (const id of ['LA', 'LB']) assert.equal(BRIEFS[id].status, 'preview', `${id} stays preview`);
 });
 
 for (const id of BRIEF_ORDER) {

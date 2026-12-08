@@ -24,6 +24,7 @@
 - Harlem briefs are test candidates with a test economy. New York and Lagos briefs are previews with rewards held.
 - **v0.2.0 test candidate:** adds the art upgrade (faces, gele, stage, wardrobe thumbnails, Jun's color wheel), Restyle feedback, interrupted-show recovery, How to play, the House record with honors (derived, never paying), and a contrast test. These additions change no save format, scorer or content version.
 - **v0.3.0 test candidate:** phone look bar while styling and in the avatar maker, a live brief checklist, rivals' looks on the results, one-tap Restyle with Inés's change, runway personality (sway, present, breathing preview), theme stage banners, and fixes: the player's name card, the exported photo, and shoes in the wheelchair. Still no save-format, scorer or content-version change.
+- **v0.3.2 beta candidate (Dec 8, 2026):** the Dec 8 content review's text fixes; the evening stole's evidence moved to Met 2009.300.2610 (content-0.1.1, with content-0.1.0 kept in `content/history.js` so older saves import and re-verify); New York briefs promoted to candidates (D32); Lagos held out of the beta screens until a Nigerian reader has reviewed it (D33). Lagos stays in the code and in saves.
 
 ## Waiting on Jason
 

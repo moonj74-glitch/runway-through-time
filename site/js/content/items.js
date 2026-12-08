@@ -207,7 +207,7 @@ const ITEMS = [
     tags: ['strapless-sweetheart', 'body-garment'], occasions: ['runway'],
     uses: [use('newyork', 1955, 1955, 'worn', 'DOCUMENTED', 'New York S33 (FIT 2016.78.7: made for and shown in the 1955 FIT graduation show)')],
     cloth: null, origin: 'United States (Jon Weston)', provenance: 'The Museum at FIT 2016.78.7',
-    credit: 'Jon Weston, The Museum at FIT 2016.78.7', info: 'A printed silk gown with a sweetheart neckline and train, made for a 1955 New York fashion-school runway show.',
+    credit: 'Jon Weston, The Museum at FIT 2016.78.7', info: 'A printed silk gown with a sweetheart neckline and train: Jon Weston\'s student piece for his 1955 graduation show at FIT in New York.',
     art: { g: 'dress', neck: 'sweetheart', sleeve: 'none', waist: 'natural', skirt: 'full', length: 'floor', train: true, texture: 'print-floral' },
   },
   {
@@ -277,7 +277,7 @@ const ITEMS = [
     tags: ['dinner-jacket'], occasions: ['evening'],
     uses: [use('us', 1959, 1960, 'made', 'DOCUMENTED', 'New York S40 (Met 1974.56.1, American, 1959–60)', false, 'Evidence gap: no New York dinner suit dated 1953–58 was found (RTv5 B.5).')],
     cloth: null, origin: 'United States', provenance: 'Met 1974.56.1',
-    credit: 'after The Met 1974.56.1', info: 'A shawl-collar dinner jacket modeled on an American one from 1959–60, just after this period. ' + INTERP_NOTE,
+    credit: 'after The Met 1974.56.1', info: 'A dinner jacket modeled on an American one from 1959–60, just after this period. ' + INTERP_NOTE,
     art: { g: 'jacket', length: 'hip', lapel: 'shawl', closure: 'one', sleeve: 'long', satin: true },
   },
 
@@ -488,12 +488,12 @@ const ITEMS = [
   },
   {
     id: 'b-stole', name: 'Plain evening stole', theme: 'basics', slot: 'wrap', kind: 'wrap',
-    colorways: multi([[['black', 70], ['white', 30]], [['charcoal', 70], ['white', 30]], [['ivory', 70], ['black', 30]]], 'Met 2009.300.784 (black silk velvet, white satin)'),
+    colorways: multi([[['black', 70], ['white', 30]], [['charcoal', 70], ['white', 30]], [['ivory', 70], ['black', 30]]], 'form after Met 2009.300.2610 (Charles James evening stole, silk, 1949–50); colors are the game\'s own'),
     visiblePattern: 'none', technique: 'sewn', textile: 'silk velvet and satin', statement: false,
     tags: ['evening-wrap'], occasions: ['evening'],
-    uses: [use('us', 1953, 1953, 'worn', 'DOCUMENTED', 'New York S35 (Met 2009.300.784: Charles James stole made for a Washington ball, 1953)')],
-    cloth: null, origin: 'United States', provenance: 'Met 2009.300.784',
-    credit: 'evening stole (source under review)', info: 'A plain evening stole in velvet and satin.',
+    uses: [use('us', 1949, 1950, 'made', 'DOCUMENTED', 'New York S35 (Met 2009.300.2610: Charles James evening stole, American, silk, 1949–50)')],
+    cloth: null, origin: 'United States', provenance: 'Met 2009.300.2610',
+    credit: 'after The Met 2009.300.2610', info: 'A plain evening stole, after a Charles James stole of 1949–50. ' + INTERP_NOTE,
     art: { g: 'stole', drape: 'narrow' },
   },
   {

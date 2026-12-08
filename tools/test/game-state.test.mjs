@@ -88,8 +88,21 @@ test('entitlement range is 10 to 30', () => {
   assert.equal(entitlement(3, 89), 15);
 });
 
+test('New York candidate briefs pay thread once (D32)', () => {
+  for (const bid of ['FA', 'FB']) {
+    let p = showFor(mk(), bid);
+    const c = commitAttempt(p, p.shows[0].showId, best[bid][0].look);
+    assert.ok(c.ok);
+    p = c.profile;
+    assert.ok(p.shows[0].rewardPaid > 0, `${bid} pays`);
+    assert.ok(p.balance > 0);
+    assert.deepEqual(ledgerProblems(p), []);
+    assert.equal(validateProfile(clone(p)).ok, true, validateProfile(clone(p)).error);
+  }
+});
+
 test('preview briefs hold rewards and surprises: no thread, no items', () => {
-  for (const bid of ['FA', 'FB', 'LA', 'LB']) {
+  for (const bid of ['LA', 'LB']) {
     let p = showFor(mk(), bid);
     const c = commitAttempt(p, p.shows[0].showId, best[bid][0].look);
     assert.ok(c.ok);

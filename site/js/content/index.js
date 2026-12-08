@@ -4,10 +4,11 @@ import { ITEMS_BY_ID, ITEMS_LIST } from './items.js';
 import { RULES, BRIEFS, BRIEF_ORDER, THEMES } from './briefs.js';
 import { STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ECONOMY } from './progression.js';
 import { CARDS, CARD_ORDER, ARCHIVE_NOTE } from './cards.js';
+import { legacyContent } from './history.js';
 
-export const CONTENT_VERSION = 'content-0.1.0';
+export const CONTENT_VERSION = 'content-0.1.1';
 export const GAME_ID = 'runway-through-time';
-export const GAME_VERSION = '0.3.0';
+export const GAME_VERSION = '0.3.2';
 
 export const CONTENT = Object.freeze({
   version: CONTENT_VERSION,
@@ -23,5 +24,15 @@ export const SLOT_LABELS = Object.freeze({
   wrist: 'Wrist', hands: 'Gloves', bag: 'Bags', pin: 'Pins and chains', wrap: 'Wraps and stoles', under: 'Underlayers', legwear: 'Stockings',
 });
 export const REGION_NAMES = Object.freeze({ harlem: 'Harlem', newyork: 'New York City', us: 'the United States', lagos: 'Lagos', nigeria: 'Nigeria', global: 'many places' });
+
+// Earlier content tables stay registered so saves scored under them still import and verify.
+export const CONTENT_BY_VERSION = Object.freeze({ ...legacyContent(CONTENT), [CONTENT_VERSION]: Object.freeze({ content: CONTENT, briefStatus: Object.freeze(Object.fromEntries(Object.entries(BRIEFS).map(([id, b]) => [id, b.status]))) }) });
+export function contentFor(version) { return CONTENT_BY_VERSION[version]?.content || null; }
+
+// Themes offered in the public beta. Lagos stays out until a Nigerian reader has reviewed it (Dec 8, 2026).
+// Held themes stay in the code and in saves; the beta screens just don't offer them.
+export const HELD_THEMES = Object.freeze(['lagos']);
+export const themeInBeta = (theme) => !HELD_THEMES.includes(theme);
+export const BETA_THEMES = Object.freeze(Object.keys(THEMES).filter(themeInBeta));
 
 export { SWATCHES, ITEMS_BY_ID, ITEMS_LIST, RULES, BRIEFS, BRIEF_ORDER, THEMES, STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ECONOMY, CARDS, CARD_ORDER, ARCHIVE_NOTE };

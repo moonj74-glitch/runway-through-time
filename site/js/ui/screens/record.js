@@ -2,7 +2,7 @@
 // pay thread, unlock anything or change a score.
 import { h } from '../dom.js';
 import { go, working, topbar, music } from '../app.js';
-import { BRIEFS, BRIEF_ORDER, CARD_ORDER } from '../../content/index.js';
+import { BRIEFS, BRIEF_ORDER, CARD_ORDER, themeInBeta } from '../../content/index.js';
 import { houseRecord } from '../../core/game.js';
 
 export function recordScreen() {
@@ -26,7 +26,7 @@ export function recordScreen() {
           stat('Archive cards read', `${stats.cardsRead} of ${stats.cardsTotal}`))),
       h('section', { class: 'card' },
         h('h3', {}, 'Best total for each brief'),
-        h('ul', { class: 'plain', id: 'record-best' }, BRIEF_ORDER.map((id) => h('li', {}, h('span', {}, BRIEFS[id].title), h('strong', {}, id in stats.best ? String(stats.best[id]) : 'Not walked yet'))))),
+        h('ul', { class: 'plain', id: 'record-best' }, BRIEF_ORDER.filter((id) => themeInBeta(BRIEFS[id].theme)).map((id) => h('li', {}, h('span', {}, BRIEFS[id].title), h('strong', {}, id in stats.best ? String(stats.best[id]) : 'Not walked yet'))))),
       h('section', { class: 'card' },
         h('h3', {}, `Honors: ${got} of ${honors.length}`),
         h('p', { class: 'small muted' }, 'Honors are just for fun. They never pay thread or change a score.'),

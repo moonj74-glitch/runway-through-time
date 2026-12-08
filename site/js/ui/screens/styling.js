@@ -1,7 +1,7 @@
 // Styling and Restyle (Inés hosts Restyle). Tap to equip; the wardrobe never shows scoring tags.
 import { h, btn, svgEl, openDialog, toast, announce, dots, dialogOpen, lookBar } from '../dom.js';
 import { app, go, working, commit, topbar, music, retryPending } from '../app.js';
-import { BRIEFS, ITEMS_BY_ID, SLOT_ORDER, SLOT_LABELS, REGION_NAMES, CONTENT } from '../../content/index.js';
+import { BRIEFS, ITEMS_BY_ID, SLOT_ORDER, SLOT_LABELS, REGION_NAMES, CONTENT, themeInBeta } from '../../content/index.js';
 import { figureSvg, colorsFor } from '../../art/render.js';
 import { castPortrait } from '../../art/stage.js';
 import { headwearFits } from '../../content/fit.js';
@@ -64,7 +64,9 @@ export function stylingScreen() {
   const brief = BRIEFS[show.briefId];
   music(brief.theme);
   const avatar = p.avatar;
-  const owned = show.unlocked;
+  // held themes (Lagos in the beta) stay out of the wardrobe unless this show is one of theirs
+  const offered = (id) => themeInBeta(ITEMS_BY_ID[id].theme) || ITEMS_BY_ID[id].theme === brief.theme;
+  const owned = show.unlocked.filter(offered);
   s.tab = s.tab || 'dress';
   const fits = (id) => ITEMS_BY_ID[id].slot !== 'head' || headwearFits(id, avatar).ok;
 
@@ -140,7 +142,7 @@ export function stylingScreen() {
     // items
     items.replaceChildren();
     const inSlot = owned.filter((x) => ITEMS_BY_ID[x].slot === s.tab);
-    const themesHere = ['all', ...['harlem', 'newyork', 'lagos', 'disco', 'basics'].filter((t) => inSlot.some((x) => ITEMS_BY_ID[x].theme === t))];
+    const themesHere = ['all', ...['harlem', 'newyork', 'lagos', 'disco', 'basics'].filter((t) => themeInBeta(t) || t === brief.theme).filter((t) => inSlot.some((x) => ITEMS_BY_ID[x].theme === t))];
     if (!themesHere.includes(s.filter)) s.filter = 'all';
     filters.replaceChildren(...(themesHere.length > 2 ? themesHere.map((t) => {
       const c = h('button', { type: 'button', class: 'chip small-chip', 'aria-pressed': String(s.filter === t), id: `filter-${t}` }, t === 'all' ? 'All' : t === 'basics' ? 'Basics' : THEMES[t].short);
@@ -223,7 +225,7 @@ export function stylingScreen() {
   let restylePanel = null;
   const prev = bestAttempt(show) && show.attempts.at(-1);
   if (s.restyle && prev) {
-    const sg = suggest(prev.look, brief, CONTENT, ownedItems(working()).filter((id) => show.unlocked.includes(id)), fits);
+    const sg = suggest(prev.look, brief, CONTENT, ownedItems(working()).filter((id) => show.unlocked.includes(id) && offered(id)), fits);
     const line = sg.ok ? inesLine(sg.best, CONTENT, show.showId, prev.n) : { text: 'No single-change suggestion found.', gain: 0 };
     if (sg.ok && !sg.best) {
       // no single change helps: name the weakest category and repeat that judge's note from the last walk

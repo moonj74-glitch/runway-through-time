@@ -87,7 +87,7 @@ Evidence labels: DOCUMENTED, RECONSTRUCTION, INTERPRETATION, UNKNOWN. Where a us
 - S32: https://www.antiquetrader.com/collectibles/pioneering-black-fashion-designer-ann-lowe
 - S33: https://fashionmuseum.fitnyc.edu/objects/139977/dress
 - S34: https://fashionmuseum.fitnyc.edu/objects/139906/evening-coat
-- S35: https://metmuseum.org/art/collection/search/159353
+- S35: https://www.metmuseum.org/art/collection/search/157456 (Met 2009.300.2610, Charles James evening stole, American, 1949–50; replaces 2009.300.784, which is a ball gown, on Dec 8, 2026)
 - S36: https://www.metmuseum.org/art/collection/search/84021
 - S37: https://nmaahc.si.edu/object/nmaahc_2007.3.163
 - S38: https://nmaahc.si.edu/object/nmaahc_2007.3.164ab
