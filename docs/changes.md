@@ -1,6 +1,6 @@
 # Change notes
 
-## v0.4.0 candidate: alterations in shows (held on `claude/runway-0.4-alterations-in-shows`; save-format change, needs Jason's approval before merge)
+## Alterations in shows (save format 2; approved by Jason on 2026-12-09, merged locally into the v0.3.1 work branch)
 
 - **Alterations in shows:** the hem, sleeve and print chips from the Studio now sit on the styling screen too. A note says the judges score the pieces and colors, not alterations, and they do: the same pieces score the same with any hem, sleeve or print.
 - A changed hem, sleeve or print is a new walk (not "the same look"), but it pays only if the best result improves, which an alteration alone never does. Restyle, Inés's one-tap change and a recolor keep the alterations on the pieces that stay.

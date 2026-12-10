@@ -1,4 +1,4 @@
-# Alterations in shows, v0.4.0 candidate (held branch `claude/runway-0.4-alterations-in-shows`; save format 2)
+# Alterations in shows, save format 2 (approved 2026-12-09, merged locally into `claude/runway-0.3.1`)
 
 Run on December 4 and 8, 2026 on Jason's Windows PC (Playwright 1.65.1).
 
