@@ -1,3 +1,14 @@
+# NYC/Lagos validation pass, v0.3.1 work (local, not a test candidate)
+
+Run on December 19, 2026 on Jason's Windows PC (Node 26.13.1; no network; Playwright browsers not installed).
+
+- Fixed a silent validation failure: `npm test` and `npm run e2e` ran **0 tests and exited 0** on Windows, because cmd.exe passes the single-quoted glob in `package.json` through literally and Node matched no files. Both scripts now use the directory form (`node --test tools/test/`), which works under cmd.exe and sh alike. `npm run e2e` now fails loudly (browser executables missing) instead of silently passing.
+- New `tools/test/docs-consistency.test.mjs` (8 tests): the offline half of the open New York and Lagos item-use validation (docs/content-flags.md, open item 3). It checks: FA/FB/LA/LB present, ordered, `preview`, with registered themes and real cards; every brief element tag resolves to at least one wardrobe item; every New York, Lagos and basics item is reachable through the starter, purchase and Archive lists; CL2 stays held and is scored by no brief, CL1 stays provisional, the New York and Lagos Archive manifests stay unvalidated; brief flags stay honest; LB's satisfiers carry provisional uses; all 34 rows of the docs/content-flags.md provisional table match items.js exactly (region, years, basis, evidence label) in both directions; all 86 source citations in the content files resolve to entries in docs/sources.md; brief years and k values match the docs.
+- Unit tests (`npm test`): 217 tests, 215 passed, 0 failed, 2 skipped (Windows symlink permission).
+- Browser tests: not run. The Playwright package resolves but no browser executables are installed on this PC, and no installs were allowed (`npx playwright install` needs network).
+- External source verification (opening the museum and press pages behind the citations): not done, needs network. The New York and Lagos item-use validation therefore stays open per docs/content-flags.md; no status was upgraded.
+- Flapper content: none exists in this repo (no file on any branch mentions "flapper"); nothing flapper-related was built, published, un-hidden or reworded. Held states verified intact: CL2, preview rewards on FA/FB/LA/LB, unvalidated New York and Lagos Archive manifests.
+
 # Alterations in shows, save format 2 (approved 2026-12-09, merged locally into `claude/runway-0.3.1`)
 
 Run on December 4 and 8, 2026 on Jason's Windows PC (Playwright 1.65.1).
