@@ -3,12 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, startServer, openPage, newProfile, startBrief, equip, walkAndJudge, threadBalance } from './helpers.mjs';
-import { CONTENT, BRIEFS, STARTER, PURCHASE_ORDER } from '../../site/js/content/index.js';
+import { CONTENT, BRIEFS, BRIEF_ORDER, STARTER, PURCHASE_ORDER, CARD_ORDER, themeInBeta } from '../../site/js/content/index.js';
 import { searchLooks } from '../lib/search.mjs';
 import { ITEMS_BY_ID } from '../../site/js/content/items.js';
 import { ledgerProblems } from '../../site/js/core/game.js';
 
-const HA = searchLooks(BRIEFS.HA, CONTENT, STARTER, { starts: 40, seed: 'econ' }).filter((l) => !l.look.some((e) => ITEMS_BY_ID[e.id].slot === 'head'))[0].look;
+const HA = searchLooks(BRIEFS.HA, CONTENT, STARTER.filter((i) => themeInBeta(ITEMS_BY_ID[i].theme) || ITEMS_BY_ID[i].theme === 'harlem'), { starts: 40, seed: 'econ' }).filter((l) => !l.look.some((e) => ITEMS_BY_ID[e.id].slot === 'head'))[0].look;
 const readProfile = (page) => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('rtt1:profile:')))));
 
 test('earn, unlock in fixed order, see the unlock in the next show, read a card, fill and overwrite the Lookbook', { timeout: 240000 }, async () => {
@@ -82,7 +82,10 @@ test('earn, unlock in fixed order, see the unlock in the next show, read a card,
     await page.click('.topbar button'); // back to the House
     // Archive: the Van Der Zee card was unlocked by the first show; reading it fills the Archive only
     await page.click('#nav-archive');
-    assert.match(await page.locator('main').textContent(), /0 of 6 cards read/);
+    // cards of held themes (Lagos in the beta) are not counted until a player has one (D33)
+    const briefOf = (c) => BRIEF_ORDER.map((b) => BRIEFS[b]).find((b) => b.card === c);
+    const shownCards = CARD_ORDER.filter((c) => !briefOf(c) || themeInBeta(briefOf(c).theme)).length;
+    assert.match(await page.locator('main').textContent(), new RegExp(`0 of ${shownCards} cards read`));
     await page.click('#read-card-vanderzee');
     await page.waitForSelector('.dialog h2:has-text("Van Der Zee")');
     await page.keyboard.press('Escape');

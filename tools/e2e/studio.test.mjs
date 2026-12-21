@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { chromium, startServer, openPage, newProfile, equip, OUT } from './helpers.mjs';
-import { CONTENT, BRIEFS, STARTER } from '../../site/js/content/index.js';
+import { CONTENT, BRIEFS, STARTER, ITEMS_BY_ID, BETA_THEMES, themeInBeta } from '../../site/js/content/index.js';
 import { searchLooks } from '../lib/search.mjs';
 
-const look = searchLooks(BRIEFS.HA, CONTENT, STARTER, { starts: 30, seed: 'e2e' })[0].look;
+const look = searchLooks(BRIEFS.HA, CONTENT, STARTER.filter((i) => themeInBeta(ITEMS_BY_ID[i].theme)), { starts: 30, seed: 'e2e' })[0].look;
 const profileText = (page) => page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('rtt1:profile:'))));
 
 for (const device of ['desktop', 'iphone']) {
@@ -22,12 +22,14 @@ for (const device of ['desktop', 'iphone']) {
       assert.ok(await page.locator('#studio-photo').isDisabled(), 'nothing on yet, so no photo');
       await equip(page, look);
       assert.match(await page.locator('#outfit-desc').textContent(), /^Wearing: /);
-      assert.equal(await page.locator('#studio-stages button').count(), 3);
-      await page.click('#stage-lagos');
-      assert.equal(await page.getAttribute('#stage-lagos', 'aria-pressed'), 'true');
+      // one stage per theme in the beta; held themes (Lagos, D33) offer none
+      assert.equal(await page.locator('#studio-stages button').count(), BETA_THEMES.length);
+      assert.equal(await page.locator('#stage-lagos').count(), themeInBeta('lagos') ? 1 : 0);
+      await page.click('#stage-newyork');
+      assert.equal(await page.getAttribute('#stage-newyork', 'aria-pressed'), 'true');
       assert.equal(await page.locator('#look-preview .stage-bg svg').count(), 1);
       await page.click('#undo');
-      assert.equal(await page.getAttribute('#stage-lagos', 'aria-pressed'), 'true', 'a stage change is not an undo step');
+      assert.equal(await page.getAttribute('#stage-newyork', 'aria-pressed'), 'true', 'a stage change is not an undo step');
       await equip(page, look);
       // no judges, no checklist, no walk
       assert.equal(await page.locator('#walk, #brief-checklist, #timer').count(), 0);

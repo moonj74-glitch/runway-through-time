@@ -1,19 +1,22 @@
-// Full loop in the real game for all six briefs: brief -> style -> runway -> explained judges -> committed
+// Full loop in the real game for every brief in the beta (Lagos is held, D33): brief -> style -> runway -> explained judges -> committed
 // rewards -> Restyle -> save/reload -> Lookbook -> PNG. Desktop Chromium and iPhone 13 emulation in Chromium.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium, startServer, openPage, newProfile, startBrief, equip, walkAndJudge, threadBalance, OUT } from './helpers.mjs';
-import { CONTENT, BRIEFS, BRIEF_ORDER, STARTER } from '../../site/js/content/index.js';
+import { CONTENT, BRIEFS, BRIEF_ORDER, STARTER, themeInBeta } from '../../site/js/content/index.js';
 import { score } from '../../site/js/core/scorer.js';
 import { entitlement } from '../../site/js/core/game.js';
 import { validateProfile } from '../../site/js/save/validate.js';
 import { searchLooks } from '../lib/search.mjs';
 import { ITEMS_BY_ID } from '../../site/js/content/items.js';
 
+// Held themes (Lagos in the beta) are off the House screen, and their pieces stay out of other themes' wardrobes.
+const BETA_ORDER = BRIEF_ORDER.filter((id) => themeInBeta(BRIEFS[id].theme));
+const offeredFor = (brief) => STARTER.filter((i) => themeInBeta(ITEMS_BY_ID[i].theme) || ITEMS_BY_ID[i].theme === brief.theme);
 const looks = {};
-for (const id of BRIEF_ORDER) {
-  const found = searchLooks(BRIEFS[id], CONTENT, STARTER, { starts: 50, seed: 'e2e' });
+for (const id of BETA_ORDER) {
+  const found = searchLooks(BRIEFS[id], CONTENT, offeredFor(BRIEFS[id]), { starts: 50, seed: 'e2e' });
   const noHead = found.filter((l) => !l.look.some((e) => ITEMS_BY_ID[e.id].slot === 'head'));
   looks[id] = { best: noHead[0], weak: found.find((l) => l.result.total < 85) || found.at(-1) };
 }
@@ -26,14 +29,14 @@ async function readProfile(page) {
 }
 
 for (const device of ['desktop', 'iphone']) {
-  test(`full loop through all six briefs (${device})`, { timeout: 240000 }, async () => {
+  test(`full loop through every beta brief (${device})`, { timeout: 240000 }, async () => {
     const srv = await startServer();
     const browser = await chromium.launch();
     try {
       const { page, problems } = await openPage(browser, `http://127.0.0.1:${srv.port}/`, device);
       await newProfile(page, device === 'iphone' ? 'Phone' : 'Desk');
       let expectedBalance = 0;
-      for (const id of BRIEF_ORDER) {
+      for (const id of BETA_ORDER) {
         const b = BRIEFS[id];
         await startBrief(page, id);
         // first walk: a weaker look
@@ -122,7 +125,7 @@ for (const device of ['desktop', 'iphone']) {
       await page.waitForSelector('#brief-HA');
       assert.equal(await threadBalance(page), expectedBalance);
       await page.click('#nav-lookbook');
-      assert.equal(await page.locator('.lb-entry').count(), 6);
+      assert.equal(await page.locator('.lb-entry').count(), BETA_ORDER.length);
       await page.screenshot({ path: `${OUT}/${device}-lookbook.png`, fullPage: true });
       assert.deepEqual(problems, []);
     } finally {

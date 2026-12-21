@@ -3,7 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, startServer, openPage, newProfile, equip } from './helpers.mjs';
-import { CONTENT, BRIEFS, STARTER } from '../../site/js/content/index.js';
+import { CONTENT, BRIEFS, STARTER as ALL_STARTER, ITEMS_BY_ID, themeInBeta } from '../../site/js/content/index.js';
+
+// These shows are Harlem ones: held themes (Lagos in the beta, D33) keep their pieces out of the wardrobe.
+const STARTER = ALL_STARTER.filter((i) => themeInBeta(ITEMS_BY_ID[i].theme) || ITEMS_BY_ID[i].theme === 'harlem');
 import { searchLooks } from '../lib/search.mjs';
 
 const best = searchLooks(BRIEFS.HB, CONTENT, STARTER, { starts: 30, seed: 'e2e' })[0];
