@@ -10,7 +10,7 @@ Evidence labels: DOCUMENTED, RECONSTRUCTION, INTERPRETATION, UNKNOWN. Where a us
 - S2: https://nga.gov/press/exhibitions/exhibitions-2021/5511.html
 - S3: https://www.nga.gov/exhibitions/james-van-der-zees-photographs-portrait-harlem.html
 - S4: https://www.nga.gov/artworks/223865-couple-harlem
-- S5: https://www.nga.gov/collection/art-object-page.223858.html
+- S5: https://www.nga.gov/artworks/223858-dancer-harlem (1925 negative, printed 1974; the old art-object-page link no longer loads)
 - S6: https://americanart.si.edu/node/42234
 - S8: https://www.metmuseum.org/art/collection/search/259639
 - S9: https://www.metmuseum.org/art/collection/search/259641
@@ -87,7 +87,7 @@ Evidence labels: DOCUMENTED, RECONSTRUCTION, INTERPRETATION, UNKNOWN. Where a us
 - S32: https://www.antiquetrader.com/collectibles/pioneering-black-fashion-designer-ann-lowe
 - S33: https://fashionmuseum.fitnyc.edu/objects/139977/dress
 - S34: https://fashionmuseum.fitnyc.edu/objects/139906/evening-coat
-- S35: https://metmuseum.org/art/collection/search/159353
+- S35: https://www.metmuseum.org/art/collection/search/157456 (Met 2009.300.2610, Charles James evening stole, American, 1949–50; replaces 2009.300.784, which is a ball gown, on Dec 8, 2026)
 - S36: https://www.metmuseum.org/art/collection/search/84021
 - S37: https://nmaahc.si.edu/object/nmaahc_2007.3.163
 - S38: https://nmaahc.si.edu/object/nmaahc_2007.3.164ab

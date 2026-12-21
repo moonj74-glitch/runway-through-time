@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   BRIEFS, BRIEF_ORDER, THEMES, RULES, CARDS,
-  STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ITEMS_LIST, ITEMS_BY_ID,
+  STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ITEMS_LIST, ITEMS_BY_ID, themeInBeta,
 } from '../../site/js/content/index.js';
 
 const readDoc = (name) => readFileSync(new URL(`../../docs/${name}`, import.meta.url), 'utf8');
@@ -20,12 +20,15 @@ for (const it of ITEMS_LIST) for (const t of it.tags) {
   tagIndex.get(t).push(it.id);
 }
 
-test('NYC and Lagos briefs are present, ordered, preview, with real themes and cards', () => {
+// D32 (Dec 8): New York FA/FB are test candidates; D33: Lagos LA/LB stay preview and held from the beta.
+const EXPECTED_STATUS = { FA: 'candidate', FB: 'candidate', LA: 'preview', LB: 'preview' };
+
+test('NYC and Lagos briefs are present, ordered, at their decided status, with real themes and cards', () => {
   for (const id of NYC_LAGOS) {
     const b = BRIEFS[id];
     assert.ok(b, `brief ${id} exists`);
     assert.ok(BRIEF_ORDER.includes(id), `${id} in BRIEF_ORDER`);
-    assert.equal(b.status, 'preview', `${id} stays preview (rewards held)`);
+    assert.equal(b.status, EXPECTED_STATUS[id], `${id} is ${EXPECTED_STATUS[id]} (decisions D32/D33)`);
     assert.ok(THEMES[b.theme], `${id} theme ${b.theme} registered`);
     assert.ok(CARDS[b.card], `${id} card ${b.card} exists`);
   }
@@ -63,7 +66,11 @@ test('held and provisional status markers stay honest', () => {
   assert.equal(ARCHIVE_ORDER.newyork.validated, false, 'New York manifest stays unvalidated (surprises held)');
   assert.equal(ARCHIVE_ORDER.lagos.validated, false, 'Lagos manifest stays unvalidated (surprises held)');
   for (const id of ['FA', 'FB']) {
-    assert.ok(BRIEFS[id].flags.some((f) => /held/i.test(f)), `${id} flags say rewards are held`);
+    assert.ok(BRIEFS[id].flags.some((f) => /candidate/i.test(f) && /D32/.test(f)), `${id} flags name the D32 candidate status`);
+  }
+  assert.ok(!themeInBeta('lagos'), 'Lagos stays held out of the beta screens (D33)');
+  for (const id of ['LA', 'LB']) {
+    assert.ok(BRIEFS[id].flags.every((f) => /^Preview:/.test(f)), `${id} flags stay marked Preview`);
   }
   assert.ok(BRIEFS.LA.flags.some((f) => /CL2/.test(f) && /held/i.test(f)), 'LA flags name CL2 held');
   assert.ok(BRIEFS.LB.flags.some((f) => /corroboration/i.test(f)), 'LB flags name open corroboration');
@@ -144,4 +151,17 @@ test('brief years and k values match the docs', () => {
     assert.equal(BRIEFS[id].toYear, expectYears[id][1], `${id} toYear`);
     assert.equal(BRIEFS[id].k, expectK[id], `${id} k`);
   }
+});
+
+test("today's brief never suggests a theme held out of the beta", async () => {
+  const { dailyBriefId } = await import('../../site/js/core/game.js');
+  const betaOrder = BRIEF_ORDER.filter((id) => themeInBeta(BRIEFS[id].theme));
+  assert.ok(betaOrder.length > 0);
+  const seen = new Set();
+  for (let d = 0; d < 60; d++) {
+    const id = dailyBriefId(new Date(2026, 11, 1 + d), betaOrder);
+    assert.ok(themeInBeta(BRIEFS[id].theme), `day ${d}: ${id} is held`);
+    seen.add(id);
+  }
+  assert.equal(seen.size, betaOrder.length, 'every beta brief still comes round');
 });

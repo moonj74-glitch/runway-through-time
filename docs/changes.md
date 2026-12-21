@@ -1,5 +1,12 @@
 # Change notes
 
+## Join of v0.3.1 work with the v0.3.2 beta fixes (Dec 21, 2026, branch `claude-duet/20261221-runway-join-beta`; not merged, not a release)
+
+- The Dec 8 beta fixes (`claude/runway-beta-fixes-dec8`) had never reached the v0.3.1 work line, as the Dec 8 merge note warned. This branch joins them: content-0.1.1 with 0.1.0 kept, New York FA and FB as candidates (D32), Lagos held out of the beta screens (D33), and all the text fixes, on top of the career ladder, Design Studio, Alterations, prints, save format 2 and the Dec 19 Windows test-runner fix.
+- Lagos is also held out of the two v0.3.1 screens the beta branch never saw: today's brief never suggests a Lagos brief, and the Design Studio offers no Lagos stage or pieces. Nothing is deleted; emptying `HELD_THEMES` brings it all back.
+- The Dec 19 docs-consistency test expected FA and FB to stay preview; it now checks the D32/D33 decisions instead, and also that Lagos stays held.
+- Version stays 0.3.2. No save-format change beyond format 2; content moves to content-0.1.1 as on the beta branch.
+
 ## Alterations in shows (save format 2; approved by Jason on 2026-12-09, merged locally into the v0.3.1 work branch)
 
 - **Alterations in shows:** the hem, sleeve and print chips from the Studio now sit on the styling screen too. A note says the judges score the pieces and colors, not alterations, and they do: the same pieces score the same with any hem, sleeve or print.
@@ -22,6 +29,13 @@
 - **Fix (Safari): a false "An update is ready" on a first visit.** Safari hands the page its first offline copy in a different order than Chrome, so the game took its own first install for an update. The banner could also push Play down as it was tapped. An update is now recognized only when an older version was already installed.
 - Browser tests can now run in WebKit, Safari's engine (`E2E_BROWSER=webkit`).
 - No save-format, scorer or content-version change.
+
+## v0.3.2 (beta candidate, Dec 8, 2026: everything in v0.3.0, plus)
+
+- **Content review fixes** (see `docs/review-dec8/fixes-dec8.md`): wording on the Van Der Zee, Ann Lowe, Zelda Wynn Valdes, aso oke and adire cards; the FA and LA brief text; item notes for the cloche, bowler, silk slip, dinner jacket and Weston gown; two new Harlem observations (the stage dancer as a working professional, and museum pieces versus Harlem-documented ones); LA's lace element label; a softer Marcus line.
+- **Evening stole** now rests on Met 2009.300.2610 (Charles James evening stole, 1949–50). This is a scoring change, so content moves to `content-0.1.1`; the `content-0.1.0` tables stay registered and saves made under them import and re-verify. Open shows from 0.1.0 close on load with their rewards as they stood (D13).
+- **New York is a paid test theme** (D32). FA and FB are candidates. The archive bird-print gown stays held because its museum record is still unread.
+- **Lagos is held out of the beta** (D33): its briefs, shop shelf, research entries, Archive cards and wardrobe pieces are hidden unless a player already has a Lagos show or card. Nothing is deleted.
 
 ## v0.3.0 (test candidate: everything in v0.2.0, plus)
 

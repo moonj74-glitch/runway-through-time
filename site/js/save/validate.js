@@ -1,7 +1,7 @@
 // Validation of profile snapshots, backups and Save Codes. Strict: unknown keys, unknown or future formats,
 // unsafe keys, out-of-range values, unknown permanent IDs, inconsistent scores and broken ledgers are all refused.
 // Semantic validation runs in bounded workers for imports, stored data, and gameplay writes.
-import { CONTENT, BRIEFS, ITEMS_BY_ID, CARDS, GAME_ID, CONTENT_VERSION, PURCHASE_ORDER } from '../content/index.js';
+import { CONTENT, BRIEFS, ITEMS_BY_ID, CARDS, GAME_ID, CONTENT_VERSION, CONTENT_BY_VERSION, PURCHASE_ORDER } from '../content/index.js';
 import { SCORER_VERSION } from '../core/scorer.js';
 import { BODIES, SKIN_TONES, HAIR_STYLES, HAIR_VOLUMES, HAIR_COLORS, COVERINGS, COVERING_COLORS, PROSTHETICS, PRONOUNS, POSES } from '../content/identity.js';
 import { ledgerProblems, judgeLook, lookKey, FORMAT_VERSION, LOOKBOOK_SIZE, rivalCast, rebuildRivals, normalizeLook, ownedItems } from '../core/game.js';
@@ -17,7 +17,7 @@ export const MAX_DEPTH = 12;
 const LIMITS = { shows: 400, attempts: 100, purchases: 40, lookbook: LOOKBOOK_SIZE, look: 20 };
 const UNSAFE = new Set(['__proto__', 'constructor', 'prototype']);
 const KNOWN_SCORERS = new Set([SCORER_VERSION]);
-const KNOWN_CONTENT = new Set([CONTENT_VERSION]);
+const KNOWN_CONTENT = new Set(Object.keys(CONTENT_BY_VERSION));
 
 class Invalid extends Error {}
 const fail = (msg) => { throw new Invalid(msg); };
@@ -174,7 +174,7 @@ export function validateProfile(p, { allowSeq = true } = {}) {
       if (s.status === 'open') open++;
       if (s.closedReason !== null) oneOf(s.closedReason, ['new-show', 'version', 'left'], 'closedReason');
       if (!KNOWN_SCORERS.has(s.scorerVersion) || !KNOWN_CONTENT.has(s.contentVersion)) fail('show scored under unknown rules');
-      if (s.briefStatus !== BRIEFS[s.briefId].status) fail('show brief status does not match this version');
+      if (s.briefStatus !== CONTENT_BY_VERSION[s.contentVersion].briefStatus[s.briefId]) fail('show brief status does not match its content version');
       arr(s.unlocked, 80, 'unlocked').forEach((id) => { if (typeof id !== 'string' || !Object.hasOwn(ITEMS_BY_ID,id)) fail('unknown unlocked item'); });
       arr(s.rivals, 3, 'rivals');
       if (s.rivals.length !== 3) fail('a show needs three rivals');

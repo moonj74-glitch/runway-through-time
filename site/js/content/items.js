@@ -95,7 +95,7 @@ const ITEMS = [
     tags: ['bowler'], occasions: ['portrait'],
     uses: [use('harlem', 1924, 1924, 'worn', 'DOCUMENTED', 'Harlem S1 (carried in the 1924 portrait)')],
     cloth: null, origin: 'United States', provenance: 'LACMA M.87.28.1',
-    credit: 'after LACMA M.87.28.1', info: 'A felt bowler. In the 1924 Harlem portrait it is carried in the hand with a cane. ' + INTERP_NOTE,
+    credit: 'after LACMA M.87.28.1', info: 'A felt bowler of the type worn in the 1920s (the museum\'s is a later Stetson). In the 1924 Harlem portrait it is carried in the hand with a cane. ' + INTERP_NOTE,
     art: { g: 'hat', style: 'bowler' },
   },
   {
@@ -103,9 +103,9 @@ const ITEMS = [
     colorways: multi([[['camel', 75], ['emerald', 25]], [['black', 75], ['rose', 25]], [['ivory', 75], ['red', 25]], [['azure', 75], ['gold', 25]]]),
     visiblePattern: 'motif', technique: 'cut velvet leaves on straw', textile: 'straw and silk', statement: false,
     tags: ['cloche'], occasions: ['any'],
-    uses: [use('us', 1924, 1926, 'made', 'DOCUMENTED', 'Harlem S21 (Met 2009.300.1575, American, ca. 1925)', true, 'Made by a New York milliner; no Harlem wearing evidence, so it counts as U.S. (near).')],
+    uses: [use('us', 1924, 1926, 'made', 'DOCUMENTED', 'Harlem S21 (Met 2009.300.1575, American, ca. 1925)', true, 'Designed by Herman Patrick Tappé, a New York designer and importer; no Harlem wearing evidence, so it counts as U.S. (near).')],
     cloth: null, origin: 'United States', provenance: 'Met 2009.300.1575',
-    credit: 'after The Met 2009.300.1575', info: 'A close-fitting straw hat with cut-velvet leaves, American, about 1925. ' + INTERP_NOTE,
+    credit: 'after The Met 2009.300.1575', info: 'A close-fitting straw hat with cut-velvet leaves, by New York designer Herman Patrick Tappé, about 1925. ' + INTERP_NOTE,
     art: { g: 'hat', style: 'cloche' },
   },
   {
@@ -207,7 +207,7 @@ const ITEMS = [
     tags: ['strapless-sweetheart', 'body-garment'], occasions: ['runway'],
     uses: [use('newyork', 1955, 1955, 'worn', 'DOCUMENTED', 'New York S33 (FIT 2016.78.7: made for and shown in the 1955 FIT graduation show)')],
     cloth: null, origin: 'United States (Jon Weston)', provenance: 'The Museum at FIT 2016.78.7',
-    credit: 'Jon Weston, The Museum at FIT 2016.78.7', info: 'A printed silk gown with a sweetheart neckline and train, made for a 1955 New York fashion-school runway show.',
+    credit: 'Jon Weston, The Museum at FIT 2016.78.7', info: 'A printed silk gown with a sweetheart neckline and train: Jon Weston\'s student piece for his 1955 graduation show at FIT in New York.',
     art: { g: 'dress', neck: 'sweetheart', sleeve: 'none', waist: 'natural', skirt: 'full', length: 'floor', train: true, texture: 'print-floral' },
   },
   {
@@ -277,7 +277,7 @@ const ITEMS = [
     tags: ['dinner-jacket'], occasions: ['evening'],
     uses: [use('us', 1959, 1960, 'made', 'DOCUMENTED', 'New York S40 (Met 1974.56.1, American, 1959–60)', false, 'Evidence gap: no New York dinner suit dated 1953–58 was found (RTv5 B.5).')],
     cloth: null, origin: 'United States', provenance: 'Met 1974.56.1',
-    credit: 'after The Met 1974.56.1', info: 'A shawl-collar dinner jacket modeled on an American one from 1959–60, just after this period. ' + INTERP_NOTE,
+    credit: 'after The Met 1974.56.1', info: 'A dinner jacket modeled on an American one from 1959–60, just after this period. ' + INTERP_NOTE,
     art: { g: 'jacket', length: 'hip', lapel: 'shawl', closure: 'one', sleeve: 'long', satin: true },
   },
 
@@ -317,7 +317,7 @@ const ITEMS = [
     tags: ['iro', 'adire'], occasions: ['party'],
     uses: [use('lagos', 2020, 2026, 'worn', 'INTERPRETATION', 'Lagos S1, S17 (adire iro objects); S26', true, 'Adire as an iro is documented in objects, mostly pre-period.')],
     cloth: null, origin: 'Yoruba, southwestern Nigeria', provenance: 'After V&A CIRC.591-1965; Pitt Rivers 1982.18.1',
-    credit: 'adire; after V&A CIRC.591-1965', info: 'An iro in adire, indigo resist-dyed cloth made by Yoruba women, two lengths joined with the seam worn horizontal.',
+    credit: 'adire; after V&A CIRC.591-1965', info: 'An iro in adire, indigo resist-dyed cloth traditionally dyed by Yoruba women, two lengths joined with the seam worn horizontal.',
     art: { g: 'wrapper', length: 'ankle', texture: 'adire' },
   },
   {
@@ -461,9 +461,9 @@ const ITEMS = [
     colorways: solid(['ivory'], 'NMAH CS.046855 (off-white georgette slip)'),
     visiblePattern: 'none', technique: 'crepe weave', textile: 'silk georgette', statement: false,
     tags: ['slip'], occasions: ['any'],
-    uses: [use('us', 1920, 1924, 'worn', 'DOCUMENTED', 'Harlem S14 (NMAH: slip worn under a Washington, DC evening dress, 1920–24)')],
+    uses: [use('us', 1920, 1924, 'worn', 'DOCUMENTED', 'Harlem S14 (NMAH: slip sewn inside a Washington, DC evening dress, 1920–24)')],
     cloth: null, origin: 'United States', provenance: 'NMAH CS.046855',
-    credit: 'after NMAH CS.046855', info: 'A georgette slip worn under a sheer evening dress, 1920–24. Hidden under the outfit.',
+    credit: 'after NMAH CS.046855', info: 'An off-white georgette slip, after one sewn inside an early-1920s evening dress. Hidden under the outfit.',
     art: { g: 'slip' },
   },
   {
@@ -488,12 +488,12 @@ const ITEMS = [
   },
   {
     id: 'b-stole', name: 'Plain evening stole', theme: 'basics', slot: 'wrap', kind: 'wrap',
-    colorways: multi([[['black', 70], ['white', 30]], [['charcoal', 70], ['white', 30]], [['ivory', 70], ['black', 30]]], 'Met 2009.300.784 (black silk velvet, white satin)'),
+    colorways: multi([[['black', 70], ['white', 30]], [['charcoal', 70], ['white', 30]], [['ivory', 70], ['black', 30]]], 'form after Met 2009.300.2610 (Charles James evening stole, silk, 1949–50); colors are the game\'s own'),
     visiblePattern: 'none', technique: 'sewn', textile: 'silk velvet and satin', statement: false,
     tags: ['evening-wrap'], occasions: ['evening'],
-    uses: [use('us', 1953, 1953, 'worn', 'DOCUMENTED', 'New York S35 (Met 2009.300.784: Charles James stole made for a Washington ball, 1953)')],
-    cloth: null, origin: 'United States', provenance: 'Met 2009.300.784',
-    credit: 'after The Met 2009.300.784', info: 'A plain evening stole, after one made for a Washington ball in 1953.',
+    uses: [use('us', 1949, 1950, 'made', 'DOCUMENTED', 'New York S35 (Met 2009.300.2610: Charles James evening stole, American, silk, 1949–50)')],
+    cloth: null, origin: 'United States', provenance: 'Met 2009.300.2610',
+    credit: 'after The Met 2009.300.2610', info: 'A plain evening stole, after a Charles James stole of 1949–50. ' + INTERP_NOTE,
     art: { g: 'stole', drape: 'narrow' },
   },
   {

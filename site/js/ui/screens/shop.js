@@ -1,7 +1,7 @@
 // Wardrobe shop: thread buys pieces in a fixed, visible order for each theme, at 20 each.
 import { h, btn, confirmDialog, toast, dots } from '../dom.js';
 import { app, go, working, commit, topbar, notSavedText } from '../app.js';
-import { THEMES, PURCHASE_ORDER, ARCHIVE_ORDER, ITEMS_BY_ID, ECONOMY } from '../../content/index.js';
+import { THEMES, themeInBeta, PURCHASE_ORDER, ARCHIVE_ORDER, ITEMS_BY_ID, ECONOMY } from '../../content/index.js';
 import { nextPurchase, purchase } from '../../core/game.js';
 import { colorsFor } from '../../art/render.js';
 import { itemInfo } from './styling.js';
@@ -10,7 +10,7 @@ import { svgEl } from '../dom.js';
 
 export function shopScreen() {
   const p = working();
-  const sections = Object.values(THEMES).map((t) => {
+  const sections = Object.values(THEMES).filter((t) => themeInBeta(t.id)).map((t) => {
     const next = nextPurchase(p, t.id);
     const rows = PURCHASE_ORDER[t.id].map((id, i) => {
       const it = ITEMS_BY_ID[id];

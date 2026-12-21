@@ -10,7 +10,7 @@ test('release and cache manifest reject every unreviewed public file before gene
   const dir=mkdtempSync(join(tmpdir(),'runway-public-test-'));
   try {
     for (const name of PUBLIC_SITE_FILES) { const path=join(dir,name); mkdirSync(dirname(path),{recursive:true}); writeFileSync(path,'synthetic'); }
-    assert.equal(publicFiles(dir).length,62); // 58 + the reviewed art thumbnails (js/art/thumb.js), color wheel (js/ui/colorwheel.js), House record screen (js/ui/screens/record.js) and Studio alterations (js/content/alterations.js)
+    assert.equal(publicFiles(dir).length,63); // 58 + the reviewed art thumbnails (js/art/thumb.js), color wheel (js/ui/colorwheel.js), House record screen (js/ui/screens/record.js), Studio alterations (js/content/alterations.js) and the content-version history (js/content/history.js)
     for (const name of ['backup.json','private.txt','private.png','app.js.map','private.zip','unreviewed.js']) {
       writeFileSync(join(dir,name),'synthetic private data');
       assert.throws(()=>publicFiles(dir),/Unreviewed/);

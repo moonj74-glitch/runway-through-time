@@ -28,15 +28,15 @@ Production scoring is **not** established by the planning dossier alone. Nothing
 
 - Test candidate: scoring fields come from the dossier and await independent verification.
 
-### FA New York evening gala (preview)
+### FA New York evening gala (candidate)
 
-- Preview: New York item uses are mostly "made in New York"; where pieces were worn is not documented.
-- Preview: rewards are held until item validation finishes.
+- Test candidate: item records were checked against the museums on Dec 8, 2026 (decision D32).
+- Most New York pieces are documented as made in New York; where they were worn is not recorded.
 
-### FB New York cocktail party (preview)
+### FB New York cocktail party (candidate)
 
-- Preview: New York item uses are mostly "made in New York"; where pieces were worn is not documented.
-- Preview: rewards are held until item validation finishes.
+- Test candidate: item records were checked against the museums on Dec 8, 2026 (decision D32).
+- Most New York pieces are documented as made in New York; where they were worn is not recorded.
 
 ### LA Lagos owambe guest (preview)
 
@@ -59,7 +59,7 @@ Production scoring is **not** established by the planning dossier alone. Nothing
 
 | Item | Use record | Why provisional |
 |---|---|---|
-| Cloche with velvet leaves (`h-cloche`) | us 1924–1926, made, DOCUMENTED (Harlem S21 (Met 2009.300.1575, American, ca. 1925)) | Made by a New York milliner; no Harlem wearing evidence, so it counts as U.S. (near). |
+| Cloche with velvet leaves (`h-cloche`) | us 1924–1926, made, DOCUMENTED (Harlem S21 (Met 2009.300.1575, American, ca. 1925)) | Designed by Herman Patrick Tappé, a New York designer and importer; no Harlem wearing evidence, so it counts as U.S. (near). |
 | Strapless velvet evening gown (`n-gown-velvet`) | newyork 1954–1956, made, INTERPRETATION (New York S17 (FIT 77.60.1, Ann Lowe, c.1955)) | Made by Ann Lowe in New York; where it was worn is not documented. |
 | Faux-wrap ball gown with bow (`n-gown-fauxwrap`) | newyork 1954–1957, made, INTERPRETATION (New York S9 (NMAAHC 2007.3.25, made in New York, mid-1950s)) | Made in New York; occasion and where worn are not documented. |
 | Swagged satin party gown (`n-gown-party`) | newyork 1957–1959, worn, INTERPRETATION (New York S20 (made in New York, 1957; worn at a late-1950s party)) | The party is documented; its place is not stated. |

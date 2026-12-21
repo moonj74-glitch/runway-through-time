@@ -1,3 +1,10 @@
+# Join of v0.3.1 work with the v0.3.2 beta fixes (Dec 21, 2026, branch claude-duet/20261221-runway-join-beta)
+
+Run on December 21, 2026 in Claude Duet's cloud workspace (Node 22.24, Linux; no network, no browsers).
+
+- Unit tests (`node --test tools/test/*.test.mjs`; Node 22 does not take the directory form that `npm test` now uses): 225 tests, 225 passed, 0 failed, 0 skipped (the two Windows symlink skips run on Linux). New: today's brief never suggests a held theme over 60 days and still reaches every beta brief; docs-consistency now checks D32/D33 instead of the pre-D32 preview state.
+- Not run: `npm run e2e` (no browser here), real iPhone, iPad and Safari, Jason's playtest, a Nigerian reader's check of Lagos.
+
 # NYC/Lagos validation pass, v0.3.1 work (local, not a test candidate)
 
 Run on December 19, 2026 on Jason's Windows PC (Node 26.13.1; no network; Playwright browsers not installed).
@@ -56,6 +63,14 @@ Run on November 21, 2026 on Jason's Windows PC, Chromium only (no WebKit, Safari
 - Browser tests (`npm run e2e` equivalent, one at a time): 28 tests, 27 passed, 0 failed, 1 skipped (the release-zip test, because no zip was built; `tools/package.mjs` needs a `zip` tool this PC lacks). New: Design Studio on desktop and iPhone; the Studio added to the layout and contrast checks; today's brief opens its brief; the career title on the House and House record.
 - Commit d65ad09 did not load (a quote typo in the House screen); fixed in the next commit. The new syntax test fails on d65ad09 and passes on the fix.
 - Not run: WebKit; real iPhone, iPad and Safari; Jason's playtest.
+
+# Test report, v0.3.2 beta candidate
+
+Run on December 8, 2026 in a cloud session, headless Node only.
+
+- `npm test` (`node --test 'tools/test/*.test.mjs'`): 197 of 197 passed. New: content versions (old and new tables, a 0.1.0 save that still validates and re-scores, forged status refused, stale shows close), New York candidates pay once, Lagos held from the beta.
+- Starter-set search: every brief still reaches 100, with and without head or eye pieces and with a turban.
+- Not run: `npm run e2e` (the browser download is blocked in this cloud session), real iPhone, iPad and Safari, Jason's playtest, a Nigerian reader's check of Lagos.
 
 # Test report, v0.3.0 test candidate
 

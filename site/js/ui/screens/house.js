@@ -2,7 +2,7 @@
 import { h, btn, openDialog, svgEl } from '../dom.js';
 import { stageContent } from '../../art/stage.js';
 import { app, go, working, topbar, closeProfile, music } from '../app.js';
-import { BRIEFS, BRIEF_ORDER, THEMES } from '../../content/index.js';
+import { BRIEFS, BRIEF_ORDER, THEMES, themeInBeta } from '../../content/index.js';
 import { openShow, bestAttempt, careerRank, dailyBriefId } from '../../core/game.js';
 
 export function bestFor(profile, briefId) {
@@ -39,7 +39,8 @@ export function howToPlay() {
 }
 
 function dailyCard() {
-  const b = BRIEFS[dailyBriefId()];
+  // held themes (Lagos in the beta) are never today's suggestion
+  const b = BRIEFS[dailyBriefId(new Date(), BRIEF_ORDER.filter((id) => themeInBeta(BRIEFS[id].theme)))];
   return h('div', { class: 'card', id: 'daily' },
     h('div', { class: 'cat' }, "Today's brief"),
     h('p', {}, h('strong', {}, b.title), ` · ${b.fromYear}–${b.toYear} · ${b.occasion} `, statusBadge(b)),
@@ -51,7 +52,7 @@ export function houseScreen() {
   const p = working();
   music('house');
   const open = openShow(p);
-  const themes = Object.values(THEMES).map((t) => h('section', {},
+  const themes = Object.values(THEMES).filter((t) => themeInBeta(t.id)).map((t) => h('section', {},
     // a soft banner cut from the theme's own stage art, with the title on a dark pill for contrast
     h('div', { class: 'theme-head banner' }, svgEl(`<svg viewBox="0 40 400 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${stageContent(t.id, `hb-${t.id}`)}</svg>`, 'banner-art'), h('h3', {}, t.title)),
     h('div', { class: 'grid' }, BRIEF_ORDER.filter((id) => BRIEFS[id].theme === t.id).map((id) => {

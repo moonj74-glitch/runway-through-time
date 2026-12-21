@@ -48,6 +48,7 @@ export const BRIEFS = Object.freeze({
       'In the 1924 portrait the bowler isn\'t worn at all. It\'s carried in the hand, with a cane.',
       'Van Der Zee sometimes drew jewelry straight onto his negatives, so I never trust a necklace in an old print.',
       'Those 1924 T-straps hold the strap with elastic in a channel round the top of the shoe. No buckle at all.',
+      'Some pieces here are museum examples like the clothes in Van Der Zee\'s portraits. Not every one is documented in Harlem itself.',
     ],
     flags: ['Test candidate: scoring fields come from the dossier and await independent verification.', 'Retail sale in New York City counts as in-region (decision D3).'],
   }),
@@ -71,13 +72,14 @@ export const BRIEFS = Object.freeze({
     observations: [
       'That 1925 costume hangs the cape from the shoulders and lets it fall down the back. All the movement is behind you.',
       'Strings of beads hung from that headdress toward the chest. Stage pieces are built to be seen from the back row.',
+      'That dancer was a working professional, and the costume was built for performing. Dress it like an artist\'s, not a prop.',
     ],
     flags: ['Test candidate: scoring fields come from the dossier and await independent verification.'],
   }),
   FA: B({
     id: 'FA', theme: 'newyork', title: 'New York evening gala', fromYear: 1953, toYear: 1958,
     regions: ['newyork'], nearRegions: ['us'], occasion: 'evening', setting: 'A New York ballroom, 1950s',
-    k: 3, status: 'preview', card: 'card-lowe',
+    k: 3, status: 'candidate', card: 'card-lowe',
     elements: [
       { id: 'E1', label: 'A fitted boned bodice with a full skirt', any: ['boned-bodice-full-skirt'], src: 'New York items 1–4 (S9, S17, S20)' },
       { id: 'E2', label: 'A strapless or sweetheart neckline', any: ['strapless-sweetheart'], src: 'New York items 1, 4, 5' },
@@ -87,19 +89,19 @@ export const BRIEFS = Object.freeze({
     ],
     intro: [
       'New York, 1953 to 1958: a gala night.',
-      'Ann Lowe\'s gowns hid serious engineering inside: boned bodices, and petticoats hooked and snapped in place.',
+      'Some of Ann Lowe\'s gowns hid serious engineering inside: boned bodices, and petticoats hooked and snapped in place.',
       'This one asks for three signatures. Make one detail sing.',
     ],
     observations: [
-      'In Lowe\'s documented ball gowns the petticoat belongs to the dress. It\'s hooked and snapped inside, not a separate piece.',
+      'In one documented Lowe ball gown the petticoat belongs to the dress. It\'s hooked and snapped inside, not a separate piece.',
       'Nobody has found the glove rules for these years written down, so I won\'t pretend to grade gloves.',
     ],
-    flags: ['Preview: New York item uses are mostly "made in New York"; where pieces were worn is not documented.', 'Preview: rewards are held until item validation finishes.'],
+    flags: ['Test candidate: item records were checked against the museums on Dec 8, 2026 (decision D32).', 'Most New York pieces are documented as made in New York; where they were worn is not recorded.'],
   }),
   FB: B({
     id: 'FB', theme: 'newyork', title: 'New York cocktail party', fromYear: 1955, toYear: 1958,
     regions: ['newyork'], nearRegions: ['us'], occasion: 'party', setting: 'A New York party, late 1950s',
-    k: 2, status: 'preview', card: 'card-valdes',
+    k: 2, status: 'candidate', card: 'card-valdes',
     elements: [
       { id: 'E1', label: 'A cocktail dress with its short jacket', all: ['cocktail-dress', 'spencer-jacket'], src: 'New York S36 (Met C.I.59.16.6a,b)' },
       { id: 'E2', label: 'A calf-length party gown with contrast bows', any: ['calf-party-gown'], src: 'New York S20 (1957)' },
@@ -115,7 +117,7 @@ export const BRIEFS = Object.freeze({
       'That 1955 cocktail dress works with or without its spencer. The jacket covers the dress\'s trim.',
       'The 1957 party gown sat over netting and a crinoline. Whether the crinoline was attached isn\'t recorded.',
     ],
-    flags: ['Preview: New York item uses are mostly "made in New York"; where pieces were worn is not documented.', 'Preview: rewards are held until item validation finishes.'],
+    flags: ['Test candidate: item records were checked against the museums on Dec 8, 2026 (decision D32).', 'Most New York pieces are documented as made in New York; where they were worn is not recorded.'],
   }),
   LA: B({
     id: 'LA', theme: 'lagos', title: 'Lagos owambe guest', fromYear: 2020, toYear: 2026,
@@ -127,12 +129,12 @@ export const BRIEFS = Object.freeze({
       { id: 'E1', label: 'Wear the event\'s aso-ebi cloth', any: ['asoebi'], src: 'Lagos S20, S26, S27, S28' },
       { id: 'E2', label: 'Iro and buba', all: ['iro', 'buba'], src: 'Lagos S25, S26, S32' },
       { id: 'E3', label: 'Agbada over buba and sokoto', all: ['agbada', 'buba', 'sokoto'], src: 'Lagos S11, S12, S26' },
-      { id: 'E4', label: 'Lace with a gold or metallic finish', any: ['gold-lace'], src: 'Lagos S26, S27' },
+      { id: 'E4', label: 'Lace with sequins or a metallic shine', any: ['gold-lace'], src: 'Lagos S26, S27' },
       { id: 'E5', label: 'A gele', any: ['gele'], headwear: true, src: 'Lagos S25, S26, S27' },
     ],
     intro: [
       'An owambe in Lagos, any time from 2020 to now.',
-      'The celebrant picks one cloth and its colors, and guests wear it. Tonight\'s cloth is coral and gold.',
+      'The celebrant sets the cloth or its colors, and guests wear them. Tonight\'s colors are coral and gold.',
       'Two signatures, one detail people remember.',
     ],
     observations: [

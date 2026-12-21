@@ -23,6 +23,7 @@ export const PUBLIC_SITE_FILES = Object.freeze([
   "js/content/cast.js",
   "js/content/comments.js",
   "js/content/fit.js",
+  "js/content/history.js",
   "js/content/identity.js",
   "js/content/index.js",
   "js/content/items.js",

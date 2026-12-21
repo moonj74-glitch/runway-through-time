@@ -1,7 +1,7 @@
 // Styling and Restyle (Inés hosts Restyle). Tap to equip; the wardrobe never shows scoring tags.
 import { h, btn, svgEl, openDialog, toast, announce, dots, dialogOpen, lookBar } from '../dom.js';
 import { app, go, working, commit, topbar, music, retryPending } from '../app.js';
-import { BRIEFS, ITEMS_BY_ID, SLOT_ORDER, SLOT_LABELS, REGION_NAMES, CONTENT } from '../../content/index.js';
+import { BRIEFS, ITEMS_BY_ID, SLOT_ORDER, SLOT_LABELS, REGION_NAMES, CONTENT, themeInBeta } from '../../content/index.js';
 import { figureSvg, colorsFor } from '../../art/render.js';
 import { castPortrait, stageContent } from '../../art/stage.js';
 import { headwearFits } from '../../content/fit.js';
@@ -92,7 +92,7 @@ function wardrobe(s, owned, avatar, homeTheme, change, repaint) {
     // items
     items.replaceChildren();
     const inSlot = owned.filter((x) => ITEMS_BY_ID[x].slot === s.tab);
-    const themesHere = ['all', ...['harlem', 'newyork', 'lagos', 'disco', 'basics'].filter((t) => inSlot.some((x) => ITEMS_BY_ID[x].theme === t))];
+    const themesHere = ['all', ...['harlem', 'newyork', 'lagos', 'disco', 'basics'].filter((t) => themeInBeta(t) || t === homeTheme).filter((t) => inSlot.some((x) => ITEMS_BY_ID[x].theme === t))];
     if (!themesHere.includes(s.filter)) s.filter = 'all';
     filters.replaceChildren(...(themesHere.length > 2 ? themesHere.map((t) => {
       const c = h('button', { type: 'button', class: 'chip small-chip', 'aria-pressed': String(s.filter === t), id: `filter-${t}` }, t === 'all' ? 'All' : t === 'basics' ? 'Basics' : THEMES[t].short);
@@ -172,7 +172,9 @@ export function stylingScreen() {
   const brief = BRIEFS[show.briefId];
   music(brief.theme);
   const avatar = p.avatar;
-  const owned = show.unlocked;
+  // held themes (Lagos in the beta) stay out of the wardrobe unless this show is one of theirs
+  const offered = (id) => themeInBeta(ITEMS_BY_ID[id].theme) || ITEMS_BY_ID[id].theme === brief.theme;
+  const owned = show.unlocked.filter(offered);
   const fits = (id) => ITEMS_BY_ID[id].slot !== 'head' || headwearFits(id, avatar).ok;
 
   const preview = h('div', { class: 'preview', id: 'look-preview' });
@@ -258,7 +260,7 @@ export function stylingScreen() {
   let restylePanel = null;
   const prev = bestAttempt(show) && show.attempts.at(-1);
   if (s.restyle && prev) {
-    const sg = suggest(prev.look, brief, CONTENT, ownedItems(working()).filter((id) => show.unlocked.includes(id)), fits);
+    const sg = suggest(prev.look, brief, CONTENT, ownedItems(working()).filter((id) => show.unlocked.includes(id) && offered(id)), fits);
     const line = sg.ok ? inesLine(sg.best, CONTENT, show.showId, prev.n) : { text: 'No single-change suggestion found.', gain: 0 };
     if (sg.ok && !sg.best) {
       // no single change helps: name the weakest category and repeat that judge's note from the last walk
@@ -330,7 +332,9 @@ export function studioScreen() {
   music(s.theme);
   const avatar = p.avatar;
   const pose = avatar.wheelchair ? 'standing' : avatar.pose;
-  const owned = ownedItems(p);
+  // the Design Studio follows the beta too: held themes (Lagos) offer no stage and no pieces
+  if (!themeInBeta(s.theme)) s.theme = Object.keys(THEMES).find(themeInBeta);
+  const owned = ownedItems(p).filter((id) => themeInBeta(ITEMS_BY_ID[id].theme));
   const preview = h('div', { class: 'preview studio-stage', id: 'look-preview' });
   const desc = h('p', { class: 'outfit-desc', id: 'outfit-desc', 'aria-live': 'polite' });
   const wheel = h('div', { class: 'wheel-panel', id: 'color-wheel' });
@@ -357,7 +361,7 @@ export function studioScreen() {
     desc.textContent = describeLook(s.look);
     const wi = wheelInfo(s.look);
     wheel.replaceChildren(svgEl(colorWheelSvg(wi), 'wheel-svg'), h('div', {}, h('div', { class: 'cat' }, 'Jun\'s color wheel'), h('p', { class: 'small', id: 'wheel-label' }, wi.label)));
-    stages.replaceChildren(...Object.values(THEMES).map((t) => {
+    stages.replaceChildren(...Object.values(THEMES).filter((t) => themeInBeta(t.id)).map((t) => {
       const c = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(s.theme === t.id), id: `stage-${t.id}` }, t.short);
       c.addEventListener('click', () => { s.theme = t.id; music(t.id); paint(); });
       return c;
