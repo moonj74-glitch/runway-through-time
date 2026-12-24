@@ -5,8 +5,8 @@
   "type": "module",
   "description": "Runway Through Time: a single-player fashion-history styling game (static web build).",
   "scripts": {
-    "test": "node --test tools/test/",
-    "e2e": "node --test --test-concurrency=1 tools/e2e/",
+    "test": "node --test \"tools/test/*.test.mjs\"",
+    "e2e": "node --test --test-concurrency=1 \"tools/e2e/*.test.mjs\"",
     "serve": "node tools/lib/serve.mjs site 8080",
     "contact-sheets": "node tools/contact-sheets.mjs",
     "package": "node tools/package.mjs"

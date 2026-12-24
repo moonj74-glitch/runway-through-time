@@ -108,7 +108,7 @@ export class Store {
       await new Promise((r) => setTimeout(r, 80));
       const mine = this._lease(id);
       if (!mine || mine.sessionId !== this.sessionId) return { ok: false, reason: 'other-tab' };
-      this._heartbeat = setInterval(() => this._writeLease(id), 2000);
+      this._heartbeat = setInterval(() => this._renewLease(id), 2000);
     }
     this.openId = id;
     this.lastSeq = null; // admission adopts a validated exact snapshot below
@@ -121,7 +121,7 @@ export class Store {
     if (this._heartbeat) {
       clearInterval(this._heartbeat);
       this._heartbeat = null;
-      try { if (this.openId) this.storage.removeItem(keyLease(this.openId)); } catch { /* ignore */ }
+      try { if (this.openId && this._lease(this.openId)?.sessionId === this.sessionId) this.storage.removeItem(keyLease(this.openId)); } catch { /* ignore */ }
     }
     this.openId = null;
     this.lastSeq = null;
@@ -168,6 +168,18 @@ export class Store {
 
   _writeLease(id) {
     try { this.storage.setItem(keyLease(id), JSON.stringify({ sessionId: this.sessionId, ts: Date.now() })); } catch { /* ignore */ }
+  }
+
+  // A tab that slept past its lease may wake to find another tab playing this profile. The profile is
+  // that tab's now: this one stops, and leaves the other tab's lease alone.
+  _renewLease(id) {
+    const lease = this._lease(id);
+    if (lease && lease.sessionId !== this.sessionId) {
+      clearInterval(this._heartbeat);
+      if (this.openId === id && !this.stale) this._markStale();
+      return;
+    }
+    this._writeLease(id);
   }
 
   _onStorage(e) {

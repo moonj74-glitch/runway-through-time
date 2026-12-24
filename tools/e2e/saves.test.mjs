@@ -378,3 +378,41 @@ test('without Web Locks, a lease keeps a second tab out', { timeout: 60000 }, as
     await srv.close();
   }
 });
+
+// Codex's Round 6 finding (2026-12-23): a tab that slept past its lease must not take the profile back when it wakes.
+test('without Web Locks, a tab that wakes after its lease ran out leaves the new tab\'s lease alone', { timeout: 90000 }, async () => {
+  const srv = await startServer();
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext();
+    await context.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'locks', { get: () => undefined });
+      const every = window.setInterval.bind(window);
+      window.setInterval = (f, ms, ...a) => every((...x) => { if (!window.__asleep || ms !== 2000) f(...x); }, ms, ...a); // the lease is renewed every 2 seconds
+    });
+    const base = `http://127.0.0.1:${srv.port}/`;
+    const a = await context.newPage();
+    await a.goto(base);
+    await a.waitForSelector('#play');
+    await newProfile(a, 'Sleeper');
+    await a.evaluate(() => { window.__asleep = true; });
+    await a.waitForTimeout(6500);
+    const b = await context.newPage();
+    await b.goto(base);
+    await b.click('#play');
+    await b.click('.tile');
+    await b.waitForSelector('#nav-shop');
+    const lease = () => b.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.includes('lease')); return k ? JSON.parse(localStorage.getItem(k)).sessionId : null; });
+    const owner = await lease();
+    assert.ok(owner);
+    await a.evaluate(() => { window.__asleep = false; });
+    await a.waitForSelector('.dialog, .toast', { timeout: 6000 });
+    assert.equal(await lease(), owner, 'the new tab still holds the profile');
+    await a.goto('about:blank');
+    await b.waitForTimeout(2500);
+    assert.equal(await lease(), owner, 'closing the old tab changes nothing');
+  } finally {
+    await browser.close();
+    await srv.close();
+  }
+});

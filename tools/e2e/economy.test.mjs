@@ -93,7 +93,7 @@ test('earn, unlock in fixed order, see the unlock in the next show, read a card,
     await page.click('.topbar button');
     await page.click('#nav-archive');
     // the read is saved in the background; the open Archive updates when it lands, without leaving it
-    await page.waitForFunction(() => /1 of 6 cards read/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
+    await page.waitForFunction((n) => document.querySelector('main').textContent.includes(`1 of ${n} cards read`), shownCards, { timeout: 5000 });
     const end = await readProfile(page);
     assert.equal(end.balance, before - 20, 'reading cards never changes thread');
     assert.deepEqual(problems, []);
