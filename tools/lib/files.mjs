@@ -42,15 +42,17 @@ export function replaceGeneratedFile(root, name, text) {
   if (name !== 'sw-assets.js') throw new Error('Unexpected generated output');
   const base = checkedPath(root, root);
   const temp = join(base, `.rtt-manifest-${randomUUID()}.tmp`);
-  let fd;
+  let fd, failed = true;
   try {
     fd = openSync(temp, 'wx', 0o600);
     writeFileSync(fd, text, 'utf8'); fsyncSync(fd);
     closeSync(fd); fd = undefined;
     checkedPath(root, root);
     renameSync(temp, join(base, name));
+    failed = false;
   } finally {
-    if (fd !== undefined) closeSync(fd);
-    try { unlinkSync(temp); } catch(e) { if(e.code !== 'ENOENT') throw e; }
+    // A clean-up error never replaces the error that caused it.
+    try { if (fd !== undefined) closeSync(fd); } catch(e) { if(!failed) throw e; }
+    try { unlinkSync(temp); } catch(e) { if(!failed && e.code !== 'ENOENT') throw e; }
   }
 }
