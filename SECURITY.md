@@ -10,8 +10,9 @@ plaintext export. Forgot-PIN/start-over is intentionally available with destruct
 
 Production and first-playable test deployments must have their own dedicated HTTPS origin/subdomain,
 with only this game's reviewed files. Mixed-trust sibling applications on the same origin are not a
-supported deployment. Paths do not isolate localStorage, Web Locks, or CacheStorage. Publishing on
-Netlify must apply `site/_headers`; verify the delivered CSP, anti-framing, nosniff, and HTTPS policy
+supported deployment. Paths do not isolate localStorage, Web Locks, or CacheStorage. The host is
+GitHub Pages (never Netlify). It does not apply `site/_headers`, so the CSP written into `index.html` is the one
+that counts, and the header-only rules (anti-framing, nosniff) are not delivered; verify the CSP and HTTPS
 before handing the link to players. Keep the domain stable across updates. Never upload planning
 documents, tests, private fixtures, or exported profiles to the public site.
 

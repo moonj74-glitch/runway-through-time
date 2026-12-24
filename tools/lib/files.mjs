@@ -49,8 +49,10 @@ export function replaceGeneratedFile(root, name, text) {
     closeSync(fd); fd = undefined;
     checkedPath(root, root);
     renameSync(temp, join(base, name));
-  } finally {
-    if (fd !== undefined) closeSync(fd);
-    try { unlinkSync(temp); } catch(e) { if(e.code !== 'ENOENT') throw e; }
+  } catch (first) {
+    // The first error is the one to report; cleaning up must not hide it.
+    try { if (fd !== undefined) closeSync(fd); } catch { /* reported below */ }
+    try { unlinkSync(temp); } catch { /* reported below */ }
+    throw first;
   }
 }

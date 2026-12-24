@@ -5,7 +5,7 @@ A single-player fashion-history styling game for the browser. Pick a brief set i
 ## What to open
 
 - **Play it locally:** serve the `site/` folder over HTTP (for example `npm run serve`, then open http://127.0.0.1:8080/). Opening `index.html` straight from disk won't load the modules.
-- **Deploy:** `site/` is the whole deployable game, with `index.html` at the root of its own dedicated HTTPS origin/subdomain. Use a host that applies `site/_headers`, such as Netlify. Do not place it beside unrelated applications on a shared origin: path prefixes do not isolate localStorage, Web Locks, or service-worker caches. All scripts on the same origin are equally trusted. Keep the domain stable so browser saves remain accessible; export a backup before any domain change.
+- **Deploy:** `site/` is the whole deployable game, with `index.html` at the root of its own dedicated HTTPS origin/subdomain. The host is GitHub Pages (Jason's rule: never Netlify). GitHub Pages does not apply `site/_headers`, so the page's own security line in `index.html` is what counts there; the header-only rules (no framing by other sites) do not apply. Do not place it beside unrelated applications on a shared origin: path prefixes do not isolate localStorage, Web Locks, or service-worker caches. All scripts on the same origin are equally trusted. Keep the domain stable so browser saves remain accessible; export a backup before any domain change.
 - **Read first:** `docs/content-flags.md` (what's still being checked), `docs/decisions.md`, `docs/tests.md`.
 
 ## What to try on an iPhone or iPad
@@ -27,7 +27,7 @@ A single-player fashion-history styling game for the browser. Pick a brief set i
 - **Content is a test candidate, not final.** New York and Lagos briefs are playable previews whose rewards are held. Harlem pays a test economy. See `docs/content-flags.md`.
 - **The fitting contact sheets** (`docs/contact-sheets/`) still need Jason's sign-off (RTv5 section 17).
 - **A person still has to read** the whole judge comment bank in context before release (test T9's human half).
-- The external security scan and any Netlify deployment are handled by the Games coordinator. This build deployed nothing.
+- The external security scan and any publishing are handled by the Games coordinator. This build deployed nothing.
 
 ## Layout
 
