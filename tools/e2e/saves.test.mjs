@@ -74,7 +74,7 @@ test('backup download, restore into fresh storage, reload; bad files refused wit
     const before = await storageDump(b.page);
     const bad = {
       garbage: 'this is not a save',
-      oversize: 'x'.repeat(1_600_000),
+      oversize: 'x'.repeat(4_600_000),
       future: text.replace('"formatVersion": 1', '"formatVersion": 9'),
       tampered: text.replace(/(\\"balance\\":)(\d+)/, (m, k, n) => `${k}${Number(n) + 500}`),
       othergame: text.replace('"gameId": "runway-through-time"', '"gameId": "another-game"'),
