@@ -231,7 +231,7 @@ test('near-limit stored history listing and admission stay off the caller thread
 test('listing never adopts a worker summary after raw storage changes', async () => {
   const {data,store}=fixture(),p=mk();data.set(keyMain(p.profileId),JSON.stringify(p));
   const pending=store.listProfiles();data.set(keyMain(p.profileId),'{changed');
-  const rows=await pending;assert.equal(rows[0].status,'damaged');assert.equal(rows[0].nickname,null);
+  const rows=await pending;assert.equal(rows[0].status,'unchecked','a save that changed meanwhile is not called damaged');assert.equal(rows[0].nickname,null);
 });
 
 test('closing a profile while its worker checks a write prevents persistence', async()=>{

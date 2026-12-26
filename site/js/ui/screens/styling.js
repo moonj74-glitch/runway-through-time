@@ -16,6 +16,13 @@ import { tick as tickSound, swish } from '../../audio/music.js';
 import { exportLook } from './lookbook.js';
 import { ALTER_LABELS, alterOptions, alterLabel, alterText } from '../../content/alterations.js';
 
+// Painting makes every button again. The one in use keeps the keyboard and the screen reader.
+function keepFocus(paint) {
+  const on = document.activeElement;
+  paint();
+  if (on && on.id && !on.isConnected) document.getElementById(on.id)?.focus({ preventScroll: true });
+}
+
 const COVER_SLOTS = ['dress', 'top', 'bottom'];
 
 export function itemInfo(item) {
@@ -198,7 +205,8 @@ export function stylingScreen() {
   };
   const w = wardrobe(s, owned, avatar, brief.theme, change, () => paint());
 
-  function paint() {
+  const paint = () => keepFocus(draw);
+  function draw() {
     const look = s.look;
     preview.replaceChildren(svgEl(figureSvg({ avatar, look, pose: avatar.wheelchair ? 'standing' : avatar.pose, uid: 'sty' }, { title: describeLook(look) }), 'pop'));
     // the brief's signature elements this look covers (the same tags the Theme judge reads; no scores)
@@ -252,7 +260,10 @@ export function stylingScreen() {
     s.lastEvents = r.duplicate ? null : r.events;
     s.saved = saved.ok;
     s.duplicate = r.duplicate;
+    s.timerLeft = null; // a Restyle starts with a full timer
     app.busy = false;
+    // The player may have left, or switched profile, while the walk was being saved.
+    if (app.session !== s || app.screen !== 'styling') return;
     go('runway');
   }
 
@@ -354,7 +365,8 @@ export function studioScreen() {
   const undoBtn = btn('Undo', () => { if (!s.undo.length) return; s.look = s.undo.pop(); announce('Undone.'); paint(); }, { class: 'btn secondary small', id: 'undo' });
   const clearBtn = btn('Clear', () => change(() => []), { class: 'btn secondary small', id: 'clear' });
 
-  function paint() {
+  const paint = () => keepFocus(draw);
+  function draw() {
     preview.replaceChildren(
       svgEl(`<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${stageContent(s.theme, 'studio')}</svg>`, 'stage-bg'),
       svgEl(figureSvg({ avatar, look: s.look, pose, uid: 'stu' }, { title: describeLook(s.look) }), 'pop'));

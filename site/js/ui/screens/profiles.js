@@ -1,10 +1,11 @@
 // Profiles: local nicknames only. Optional 4-digit PIN. Restores from a backup file or a Save Code.
 import { h, btn, openDialog, confirmDialog, toast } from '../dom.js';
-import { app, go, listProfiles, createProfile, openProfile, adoptProfile, topbar, rerender } from '../app.js';
+import { app, go, listProfiles, createProfile, openProfile, adoptProfile, applySettings, topbar, rerender } from '../app.js';
 import { NICKNAME_RE } from '../../save/validate.js';
 import { checkPin, authorizeReplacement } from '../../save/pin.js';
 import { importInWorker } from '../../save/importer.js';
-import { MAX_TEXT_BYTES } from '../../save/validate.js';
+import { Store } from '../../save/store.js';
+import { MAX_IMPORT_BYTES } from '../../save/validate.js';
 
 export function pinPrompt({ title, text }) {
   return new Promise((resolve) => {
@@ -19,7 +20,7 @@ export function pinPrompt({ title, text }) {
       ],
       onClose: (v) => { if (v === null) resolve(null); },
     });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') d.box.querySelector('.actions .btn:last-child').click(); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); d.box.querySelector('.actions .btn:last-child').click(); } });
     setTimeout(() => input.focus(), 50);
   });
 }
@@ -65,6 +66,8 @@ async function forgot(p) {
 
 async function damaged(p) {
   const r = await app.store.read(p.profileId);
+  if (r.main?.valid) { choose({ profileId: p.profileId, nickname: r.main.profile.nickname, hasPin: !!r.main.profile.pin }); return; }
+  if (Store.unchecked(r.main) || (!r.backup?.valid && Store.unchecked(r.backup))) { toast('This save could not be checked just now. It was kept; please try again.'); rerender(); return; }
   const hasBackup = r.backup && r.backup.valid;
   openDialog({
     title: 'This save is damaged',
@@ -92,6 +95,7 @@ async function damaged(p) {
       const u = await app.store.useBackup(p.profileId, pin);
       if (!u.ok) { toast(u.reason === 'partial' ? 'Recovery could not finish and storage could not be rolled back. Keep your downloaded backup and reopen the game before trying again.' : 'The backup could not be restored. Your existing saves were kept.'); await app.store.close(); return; }
       adoptProfile(u.profile);
+      applySettings(app.profile.settings);
       toast('Switched to the backup save.');
       go('house');
     },
@@ -99,6 +103,7 @@ async function damaged(p) {
 }
 
 async function newProfileDialog() {
+  let creating = false; // one tap makes one profile, however long the first save takes
   const input = h('input', { type: 'text', maxlength: '24', autocomplete: 'off', id: 'nick', 'aria-describedby': 'nick-help' });
   const err = h('p', { class: 'small', role: 'alert' });
   openDialog({
@@ -110,8 +115,10 @@ async function newProfileDialog() {
     actions: [
       { label: 'Cancel', value: null },
       { label: 'Create', kind: '', onClick: (close) => {
+        if (creating) return true;
         const v = input.value.trim();
         if (!NICKNAME_RE.test(v)) { err.textContent = 'Use 1 to 24 characters (no < or >).'; return true; }
+        creating = true;
         createProfile(v).then((r) => {
           close();
           if (r.ok) go('avatar', { first: true });
@@ -125,7 +132,7 @@ async function newProfileDialog() {
 }
 
 export async function runImport(text, { after } = {}) {
-  if (text.length > MAX_TEXT_BYTES) { toast('That file is too large to be a save. Nothing was changed.'); return; }
+  if (text.length > MAX_IMPORT_BYTES) { toast('That file is too large to be a save. Nothing was changed.'); return; }
   const cancelBtn = h('p', { class: 'small muted' }, 'Checking the backup…');
   const job = importInWorker(text);
   const wait = openDialog({ title: 'Checking', body: cancelBtn, actions: [{ label: 'Cancel', value: 'cancel' }], onClose: (v) => { if (v !== 'done') job.cancel(); } });
@@ -172,7 +179,7 @@ export async function runImport(text, { after } = {}) {
   if (app.memoryOnly) {
     if (app.memoryProfiles.get(s.profileId) !== destination) { toast('That profile changed. Please try again.'); return; }
     app.memoryProfiles.set(s.profileId, authorized.profile);
-    if (wasOpen) adoptProfile(authorized.profile);
+    if (wasOpen) { adoptProfile(authorized.profile); applySettings(app.profile.settings); }
     toast('Restored for this session.');
     if (after) after(); else rerender();
     return;
@@ -186,7 +193,7 @@ export async function runImport(text, { after } = {}) {
     if (!wasOpen) await app.store.close();
     return;
   }
-  if (wasOpen) adoptProfile(w.profile); else await app.store.close();
+  if (wasOpen) { adoptProfile(w.profile); applySettings(app.profile.settings); } else await app.store.close();
   toast('Backup restored and saved.');
   if (after) after(); else rerender();
 }
@@ -197,7 +204,7 @@ export function pickBackupFile(after) {
     const f = input.files && input.files[0];
     input.remove();
     if (!f) return;
-    if (f.size > MAX_TEXT_BYTES) { toast('That file is too large to be a save. Nothing was changed.'); return; }
+    if (f.size > MAX_IMPORT_BYTES) { toast('That file is too large to be a save. Nothing was changed.'); return; }
     const text = await f.text();
     runImport(text, { after });
   });
@@ -222,8 +229,8 @@ export function profilesScreen() {
   listProfiles({signal:controller.signal}).then(list=>{
     if(controller.signal.aborted || !rows.isConnected || app.screen!=='profiles')return;
     rows.replaceChildren(...(list.length ? list.map((p) => h('button', { type: 'button', class: 'tile', onclick: () => (p.status === 'ok' ? choose(p) : damaged(p)) },
-      h('span', { class: 't' }, p.nickname || 'Damaged save', p.hasPin ? ' 🔒' : ''),
-      h('span', { class: 'small muted' }, p.status === 'ok' ? 'Tap to play' : p.status === 'needs-backup' ? 'Main save damaged; a backup is available' : 'Could not validate; check recovery options'))) : [h('p',{class:'muted'},'No profiles on this device yet.')]));
+      h('span', { class: 't' }, p.nickname || (p.status === 'unchecked' ? 'Save not checked yet' : 'Damaged save'), p.hasPin ? ' 🔒' : ''),
+      h('span', { class: 'small muted' }, p.status === 'ok' ? 'Tap to play' : p.status === 'unchecked' ? 'Could not be checked just now. Tap to try again' : p.status === 'needs-backup' ? 'Main save damaged; a backup is available' : 'Could not validate; check recovery options'))) : [h('p',{class:'muted'},'No profiles on this device yet.')]));
   });
   return h('div', {},
     topbar('Profiles', { back: () => go('title'), thread: false }),

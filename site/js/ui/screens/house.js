@@ -95,5 +95,5 @@ export function houseScreen() {
         btn('Settings and saves', () => go('settings'), { class: 'btn secondary', id: 'nav-settings' }),
         btn('Research status', () => go('research'), { class: 'btn secondary', id: 'nav-research' }),
         btn('How to play', howToPlay, { class: 'btn secondary', id: 'nav-how' }),
-        btn('Switch profile', async () => { await closeProfile(); app.versionClosed = false; go('profiles'); }, { class: 'btn ghost', id: 'nav-switch' }))));
+        btn('Switch profile', async () => { if (!(await closeProfile())) return; app.versionClosed = false; go('profiles'); }, { class: 'btn ghost', id: 'nav-switch' }))));
 }

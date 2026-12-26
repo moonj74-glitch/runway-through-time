@@ -1,5 +1,18 @@
 # Change notes
 
+## v0.3.3 (December 26, 2026, branch `claude/20261226-runway-code-check`; not merged, not a release)
+
+Claude, Opus 5.6 (claude-opus-5-6). Repairs from the December 26 code check. No save-format, scorer or content-version change.
+
+- **Saves.** Switching profile waits for a save that is still being written; if it fails, the profile stays open with the banner. A page the browser brings back from memory takes its profile again and can save. A save that could not be checked (busy, slow, changed meanwhile) is no longer called damaged or offered for deletion. A large save always makes a backup and a Save Code that can come back. Tapping Create twice makes one profile.
+- **Restores** bring that save's text size, contrast, motion and volume with them at once.
+- **Shows.** A Restyle after the time ran out starts with a full timer. Leaving while a walk or a new show is being saved stays where the player went. Inés names only pieces the wardrobe offers.
+- **House record:** every honor can be earned with what the game offers now; held Lagos briefs, pieces and cards are not counted.
+- **Photos** name the credit of every piece worn.
+- **Keyboard:** the wardrobe, studio and alterations keep the focus on the control in use; Enter in a PIN box starts nothing twice.
+- **Harlem music swings**, as described, and the left stocking is no longer drawn crossed over.
+- Tests: `tools/test/code-check.test.mjs`, `tools/e2e/code-check.test.mjs`.
+
 ## Join of v0.3.1 work with the v0.3.2 beta fixes (Dec 21, 2026, branch `claude-duet/20261221-runway-join-beta`; not merged, not a release)
 
 - The Dec 8 beta fixes (`claude/runway-beta-fixes-dec8`) had never reached the v0.3.1 work line, as the Dec 8 merge note warned. This branch joins them: content-0.1.1 with 0.1.0 kept, New York FA and FB as candidates (D32), Lagos held out of the beta screens (D33), and all the text fixes, on top of the career ladder, Design Studio, Alterations, prints, save format 2 and the Dec 19 Windows test-runner fix.

@@ -54,6 +54,11 @@ export class Store {
     return v.ok ? { valid: true, profile: v.profile } : { valid: false, error: v.error, reason: v.reason, timeout: v.timeout };
   }
 
+  // A check that could not finish says nothing about the save: it is never called damaged.
+  static unchecked(r) {
+    return !!r && !r.valid && (r.timeout || ['stale', 'timeout', 'worker', 'cancelled'].includes(r.reason));
+  }
+
   async listProfiles(options) {
     const out = [];
     if (!this.storage) return out;
@@ -69,6 +74,7 @@ export class Store {
       if (options?.signal?.aborted) return [];
       const { main, backup: bak } = await this.read(id, options);
       if (main && main.valid) out.push({ profileId: id, nickname: main.profile.nickname, hasPin: !!main.profile.pin, status: 'ok' });
+      else if (Store.unchecked(main) || (!bak?.valid && Store.unchecked(bak))) out.push({ profileId: id, nickname: bak?.valid ? bak.profile.nickname : null, hasPin: false, status: 'unchecked', error: (main || bak).error });
       else if (bak && bak.valid) out.push({ profileId: id, nickname: bak.profile.nickname, hasPin: !!bak.profile.pin, status: 'needs-backup', error: main ? main.error : 'missing' });
       else out.push({ profileId: id, nickname: null, hasPin: false, status: 'damaged', error: (main && main.error) || 'missing' });
     }
@@ -133,12 +139,32 @@ export class Store {
     if (!opened.ok) return opened;
     if (options?.signal?.aborted) { await this.close(); return {ok:false,reason:'cancelled'}; }
     const raw = this._get(keyMain(id)), loaded = await this._parse(raw, id, options);
-    if (!loaded?.valid) { await this.close(); return { ok: false, reason: loaded?.reason === 'cancelled' ? 'cancelled' : loaded?.timeout ? 'timeout' : 'damaged' }; }
+    if (!loaded?.valid) { await this.close(); return { ok: false, reason: loaded?.reason === 'cancelled' ? 'cancelled' : Store.unchecked(loaded) ? 'timeout' : 'damaged' }; }
     if (loaded.profile.pin && !(await checkPin(pin, loaded.profile.pin))) { await this.close(); return { ok: false, reason: 'pin' }; }
     if (options?.signal?.aborted) { await this.close(); return {ok:false,reason:'cancelled'}; }
     if (this.stale || this._get(keyMain(id)) !== raw) { await this.close(); return { ok: false, reason: 'stale' }; }
     this.lastSeq = loaded.profile.saveSeq;
     return { ok: true, profile: loaded.profile };
+  }
+
+  // A page that went to sleep gave up its profile. When the browser brings it back as it was, take the
+  // profile again, but only if the save is still the one this page last wrote or opened.
+  async resume(profile) {
+    const id = profile.profileId;
+    let opened = await this.open(id);
+    for (let i = 0; i < 15 && !opened.ok; i++) { // the browser may still be letting go of this page's own lock
+      await new Promise((r) => setTimeout(r, 100));
+      if (this.openId) return { ok: true };
+      opened = await this.open(id);
+    }
+    if (!opened.ok) return opened;
+    const raw = this._get(keyMain(id)), loaded = await this._parse(raw, id);
+    if (!loaded?.valid || loaded.profile.saveSeq !== profile.saveSeq || loaded.profile.writer !== profile.writer || this.stale || this._get(keyMain(id)) !== raw) {
+      await this.close();
+      return { ok: false, reason: 'stale' };
+    }
+    this.lastSeq = loaded.profile.saveSeq;
+    return { ok: true };
   }
 
   // Compensating transaction for the two localStorage records. Report partial mutation

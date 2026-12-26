@@ -13,6 +13,9 @@ import { credits, showLifecycleValid } from '../core/game.js';
 import { canonicalAlt } from '../content/alterations.js';
 
 export const MAX_TEXT_BYTES = 1_500_000;
+// A backup file wraps a save in more text, and a Save Code wraps that again, so a save that fits
+// always makes a backup that can come back. The save inside is still held to the limit above.
+export const MAX_IMPORT_BYTES = 3 * MAX_TEXT_BYTES;
 export const MAX_DEPTH = 12;
 const LIMITS = { shows: 400, attempts: 100, purchases: 40, lookbook: LOOKBOOK_SIZE, look: 20 };
 const UNSAFE = new Set(['__proto__', 'constructor', 'prototype']);
@@ -23,9 +26,9 @@ class Invalid extends Error {}
 const fail = (msg) => { throw new Invalid(msg); };
 
 // JSON.parse that refuses unsafe keys and excessive nesting.
-export function safeParse(text) {
+export function safeParse(text, max = MAX_TEXT_BYTES) {
   if (typeof text !== 'string') fail('not text');
-  if (text.length > MAX_TEXT_BYTES) fail('too large');
+  if (text.length > max) fail('too large');
   let obj;
   try {
     obj = JSON.parse(text, (k, v) => { if (UNSAFE.has(k)) fail(`unsafe key ${k}`); return v; });
@@ -331,13 +334,13 @@ export function encodeSaveCode(profile, gameVersion) {
 export function decodeImport(text) {
   try {
     if (typeof text !== 'string') fail('not text');
-    if (text.length > MAX_TEXT_BYTES) fail('this file is too large to be a save');
+    if (text.length > MAX_IMPORT_BYTES) fail('this file is too large to be a save');
     let trimmed = text.trim();
     if (trimmed.startsWith('RTT')) {
       if (!trimmed.startsWith(CODE_PREFIX)) fail('this Save Code comes from a newer or unknown version');
       trimmed = b64urlDecode(trimmed.slice(CODE_PREFIX.length).replace(/\s+/g, ''));
     }
-    const env = safeParse(trimmed);
+    const env = safeParse(trimmed, MAX_IMPORT_BYTES);
     keys(env, ['format', 'formatVersion', 'gameId', 'gameVersion', 'note', 'checksum', 'profile']);
     if (env.format !== BACKUP_FORMAT) fail('not a Runway Through Time backup');
     if (env.gameId !== GAME_ID) fail('a backup from a different game');

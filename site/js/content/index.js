@@ -8,7 +8,7 @@ import { legacyContent } from './history.js';
 
 export const CONTENT_VERSION = 'content-0.1.1';
 export const GAME_ID = 'runway-through-time';
-export const GAME_VERSION = '0.3.2';
+export const GAME_VERSION = '0.3.3';
 
 export const CONTENT = Object.freeze({
   version: CONTENT_VERSION,
@@ -33,6 +33,11 @@ export function contentFor(version) { return CONTENT_BY_VERSION[version]?.conten
 // Held themes stay in the code and in saves; the beta screens just don't offer them.
 export const HELD_THEMES = Object.freeze(['lagos']);
 export const themeInBeta = (theme) => !HELD_THEMES.includes(theme);
+// The Archive cards a player can see: a held theme's card shows only once they already have it.
+export const cardsShown = (unlocked = []) => CARD_ORDER.filter((id) => {
+  const b = BRIEF_ORDER.map((x) => BRIEFS[x]).find((x) => x.card === id);
+  return unlocked.includes(id) || !b || themeInBeta(b.theme);
+});
 export const BETA_THEMES = Object.freeze(Object.keys(THEMES).filter(themeInBeta));
 
 export { SWATCHES, ITEMS_BY_ID, ITEMS_LIST, RULES, BRIEFS, BRIEF_ORDER, THEMES, STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ECONOMY, CARDS, CARD_ORDER, ARCHIVE_NOTE };

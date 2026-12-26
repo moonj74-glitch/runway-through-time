@@ -2,7 +2,7 @@
 // (shown only after the result is saved).
 import { h, btn, svgEl, openDialog, toast } from '../dom.js';
 import { app, go, working, commit, topbar, retryPending, music, notSavedText } from '../app.js';
-import { BRIEFS, CONTENT, ITEMS_BY_ID, CARDS, ECONOMY } from '../../content/index.js';
+import { BRIEFS, CONTENT, ITEMS_BY_ID, CARDS, ECONOMY, themeInBeta } from '../../content/index.js';
 import { JUDGES, PERSONAS } from '../../content/cast.js';
 import { castPortrait } from '../../art/stage.js';
 import { findShow, judgeLook, normalizeLook, saveToLookbook, ownedItems, LOOKBOOK_SIZE, entitlement } from '../../core/game.js';
@@ -84,7 +84,7 @@ export function resultsScreen() {
   const texts = lines.map((l) => render(l, pron));
   const ww = whatWorked(lines);
   const fits = (id) => ITEMS_BY_ID[id].slot !== 'head' || headwearFits(id, p.avatar).ok;
-  const sg = suggest(attempt.look, brief, CONTENT, ownedItems(p).filter((id) => show.unlocked.includes(id)), fits);
+  const sg = suggest(attempt.look, brief, CONTENT, ownedItems(p).filter((id) => show.unlocked.includes(id) && (themeInBeta(ITEMS_BY_ID[id].theme) || ITEMS_BY_ID[id].theme === brief.theme)), fits); // only pieces the wardrobe offers
   const ines = sg.ok ? inesLine(sg.best, CONTENT, show.showId, attempt.n) : { text: 'No single-change suggestion found.', gain: 0 };
   const next = sg.ok && !sg.best ? inesNext(lines) : null;
   if (next) ines.text += ` ${next.text}`;

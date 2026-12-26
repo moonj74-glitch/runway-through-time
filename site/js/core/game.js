@@ -4,7 +4,7 @@
 import { score, placements, SCORER_VERSION, resolveLook, clothKey } from './scorer.js';
 import { fnv1a32, mulberry32 } from './hash.js';
 import { buildRival } from './rivals.js';
-import { CONTENT, CONTENT_VERSION, contentFor, BRIEFS, BRIEF_ORDER, STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ECONOMY, ITEMS_BY_ID } from '../content/index.js';
+import { CONTENT, CONTENT_VERSION, contentFor, BRIEFS, BRIEF_ORDER, STARTER, PURCHASE_ORDER, ARCHIVE_ORDER, ECONOMY, ITEMS_BY_ID, themeInBeta } from '../content/index.js';
 import { PERSONAS, RIVALS } from '../content/cast.js';
 import { RIVAL_HEADWEAR } from '../content/fit.js';
 import { canonicalAlt } from '../content/alterations.js';
@@ -444,8 +444,11 @@ export function houseRecord(profile, cardOrder = []) {
   const attempts = walked.flatMap((s) => s.attempts);
   const best = {};
   for (const s of walked) for (const a of s.attempts) if (!best[s.briefId] || a.result.total > best[s.briefId]) best[s.briefId] = a.result.total;
-  const purchasable = Object.values(PURCHASE_ORDER).flat();
-  const archive = Object.values(ARCHIVE_ORDER).flatMap((t) => t.items);
+  // Only what the game offers now is asked for: a held theme (Lagos in the beta) can't be walked or bought.
+  const offered = (byTheme) => Object.entries(byTheme).filter(([theme]) => themeInBeta(theme)).map(([, v]) => v);
+  const briefIds = Object.keys(BRIEFS).filter((id) => themeInBeta(BRIEFS[id].theme));
+  const purchasable = offered(PURCHASE_ORDER).flat();
+  const archive = offered(ARCHIVE_ORDER).flatMap((t) => t.items);
   const improved = walked.some((s) => s.attempts.length > 1 && Math.max(...s.attempts.slice(1).map((a) => a.result.total)) > s.attempts[0].result.total);
   const stats = {
     shows: walked.length,
@@ -457,7 +460,7 @@ export function houseRecord(profile, cardOrder = []) {
     unlockable: purchasable.length,
     archiveFound: archive.filter((id) => profile.owned[id]).length,
     archiveTotal: archive.length,
-    cardsRead: profile.cardsRead.length,
+    cardsRead: cardOrder.length ? profile.cardsRead.filter((id) => cardOrder.includes(id)).length : profile.cardsRead.length,
     cardsTotal: cardOrder.length,
   };
   const honors = [
@@ -465,7 +468,7 @@ export function houseRecord(profile, cardOrder = []) {
     { id: 'restyled', name: 'Second look', how: 'Restyle with Inés and beat your first walk in the same show.', got: improved },
     { id: 'first-place', name: 'Top of the room', how: 'Place first in a show.', got: stats.firsts > 0 },
     { id: 'perfect', name: 'A perfect 100', how: 'Score 100 on any brief.', got: attempts.some((a) => a.result.total === 100) },
-    { id: 'every-brief', name: 'Through time', how: 'Walk every brief at least once.', got: Object.keys(BRIEFS).every((id) => id in best) },
+    { id: 'every-brief', name: 'Through time', how: 'Walk every brief at least once.', got: briefIds.every((id) => id in best) },
     { id: 'lookbook', name: 'Full Lookbook', how: 'Fill all ten Lookbook pages.', got: stats.lookbook >= 10 },
     { id: 'reader', name: 'Archive reader', how: 'Read every Archive card.', got: cardOrder.length > 0 && cardOrder.every((c) => profile.cardsRead.includes(c)) },
     { id: 'collector', name: 'Full wardrobe', how: 'Unlock every piece in the shop.', got: stats.unlocked === stats.unlockable },

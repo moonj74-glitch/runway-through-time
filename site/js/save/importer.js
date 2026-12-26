@@ -26,8 +26,8 @@ function workerJob(message, { timeoutMs = IMPORT_TIMEOUT_MS, signal } = {}) {
       return;
     }
     worker.onmessage = (e) => settle(e.data);
-    worker.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); settle({ ok: false, error: 'The backup checker stopped unexpectedly. Nothing was changed.' }); };
-    timer = setTimeout(() => settle({ ok: false, error: 'Checking took too long, so it was stopped. Nothing was changed.', timeout: true }), timeoutMs);
+    worker.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); settle({ ok: false, reason: 'worker', error: 'The backup checker stopped unexpectedly. Nothing was changed.' }); };
+    timer = setTimeout(() => settle({ ok: false, reason: 'timeout', error: 'Checking took too long, so it was stopped. Nothing was changed.', timeout: true }), timeoutMs);
     try { worker.postMessage(message); } catch { settle({ ok: false, reason: 'worker', error: 'The backup checker could not start. Nothing was changed.' }); }
   });
   return { promise, cancel: () => settle && settle({ ok: false, error: 'Import cancelled. Nothing was changed.', cancelled: true }) };

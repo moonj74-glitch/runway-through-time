@@ -5,7 +5,7 @@ import { stageContent } from '../art/stage.js';
 import { BRIEFS, THEMES, ITEMS_BY_ID } from '../content/index.js';
 
 const W = 1080;
-const H = 1440;
+const PHOTO_H = 1440;
 
 function loadSvg(markup) {
   return new Promise((resolve, reject) => {
@@ -28,6 +28,28 @@ function wrap(ctx, text, maxW) {
   return lines;
 }
 
+// Every credit is drawn, whatever the look holds: one column, then smaller type, then two columns, and a
+// taller photo if even that is not enough.
+const CREDIT_ROOM = 172; // from the first credit line to the last
+export function creditLayout(ctx, credits) {
+  let best;
+  for (const [cols, size, step] of [[1, 22, 30], [1, 19, 25], [2, 19, 25], [2, 17, 22]]) {
+    ctx.font = `400 ${size}px system-ui, sans-serif`;
+    const width = (W - 96 - (cols - 1) * 32) / cols;
+    const blocks = credits.map((c) => wrap(ctx, c, width));
+    const total = blocks.reduce((n, b) => n + b.length, 0);
+    const columns = [[]];
+    for (const b of blocks) { // a credit is never split between the columns
+      if (columns.length < cols && columns[0].length && columns[0].length + b.length > Math.ceil(total / cols)) columns.push([]);
+      columns.at(-1).push(...b);
+    }
+    const rows = Math.max(...columns.map((c) => c.length));
+    best = { size, step, width, columns, extra: Math.max(0, (rows - 1) * step - CREDIT_ROOM) };
+    if (!best.extra) break;
+  }
+  return best;
+}
+
 export function exportCredits(look) {
   return look.map((e) => `${ITEMS_BY_ID[e.id].name}: ${ITEMS_BY_ID[e.id].credit}`);
 }
@@ -45,8 +67,10 @@ export async function lookPng({ look, avatar, briefId, theme: stageTheme, result
   const figure = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -56 240 536" width="${FIG_W}" height="${FIG_H}">${fig.svg}</svg>`;
   const canvas = document.createElement('canvas');
   canvas.width = W;
-  canvas.height = H;
   const ctx = canvas.getContext('2d');
+  const layout = creditLayout(ctx, exportCredits(look));
+  const H = PHOTO_H + layout.extra;
+  canvas.height = H;
   ctx.fillStyle = '#fbf7f1';
   ctx.fillRect(0, 0, W, H);
   const [bg, fg] = await Promise.all([loadSvg(stage), loadSvg(figure)]);
@@ -74,16 +98,9 @@ export async function lookPng({ look, avatar, briefId, theme: stageTheme, result
   ctx.font = '600 26px system-ui, sans-serif';
   ctx.fillStyle = '#23182b';
   ctx.fillText('Credits', 48, top + 270);
-  ctx.font = '400 22px system-ui, sans-serif';
+  ctx.font = `400 ${layout.size}px system-ui, sans-serif`;
   ctx.fillStyle = '#3b3140';
-  let y = top + 304;
-  for (const c of exportCredits(look)) {
-    for (const line of wrap(ctx, c, W - 96)) {
-      if (y > H - 64) break;
-      ctx.fillText(line, 48, y);
-      y += 30;
-    }
-  }
+  layout.columns.forEach((lines, c) => lines.forEach((line, i) => ctx.fillText(line, 48 + c * (layout.width + 32), top + 304 + i * layout.step)));
   ctx.font = '400 20px system-ui, sans-serif';
   ctx.fillStyle = '#7a6e80';
   ctx.fillText('Test build. Historical research checks are still open; scores are for playtesting.', 48, H - 30);

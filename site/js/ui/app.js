@@ -66,7 +66,8 @@ export function notSavedText(c) {
 export async function commit(next, label = 'your progress') {
   if(app.saving) { toast('Please wait for the current save.'); return {ok:false,reason:'busy'}; }
   app.saving=true;
-  try { return await commitReady(next,label); } finally { app.saving=false; }
+  app.savingPromise = commitReady(next, label);
+  try { return await app.savingPromise; } finally { app.saving = false; app.savingPromise = null; }
 }
 
 async function commitReady(next, label) {
@@ -190,12 +191,20 @@ export async function openProfile(id, { pin = null, signal } = {}) {
   return { ok: true };
 }
 
-export async function closeProfile() {
+// Returns false, with the profile still open, when a save that was being written turns out to have failed:
+// the banner then offers another try. `drop` closes it whatever happens (the profile is being deleted).
+export async function closeProfile({ drop = false } = {}) {
+  if (app.savingPromise) {
+    toast('Finishing your save…');
+    while (app.savingPromise) await app.savingPromise.catch(() => {});
+    if (!drop && !app.stale && app.pending && working() === app.pending.profile) return false;
+  }
   adoptProfile(null); // invalidate pending results before the first asynchronous boundary
   app.session = null;
   applySettings(defaultSettings());
   renderBanner();
   if (!app.memoryOnly && app.store) await app.store.close();
+  return true;
 }
 
 export function currentOpenShow() {
@@ -293,6 +302,14 @@ export async function boot(screens) {
   document.addEventListener('keydown', unlock, { capture: true });
   requestPersistence().then((r) => { app.persist = r; });
   window.addEventListener('pagehide', () => { if (app.store) app.store.close(); });
+  // Safari and Firefox can bring a page back exactly as it was. Its profile was given up above, so take it again.
+  window.addEventListener('pageshow', async (e) => {
+    if (!e.persisted || app.memoryOnly || !app.profile || app.stale) return;
+    while (app.savingPromise) await app.savingPromise.catch(() => {});
+    if (!app.profile || app.store.openId) return;
+    const r = await app.store.resume(app.profile);
+    if (!r.ok) showStale();
+  });
   go('title');
 }
 

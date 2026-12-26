@@ -10,20 +10,34 @@ class Element {
   setAttribute(){} addEventListener(){}
 }
 const banner=new Element();
+Element.prototype.remove=function(){};Element.prototype.querySelectorAll=()=>[];
 globalThis.Node=Element;
-globalThis.document={addEventListener(){},documentElement:new Element(),getElementById:id=>id==='banner-slot'?banner:null,
+globalThis.document={body:new Element(),querySelectorAll:()=>[],addEventListener(){},documentElement:new Element(),getElementById:id=>id==='banner-slot'?banner:null,
   createElement:()=>new Element(),createTextNode:text=>text};
 globalThis.matchMedia=()=>({matches:false});
 const {app,adoptProfile,commit,closeProfile,working,renderBanner}=await import('../../site/js/ui/app.js');
 const profile=id=>newProfile({profileId:id,nickname:'Synthetic',avatar:defaultAvatar(),settings:defaultSettings()});
-function reset(){app.memoryOnly=false;app.memoryProfiles=new Map();app.saving=false;app.stale=false;app.swWaiting=null;adoptProfile(null);banner.replaceChildren();}
+function reset(){app.memoryOnly=false;app.memoryProfiles=new Map();app.saving=false;app.stale=false;app.swWaiting=null;app.savingPromise=null;adoptProfile(null);banner.replaceChildren();}
 
-test('late persistent save results cannot recreate or expose a closed admission',async()=>{
+test('switching profile waits for the save being written, and a failed one keeps the profile open',async()=>{
+  for(const outcome of ['ok','quota']){
+    reset();const first=profile('p-first001');adoptProfile(first);
+    let finish,closed=0;app.store={write:()=>new Promise(r=>finish=r),close:async()=>{closed++;}};
+    const next={...first,nickname:'Pending'},save=commit(next),closing=closeProfile();
+    await new Promise(r=>setTimeout(r,20));assert.equal(app.profile,first,'not closed under the save');assert.equal(closed,0);
+    finish(outcome==='ok'?{ok:true,profile:next}:{ok:false,reason:outcome});
+    assert.equal((await save).ok,outcome==='ok');assert.equal(await closing,outcome==='ok');
+    if(outcome==='ok'){assert.equal(app.profile,null);assert.equal(closed,1);renderBanner();assert.equal(banner.children.length,0);}
+    else {assert.equal(working(),next);assert.equal(banner.children.length,1);assert.equal(closed,0);assert.equal(await closeProfile(),true,'a second Switch profile leaves');assert.equal(app.profile,null);}
+  }
+});
+
+test('late save results cannot recreate or expose a closed admission',async()=>{
   for(const outcome of ['ok','not-open','quota'])for(const reopen of [null,'p-second001','p-first001']){
     reset();const first=profile('p-first001');adoptProfile(first);
     let finish;app.store={write:()=>new Promise(r=>finish=r),close:async()=>{}};
     const save=commit({...first,nickname:'Private pending'});
-    await closeProfile();
+    adoptProfile(null);
     const second=reopen?profile(reopen):null;if(second)adoptProfile(second);
     finish(outcome==='ok'?{ok:true,profile:first}:{ok:false,reason:outcome});
     assert.equal((await save).reason,'not-open');
@@ -36,7 +50,7 @@ test('late memory validation cannot re-adopt a closed profile',async()=>{
   reset();app.memoryOnly=true;const first=profile('p-memory001');adoptProfile(first);
   let worker;globalThis.Worker=class {constructor(){worker=this;}postMessage(){}terminate(){}};
   const save=commit({...first,nickname:'Private pending'});
-  await closeProfile();worker.onmessage({data:{ok:true}});
+  adoptProfile(null);worker.onmessage({data:{ok:true}});
   assert.equal((await save).reason,'not-open');assert.equal(app.profile,null);
   assert.equal(app.pending,null);assert.equal(app.memoryProfiles.size,0);assert.equal(working(),null);
 });

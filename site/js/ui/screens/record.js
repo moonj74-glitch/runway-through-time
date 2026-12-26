@@ -2,13 +2,13 @@
 // pay thread, unlock anything or change a score.
 import { h } from '../dom.js';
 import { go, working, topbar, music } from '../app.js';
-import { BRIEFS, BRIEF_ORDER, CARD_ORDER, themeInBeta } from '../../content/index.js';
+import { BRIEFS, BRIEF_ORDER, cardsShown, themeInBeta } from '../../content/index.js';
 import { houseRecord } from '../../core/game.js';
 
 export function recordScreen() {
   const p = working();
   music('house');
-  const { stats, honors, career } = houseRecord(p, CARD_ORDER);
+  const { stats, honors, career } = houseRecord(p, cardsShown(p.cardsUnlocked));
   const got = honors.filter((x) => x.got).length;
   const stat = (label, value) => h('div', { class: 'stat' }, h('span', { class: 'stat-v' }, String(value)), h('span', { class: 'stat-l small muted' }, label));
   return h('div', {},

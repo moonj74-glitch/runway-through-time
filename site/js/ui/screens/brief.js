@@ -3,7 +3,7 @@ import { h, btn, svgEl, openDialog, toast } from '../dom.js';
 import { app, go, working, commit, topbar, music, rerender } from '../app.js';
 import { BRIEFS, THEMES, CARDS, REGION_NAMES } from '../../content/index.js';
 import { castPortrait, stageContent } from '../../art/stage.js';
-import { createShow, startShow, markCardRead } from '../../core/game.js';
+import { createShow, findShow, startShow, markCardRead } from '../../core/game.js';
 import { newId } from '../../save/store.js';
 import { speak } from '../../audio/speech.js';
 import { statusBadge } from './house.js';
@@ -40,6 +40,8 @@ export function briefScreen(_app, { briefId }) {
     if (!created.ok) { toast('The rivals couldn\'t be seated for this show.'); return; }
     const next = startShow(working(), created.show);
     await commit(next, 'the new show');
+    // The player may have left, or switched profile, while the show was being saved.
+    if (app.screen !== 'brief' || app.params.briefId !== briefId || !findShow(working(), showId)) return;
     app.session = { showId, look: [], undo: [], restyle: false, started: Date.now() };
     go('styling');
   };

@@ -176,7 +176,8 @@ export function playTheme(name) {
     while (nextTime < ctx.currentTime + 0.12) {
       const s = step % th.steps;
       const bar = Math.floor(step / th.steps);
-      const swingOffset = th.swing && s % 2 === 1 ? stepDur * th.swing : 0;
+      // the off-beat eighths are the ones a swung theme plays late
+      const swingOffset = th.swing && s % 4 === 2 ? stepDur * 2 * th.swing : 0;
       th.play(nextTime + swingOffset, s, bar);
       nextTime += stepDur;
       step++;

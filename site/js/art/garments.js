@@ -692,7 +692,7 @@ function stockings(rg, a, colors) {
     if (out.length < 2 || inn.length < 2) continue;
     const side = leg.knee.x > CX ? 1 : -1;
     const poly = [...out.map((p) => P(p.x + side * 0.4, Math.max(p.y, y0))), ...inn.reverse().map((p) => P(p.x - side * 0.4, Math.max(p.y, y0)))];
-    if (!leg.prosthetic) poly.splice(out.length, 0, P(leg.foot.cx + leg.foot.hw, leg.foot.bottom - 3), P(leg.foot.cx - leg.foot.hw, leg.foot.bottom - 3));
+    if (!leg.prosthetic) poly.splice(out.length, 0, P(leg.foot.cx + side * leg.foot.hw, leg.foot.bottom - 3), P(leg.foot.cx - side * leg.foot.hw, leg.foot.bottom - 3));
     parts.push(part('legwear', poly, colors[0], { opacity: 0.45, noSheen: true }));
   }
   return {

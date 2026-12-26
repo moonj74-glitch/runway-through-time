@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newProfile, createShow, startShow, commitAttempt, houseRecord, careerRank, dailyBriefId, saveToLookbook, ownedItems } from '../../site/js/core/game.js';
-import { CONTENT, BRIEFS, BRIEF_ORDER, STARTER, CARD_ORDER, PURCHASE_ORDER } from '../../site/js/content/index.js';
+import { CONTENT, BRIEFS, BRIEF_ORDER, STARTER, CARD_ORDER, PURCHASE_ORDER, BETA_THEMES } from '../../site/js/content/index.js';
 import { defaultAvatar, defaultSettings } from '../../site/js/content/identity.js';
 import { searchLooks } from '../lib/search.mjs';
 
@@ -21,7 +21,7 @@ const looks = Object.fromEntries(BRIEF_ORDER.map((id) => [id, searchLooks(BRIEFS
 test('a new profile has an empty record and no honors', () => {
   const { stats, honors } = houseRecord(fresh(), CARD_ORDER);
   assert.deepEqual({ shows: stats.shows, walks: stats.walks, firsts: stats.firsts, lookbook: stats.lookbook, unlocked: stats.unlocked }, { shows: 0, walks: 0, firsts: 0, lookbook: 0, unlocked: 0 });
-  assert.equal(stats.unlockable, Object.values(PURCHASE_ORDER).flat().length);
+  assert.equal(stats.unlockable, BETA_THEMES.flatMap((t) => PURCHASE_ORDER[t]).length, 'held themes are not asked for');
   assert.equal(stats.cardsTotal, CARD_ORDER.length);
   assert.equal(honors.length, 8);
   assert.ok(honors.every((h) => !h.got));

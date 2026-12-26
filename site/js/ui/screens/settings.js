@@ -150,7 +150,7 @@ export function settingsScreen() {
           }
           if (!(await confirmDialog({ title: 'Delete this profile?', text: 'Its shows, thread, wardrobe and Lookbook leave this device. Download a backup first if you might want them.', yes: 'Delete', danger: true }))) return;
           const id = p.profileId;
-          await closeProfile();
+          await closeProfile({ drop: true });
           if (app.memoryOnly) app.memoryProfiles.delete(id); else app.store.remove(id);
           go('profiles');
         }, { class: 'btn danger', id: 'delete-profile' })),
