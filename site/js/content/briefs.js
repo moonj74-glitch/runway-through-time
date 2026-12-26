@@ -94,7 +94,7 @@ export const BRIEFS = Object.freeze({
     ],
     observations: [
       'In one documented Lowe ball gown the petticoat belongs to the dress. It\'s hooked and snapped inside, not a separate piece.',
-      'Nobody has found the glove rules for these years written down, so I won\'t pretend to grade gloves.',
+      'Etiquette writers of these years did print glove rules, but this game hasn\'t checked them, so I won\'t grade gloves.',
     ],
     flags: ['Test candidate: item records were checked against the museums on Dec 8, 2026 (decision D32).', 'Most New York pieces are documented as made in New York; where they were worn is not recorded.'],
   }),

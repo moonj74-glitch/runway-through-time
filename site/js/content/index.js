@@ -8,7 +8,7 @@ import { legacyContent } from './history.js';
 
 export const CONTENT_VERSION = 'content-0.1.1';
 export const GAME_ID = 'runway-through-time';
-export const GAME_VERSION = '0.3.3';
+export const GAME_VERSION = '0.3.4';
 
 export const CONTENT = Object.freeze({
   version: CONTENT_VERSION,

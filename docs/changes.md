@@ -1,5 +1,9 @@
 # Change notes
 
+## v0.3.4 (December 26, 2026, branch `claude/20261226-runway-facts`; not merged, not a release)
+
+One wording, from the fact check of December 26 (Claude, Opus 5.6, claude-opus-5-6). The New York brief said that nobody has found the glove rules of 1953 to 1958 written down. They were: Emily Post and Amy Vanderbilt printed them. The brief now says that this game has not checked them, which is why it does not grade gloves. The save format and the grading have not changed.
+
 ## v0.3.3 (December 26, 2026, branch `claude/20261226-runway-code-check`; not merged, not a release)
 
 Claude, Opus 5.6 (claude-opus-5-6). Repairs from the December 26 code check. No save-format, scorer or content-version change.
