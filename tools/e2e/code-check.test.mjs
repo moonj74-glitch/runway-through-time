@@ -59,7 +59,7 @@ test('a restored save brings its settings with it at once', { timeout: 60000 }, 
 test('Inés only names pieces the wardrobe offers', { timeout: 60000 }, () => start(async (page) => {
   const held = ITEMS_LIST.filter((i) => i.theme === 'lagos').map((i) => i.id); await startBrief(page, 'HA'); await equip(page, OTHER); await page.click('#walk'); await page.waitForSelector('#to-judges');
   const asked = await app(page, async (m, ids) => { const p = structuredClone(m.app.profile); const show = p.shows.at(-1); show.unlocked = [...show.attempts.at(-1).look.map((e) => e.id), ...ids]; for (const id of ids) p.owned[id] = { via: 'purchase' }; m.app.profile = p; m.go('results'); return document.getElementById('app').textContent; }, held);
-  for (const id of held) assert.ok(!asked.includes(ITEMS_BY_ID[id].name), ITEMS_BY_ID[id].name);
+  for (const id of held) assert.ok(!asked.toLowerCase().includes(ITEMS_BY_ID[id].name.toLowerCase()), ITEMS_BY_ID[id].name);
 }));
 test('a photo names the credit of every piece worn', { timeout: 60000 }, () => start(async (page) => {
   const look = []; for (const i of ITEMS_LIST) if (!look.some((e) => ITEMS_BY_ID[e.id].slot === i.slot) && i.slot !== 'dress') look.push({ id: i.id, cw: i.colorways[0].id }); assert.ok(look.length >= 9);
