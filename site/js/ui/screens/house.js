@@ -1,7 +1,7 @@
 // The House of Time: choose a brief, visit the wardrobe shop, Lookbook, Archive, avatar and settings.
 import { h, btn, openDialog, svgEl } from '../dom.js';
 import { stageContent } from '../../art/stage.js';
-import { app, go, working, topbar, closeProfile, music } from '../app.js';
+import { app, go, working, topbar, closeProfile, music, waitForSave } from '../app.js';
 import { BRIEFS, BRIEF_ORDER, THEMES, themeInBeta } from '../../content/index.js';
 import { openShow, bestAttempt, careerRank, dailyBriefId } from '../../core/game.js';
 
@@ -75,7 +75,19 @@ export function houseScreen() {
         btn('How a show works', howToPlay, { class: 'btn secondary', id: 'how-to-play-first' })) : null,
       open ? h('div', { class: 'card' },
         h('p', {}, `Your ${BRIEFS[open.briefId].title} show is still open.`),
-        btn('Continue the show', () => { app.session = { showId: open.showId, look: open.attempts.length ? open.attempts.at(-1).look.map((e) => ({ ...e })) : [], undo: [], restyle: open.attempts.length > 0 }; go('styling'); }, { id: 'continue-show' }),
+        btn('Continue the show', async event => {
+          const button = event.currentTarget;
+          if (app.saving) await waitForSave();
+          if (!button.isConnected || app.screen !== 'house' || !working()) return;
+          const latest = openShow(working());
+          if (latest?.showId !== open.showId) { go('house'); return; }
+          if (app.session?.showId !== open.showId || !app.session.resumeDraft) {
+            app.session = { showId: latest.showId, look: latest.attempts.at(-1)?.look.map(e => ({ ...e })) || [],
+              undo: [], restyle: latest.attempts.length > 0 };
+          }
+          app.session.resumeDraft = false;
+          go('styling');
+        }, { id: 'continue-show' }),
         // after an interruption (a reload or a closed tab during the walk) the judges were never seen
         open.attempts.length ? btn('See the judges for your last walk', () => {
           const last = open.attempts.at(-1);

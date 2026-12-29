@@ -333,7 +333,7 @@ export function stylingScreen() {
 
   paint();
   setTimeout(startTimer, 0);
-  const top = topbar(brief.title, { back: () => { stopTimer(); go('house'); } });
+  const top = topbar(brief.title, { back: () => { stopTimer(); s.resumeDraft = !app.busy; go('house'); } });
   top.append(timerEl);
   return h('div', {},
     top,
