@@ -244,6 +244,7 @@ export function stylingScreen() {
     if (app.saving) { toast('Please wait for the current save.'); return; }
     const st = lookStatus(s.look);
     if (!st.ok) { toast(st.text); return; }
+    const admission = app.admission;
     app.busy = true;
     walkBtn.disabled = true;
     stopTimer();
@@ -256,12 +257,19 @@ export function stylingScreen() {
     }
     let saved = { ok: true };
     if (!r.duplicate) saved = await commit(r.profile, 'this result');
+    if (app.admission !== admission) return;
+    app.busy = false;
+    if (app.session !== s) return;
+    const stored = findShow(working(), s.showId)?.attempts.find(a => a.n === r.attempt.n);
+    if (!stored) {
+      if (app.screen === 'styling') paint();
+      return;
+    }
     s.lastAttemptN = r.attempt.n;
     s.lastEvents = r.duplicate ? null : r.events;
     s.saved = saved.ok;
     s.duplicate = r.duplicate;
     s.timerLeft = null; // a Restyle starts with a full timer
-    app.busy = false;
     // The player may have left, or switched profile, while the walk was being saved.
     if (app.session !== s || app.screen !== 'styling') return;
     go('runway');

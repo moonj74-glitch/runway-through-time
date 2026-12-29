@@ -1,7 +1,7 @@
 // App state and flow. New state is built in memory, written, and adopted only after the write is verified.
 // If a write fails, the result stays pending in memory with a banner and a retry; nothing is shown as paid.
 import { Store, requestPersistence, newId } from '../save/store.js';
-import { validateProfile, encodeBackup, encodeSaveCode } from '../save/validate.js';
+import { validateProfile, encodeBackup, encodeSaveCode, MAX_TEXT_BYTES } from '../save/validate.js';
 import { checkPin } from '../save/pin.js';
 import { validateInWorker } from '../save/importer.js';
 import { closeStaleShows, newProfile, openShow } from '../core/game.js';
@@ -92,7 +92,10 @@ async function commitReady(next, label) {
   if (app.memoryOnly) {
     const checked = await validateInWorker(next);
     if (!current()) return {ok:false,reason:'not-open'};
-    if (!checked.ok) { toast('This change could not be saved safely.'); return {ok:false,reason:'invalid'}; }
+    if (!checked.ok || JSON.stringify(next).length > MAX_TEXT_BYTES) {
+      toast('This change could not be saved safely.');
+      return {ok:false,reason:'invalid'};
+    }
     app.profile = next;
     app.memoryProfiles.set(next.profileId, next);
     app.pending = null;
@@ -110,6 +113,12 @@ async function commitReady(next, label) {
   if (res.reason === 'stale') {
     showStale();
     return { ok: false, reason: 'stale' };
+  }
+  // A rejected snapshot cannot be repaired by retrying or exporting it.
+  // Retain any earlier, valid pending snapshot rather than replacing it.
+  if (res.reason === 'invalid' || res.reason === 'not-open' || JSON.stringify(next).length > MAX_TEXT_BYTES) {
+    toast('This change could not be saved safely.');
+    return { ok: false, reason: res.reason === 'not-open' ? 'not-open' : 'invalid' };
   }
   app.pending = { profile: next, label, reason: res.reason };
   renderBanner();

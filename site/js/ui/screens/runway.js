@@ -71,6 +71,10 @@ export function runwayScreen() {
   const brief = BRIEFS[show.briefId];
   music(brief.theme);
   const attempt = show.attempts.find((a) => a.n === s.lastAttemptN);
+  if (!attempt) {
+    setTimeout(() => { if (app.screen === 'runway' && app.session === s) go('house'); }, 0);
+    return h('div');
+  }
   const models = [
     ...show.rivals.map((rv, i) => { const r = rivalById(rv.castId); return { avatar: rivalAvatar(r), look: rv.look, label: `${r.name}, ${PERSONAS[i].name}`, name: r.name, persona: PERSONAS[i].name, line: r.line }; }),
     { avatar: { ...p.avatar }, look: attempt.look, label: 'You', name: p.nickname, persona: 'for the House of Time', line: null },
