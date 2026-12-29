@@ -38,6 +38,7 @@ export function avatarScreen(_app, params) {
   };
   const toggle = (title, key) => {
     const b = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!draft[key]) }, draft[key] ? 'On' : 'Off');
+    b.setAttribute('aria-label', title);
     b.addEventListener('click', () => { draft[key] = !draft[key]; b.setAttribute('aria-pressed', String(draft[key])); b.textContent = draft[key] ? 'On' : 'Off'; paint(); });
     return h('div', { class: 'switch' }, h('span', {}, title), b);
   };

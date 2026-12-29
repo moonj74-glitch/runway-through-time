@@ -40,6 +40,7 @@ function choice(label, key, options) {
 function toggle(label, key) {
   const s = working().settings;
   const b = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!s[key]), id: `set-${key}` }, s[key] ? 'On' : 'Off');
+  b.setAttribute('aria-label', label);
   b.addEventListener('click', async () => { await updateSettings((st) => { st[key] = !st[key]; }); rerender(); });
   return h('div', { class: 'switch' }, h('span', {}, label), b);
 }
