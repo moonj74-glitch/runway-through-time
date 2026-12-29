@@ -294,7 +294,8 @@ export async function boot(screens) {
   app.screens = screens;
   app.store = new Store({ onStale: () => showStale() });
   const probe = app.store.probe();
-  app.memoryOnly = !probe.ok;
+  // Exhausted capacity need not make existing readable profiles disappear.
+  app.memoryOnly = !probe.ok && !(probe.reason === 'quota' && app.store.hasSaveKeys());
   app.storageProblem = probe.ok ? null : probe.reason;
   applySettings(defaultSettings());
   const unlock = () => unlockAudio();

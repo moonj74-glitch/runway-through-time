@@ -50,6 +50,15 @@ export class Store {
     try { return this.storage ? this.storage.getItem(key) : UNREADABLE; } catch { return UNREADABLE; }
   }
 
+  hasSaveKeys() {
+    try {
+      for (let i = 0; i < this.storage.length; i++) {
+        if (/^rtt1:(profile|backup):p-[a-z0-9]+$/.test(this.storage.key(i))) return true;
+      }
+    } catch { /* inaccessible origin */ }
+    return false;
+  }
+
   _pair(id) {
     const mainRaw = this._get(keyMain(id)), backupRaw = this._get(keyBackup(id));
     return mainRaw === UNREADABLE || backupRaw === UNREADABLE ? null : { mainRaw, backupRaw };

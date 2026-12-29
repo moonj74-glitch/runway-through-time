@@ -1,7 +1,7 @@
 // Judging and results: four scores and four lines, placements, What worked, Inés's Try this, and rewards
 // (shown only after the result is saved).
 import { h, btn, svgEl, openDialog, toast } from '../dom.js';
-import { app, go, working, commit, topbar, retryPending, music, notSavedText } from '../app.js';
+import { app, go, working, commit, topbar, retryPending, music, notSavedText, rerender } from '../app.js';
 import { BRIEFS, CONTENT, ITEMS_BY_ID, CARDS, ECONOMY, themeInBeta } from '../../content/index.js';
 import { JUDGES, PERSONAS } from '../../content/cast.js';
 import { castPortrait } from '../../art/stage.js';
@@ -111,15 +111,23 @@ export function resultsScreen() {
   // One Lookbook save at a time: the button rests while it is written, so a quick second tap
   // can neither be refused with a confusing message nor save the look twice.
   let saveBtn = null;
+  const admission = app.admission;
+  async function storeLook(profile, success) {
+    const c = await commit(profile, 'your Lookbook');
+    if (app.admission !== admission || app.stale) return;
+    // A player can reach the Lookbook before the worker finishes. Update only
+    // that still-open screen, without navigating back from anywhere else.
+    if (app.screen === 'lookbook' && (c.ok || app.pending?.profile === profile)) rerender();
+    const msg = c.ok ? success : notSavedText(c);
+    if (msg) toast(msg);
+  }
   const saveLook = async () => {
     if (app.saving) return;
     const res = saveToLookbook(working(), { showId: show.showId, attemptN: attempt.n, avatar: p.avatar });
     if (res.ok) {
       if (saveBtn) saveBtn.disabled = true;
       try {
-        const c = await commit(res.profile, 'your Lookbook');
-        const msg = c.ok ? 'Saved to your Lookbook.' : notSavedText(c);
-        if (msg) toast(msg);
+        await storeLook(res.profile, 'Saved to your Lookbook.');
       } finally { if (saveBtn) saveBtn.disabled = false; }
       return;
     }
@@ -131,9 +139,7 @@ export function resultsScreen() {
           d.close();
           const again = saveToLookbook(working(), { showId: show.showId, attemptN: attempt.n, avatar: p.avatar }, e.id);
           if (!again.ok) { toast('That Lookbook entry changed. Please try again.'); return; }
-          const c = await commit(again.profile, 'your Lookbook');
-          const msg = c.ok ? 'Replaced in your Lookbook.' : notSavedText(c);
-          if (msg) toast(msg);
+          await storeLook(again.profile, 'Replaced in your Lookbook.');
         }, { class: 'btn secondary' }));
       }
     }
