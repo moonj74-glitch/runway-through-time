@@ -1,9 +1,9 @@
 // A brief: Odette introduces the place, years, occasion and creative invitation. No timer runs here.
 import { h, btn, svgEl, openDialog, toast } from '../dom.js';
-import { app, go, working, commit, topbar, music, rerender } from '../app.js';
+import { app, go, working, commit, topbar, music, rerender, waitForSave } from '../app.js';
 import { BRIEFS, THEMES, CARDS, REGION_NAMES } from '../../content/index.js';
 import { castPortrait, stageContent } from '../../art/stage.js';
-import { createShow, findShow, startShow, markCardRead } from '../../core/game.js';
+import { createShow, findShow, startShow, markCardRead, canStartShow } from '../../core/game.js';
 import { newId } from '../../save/store.js';
 import { speak } from '../../audio/speech.js';
 import { statusBadge } from './house.js';
@@ -33,18 +33,32 @@ export function briefScreen(_app, { briefId }) {
   const b = BRIEFS[briefId];
   music(b.theme);
   const where = `${b.regions.map((r) => REGION_NAMES[r]).join(' and ')}, ${b.fromYear}–${b.toYear}`;
+  const admission = app.admission;
+  const route = app.params;
+  const current = () => app.admission === admission && app.params === route &&
+    app.screen === 'brief' && !app.stale && startButton.isConnected;
   const start = async () => {
-    if(app.saving)return;
+    startButton.disabled = true;
+    try {
+      await waitForSave();
+      if (!current() || !canStartShow(working())) return;
+      await begin();
+    } finally {
+      if (current()) startButton.disabled = !canStartShow(working());
+    }
+  };
+  async function begin() {
     const showId = newId('s', 8);
     const created = createShow(working(), briefId, showId);
     if (!created.ok) { toast('The rivals couldn\'t be seated for this show.'); return; }
     const next = startShow(working(), created.show);
     await commit(next, 'the new show');
     // The player may have left, or switched profile, while the show was being saved.
-    if (app.screen !== 'brief' || app.params.briefId !== briefId || !findShow(working(), showId)) return;
+    if (!current() || !findShow(working(), showId)) return;
     app.session = { showId, look: [], undo: [], restyle: false, started: Date.now() };
     go('styling');
-  };
+  }
+  const startButton = btn('Start styling', start, { class: 'btn big', id: 'start-styling', disabled: !canStartShow(working()) });
   return h('div', {},
     topbar(b.title, { back: () => go('house') }),
     h('main', { class: 'screen' },
@@ -63,5 +77,5 @@ export function briefScreen(_app, { briefId }) {
       b.status === 'preview' ? h('div', { class: 'notice warn' }, h('strong', {}, 'Preview brief. '), 'You can play it fully, but rewards are held while these research checks are open:', h('ul', {}, b.flags.map((f) => h('li', { class: 'small' }, f.replace(/^Preview: /, ''))))) : h('p', { class: 'notice small' }, 'Test candidate: rewards are paid in this test build. Research checks are still open, so nothing here is final.'),
       h('div', { class: 'row' },
         btn('Learn more', () => showCard(b.card), { class: 'btn secondary', id: 'learn-more' }),
-        btn('Start styling', start, { class: 'btn big', id: 'start-styling' }))));
+        startButton)));
 }
