@@ -296,9 +296,15 @@ export function rerender() {
   const root = document.getElementById('app');
   const fn = app.screens[app.screen];
   if (!root || !fn) return;
+  const focusId = app.screen === 'settings' && root.contains(document.activeElement)
+    ? document.activeElement.id : '';
   const el = fn(app, app.params);
   root.replaceChildren(el);
   renderBanner();
+  if (focusId) {
+    const replacement = document.getElementById(focusId);
+    if (replacement && root.contains(replacement)) replacement.focus();
+  }
   const heading = root.querySelector('h1, h2');
   if (heading && !root.contains(document.activeElement)) {
     heading.setAttribute('tabindex', '-1');
