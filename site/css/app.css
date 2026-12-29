@@ -305,7 +305,8 @@ input[type="range"] { accent-color: var(--plum); }
   .look-bar .mini-status { flex: 1; margin: 0; min-width: 0; }
   .look-bar .mini-status.ok { color: #1e6b3a; font-weight: 650; }
   .look-bar .btn { flex: none; }
-  .styling, .avatar-layout { padding-bottom: 110px; }
+  html:has(.look-bar:not([hidden])) { scroll-padding-bottom: calc(124px + var(--safe-b)); }
+  .styling, .avatar-layout { padding-bottom: calc(124px + var(--safe-b)); }
   body:has(.look-bar:not([hidden])) .toast { bottom: calc(118px + var(--safe-b)); }
 }
 

@@ -153,10 +153,28 @@ export function lookBar(preview, { id, figureLabel, action, status = false }) {
     onclick: () => preview.scrollIntoView({ behavior: document.documentElement.classList.contains('reduce-motion') ? 'auto' : 'smooth', block: 'center' }) });
   const line = status ? h('p', { class: 'mini-status small' }) : h('span', { class: 'mini-status' });
   const bar = h('div', { class: 'look-bar', id, hidden: true }, fig, line, action);
+  // Native focus scrolling doesn't account for sticky and fixed overlays.
+  function reveal() {
+    const target = document.activeElement;
+    if (!bar.isConnected || !target?.closest('.styling, .avatar-layout') || !target.matches(':focus-visible')) return;
+    const rect = target.getBoundingClientRect();
+    const top = (document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) + 6;
+    const bottom = (bar.offsetHeight ? bar.getBoundingClientRect().top : window.innerHeight) - 6;
+    if (rect.bottom > bottom) window.scrollBy(0, rect.bottom - bottom);
+    else if (rect.top < top) window.scrollBy(0, rect.top - top);
+  }
+  setTimeout(() => {
+    if (!bar.isConnected) return;
+    bar.closest('main')?.addEventListener('focusin', () => {
+      reveal();
+      requestAnimationFrame(reveal);
+    });
+  }, 0);
   if (typeof IntersectionObserver === 'function') {
     const io = new IntersectionObserver(([e]) => {
       if (!document.body.contains(preview)) { io.disconnect(); return; }
       bar.hidden = e.isIntersecting;
+      if (!bar.hidden) requestAnimationFrame(reveal);
     }, { threshold: 0.15 });
     setTimeout(() => io.observe(preview), 0);
   }
