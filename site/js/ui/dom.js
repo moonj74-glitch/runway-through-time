@@ -48,6 +48,12 @@ export function toast(text, ms = 2600) {
 
 let lastPointerDown = 0;
 const openDialogs = [];
+// Include the skip link and recovery banner, not just the main screen.
+function syncModalFocus() {
+  const top = openDialogs.at(-1);
+  for (const el of document.querySelectorAll('#app, #banner-slot, body > a')) el.inert = !!top;
+  for (const dialog of openDialogs) dialog.el.inert = dialog !== top;
+}
 document.addEventListener('pointerdown', () => { lastPointerDown = performance.now(); }, true);
 document.addEventListener('click', (e) => {
   const top = openDialogs[openDialogs.length - 1];
@@ -75,10 +81,13 @@ export function openDialog({ title, body, actions = [], onClose, label, wide = f
   const rec = { el: overlay, openedAt: performance.now(), close };
   function close(result) {
     const i = openDialogs.indexOf(rec);
-    if (i >= 0) openDialogs.splice(i, 1);
+    if (i < 0) return;
+    const wasTop = i === openDialogs.length - 1;
+    openDialogs.splice(i, 1);
     overlay.remove();
+    syncModalFocus();
     document.removeEventListener('keydown', onKey, true);
-    if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus();
+    if (wasTop && prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus();
     if (onClose) onClose(result);
     document.dispatchEvent(new CustomEvent('rtt-dialog', { detail: { open: openDialogs.length > 0 } }));
   }
@@ -96,7 +105,7 @@ export function openDialog({ title, body, actions = [], onClose, label, wide = f
       if (!f.length) return;
       const first = f[0];
       const last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (e.shiftKey && (document.activeElement === first || !f.includes(document.activeElement))) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
   }
@@ -104,6 +113,7 @@ export function openDialog({ title, body, actions = [], onClose, label, wide = f
   overlay.addEventListener('click', (e) => { if (e.target === overlay && dismissable) close(null); });
   document.body.append(overlay);
   openDialogs.push(rec);
+  syncModalFocus();
   document.dispatchEvent(new CustomEvent('rtt-dialog', { detail: { open: true } }));
   heading.focus();
   return { close, box };
