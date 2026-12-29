@@ -132,12 +132,21 @@ async function newProfileDialog() {
 }
 
 export async function runImport(text, { after } = {}) {
+  const admission = app.admission;
+  const initial = app.profile;
+  const unchanged = () => !app.saving && !app.pending && !app.stale &&
+    app.admission === admission && app.profile === initial;
+  if (!unchanged()) {
+    toast(app.pending ? 'Not saved yet. Try again from the banner.' : 'Please wait for the current save.');
+    return;
+  }
   if (text.length > MAX_IMPORT_BYTES) { toast('That file is too large to be a save. Nothing was changed.'); return; }
   const cancelBtn = h('p', { class: 'small muted' }, 'Checking the backup…');
   const job = importInWorker(text);
   const wait = openDialog({ title: 'Checking', body: cancelBtn, actions: [{ label: 'Cancel', value: 'cancel' }], onClose: (v) => { if (v !== 'done') job.cancel(); } });
   const res = await job.promise;
   wait.close('done');
+  if (!unchanged()) return;
   if (!res.ok) {
     openDialog({ title: 'This backup wasn\'t restored', body: h('div', {}, h('p', {}, res.error.charAt(0).toUpperCase() + res.error.slice(1) + '.'), h('p', { class: 'small muted' }, 'Your existing saves were not touched.')), actions: [{ label: 'OK', kind: '' }] });
     return;
@@ -157,6 +166,7 @@ export async function runImport(text, { after } = {}) {
     ? () => app.memoryProfiles.get(s.profileId) === prior
     : app.store.watchDestination(s.profileId);
   const existing = (await listProfiles()).find((p) => p.profileId === s.profileId);
+  if (!unchanged()) return;
   if (existing?.status === 'unchecked') {
     toast('This save could not be checked just now. It was kept; please try again.');
     return;
@@ -167,7 +177,7 @@ export async function runImport(text, { after } = {}) {
     existing ? `This replaces the profile "${existing.nickname}" on this device as a whole snapshot. It keeps that profile's own PIN setting.` : 'This adds it as a new profile on this device.',
   ];
   const ok = await confirmDialog({ title: 'Restore this backup?', text: lines, yes: existing ? 'Replace and restore' : 'Restore', danger: !!existing });
-  if (!ok) return;
+  if (!ok || !unchanged()) return;
   const wasOpen = app.profile && app.profile.profileId === s.profileId;
   if (!app.memoryOnly && !wasOpen) {
     const o = await app.store.open(s.profileId);
@@ -189,6 +199,7 @@ export async function runImport(text, { after } = {}) {
     if (pin === null) { await release(); return; }
   }
   const authorized = await authorizeReplacement(res.profile, destination, pin);
+  if (!unchanged()) { await release(); return; }
   if (!authorized.ok) { await release(); toast('That PIN didn\'t match. Nothing was changed.'); return; }
   if (app.memoryOnly) {
     if (app.memoryProfiles.get(s.profileId) !== destination) { toast('That profile changed. Please try again.'); return; }
