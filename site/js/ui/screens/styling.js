@@ -1,6 +1,6 @@
 // Styling and Restyle (Inés hosts Restyle). Tap to equip; the wardrobe never shows scoring tags.
 import { h, btn, svgEl, openDialog, toast, announce, dots, dialogOpen, lookBar } from '../dom.js';
-import { app, go, working, commit, topbar, music, retryPending } from '../app.js';
+import { app, go, working, commit, topbar, music, retryPending, waitForSave } from '../app.js';
 import { BRIEFS, ITEMS_BY_ID, SLOT_ORDER, SLOT_LABELS, REGION_NAMES, CONTENT, themeInBeta } from '../../content/index.js';
 import { figureSvg, colorsFor } from '../../art/render.js';
 import { castPortrait, stageContent } from '../../art/stage.js';
@@ -237,11 +237,19 @@ export function stylingScreen() {
   const undoBtn = btn('Undo', () => { if (!s.undo.length) return; s.look = s.undo.pop(); announce('Undone.'); paint(); }, { class: 'btn secondary small', id: 'undo' });
   const clearBtn = btn('Clear', () => change(() => []), { class: 'btn secondary small', id: 'clear' });
 
+  let waiting = false;
   async function walk() {
+    if (waiting || app.busy) return;
+    if (app.saving) {
+      waiting = true;
+      const admission = app.admission;
+      const draft = s.look;
+      await waitForSave();
+      waiting = false;
+      if (app.admission !== admission || app.screen !== 'styling' || app.session !== s ||
+          !walkBtn.isConnected || s.look !== draft || app.stale || dialogOpen()) return;
+    }
     if (app.busy) return;
-    // Another save is still being written (a setting, an Archive card): walking now would be
-    // refused as busy and the result kept nowhere, so wait for it instead.
-    if (app.saving) { toast('Please wait for the current save.'); return; }
     const st = lookStatus(s.look);
     if (!st.ok) { toast(st.text); return; }
     const admission = app.admission;
