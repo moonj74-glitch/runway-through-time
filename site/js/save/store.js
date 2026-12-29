@@ -122,6 +122,7 @@ export class Store {
     } else {
       const now = Date.now();
       const lease = this._lease(id);
+      if (lease === UNREADABLE) return { ok: false, reason: 'blocked' };
       if (lease && lease.sessionId !== this.sessionId && now - lease.ts < LEASE_MS) return { ok: false, reason: 'other-tab' };
       this._writeLease(id);
       await new Promise((r) => setTimeout(r, 80));
@@ -193,6 +194,11 @@ export class Store {
     try { before = keys.map(k => this.storage.getItem(k)); } catch { return { ok: false, reason: 'blocked' }; }
     // Compare the very bytes used for rollback, not a separate earlier read.
     if (expected && (expected.mainRaw !== before[0] || expected.backupRaw !== before[1])) return { ok: false, reason: 'stale' };
+    if (!this.locks && this._heartbeat && this.openId === id) {
+      const lease = this._lease(id);
+      if (lease === UNREADABLE) return { ok: false, reason: 'blocked' };
+      if (lease?.sessionId !== this.sessionId) return { ok: false, reason: 'stale' };
+    }
     const desired = [text, nextBackup === undefined ? before[1] : nextBackup];
     const put = (key, value) => value === null ? this.storage.removeItem(key) : this.storage.setItem(key, value);
     const matches = values => { try { return keys.every((k,i) => this.storage.getItem(k) === values[i]); } catch { return false; } };
@@ -209,7 +215,9 @@ export class Store {
   }
 
   _lease(id) {
-    try { return JSON.parse(this._get(keyLease(id)) || 'null'); } catch { return null; }
+    const raw = this._get(keyLease(id));
+    if (raw === UNREADABLE) return UNREADABLE;
+    try { return JSON.parse(raw || 'null'); } catch { return null; }
   }
 
   _writeLease(id) {
@@ -220,6 +228,7 @@ export class Store {
   // that tab's now: this one stops, and leaves the other tab's lease alone.
   _renewLease(id) {
     const lease = this._lease(id);
+    if (lease === UNREADABLE) return;
     if (lease && lease.sessionId !== this.sessionId) {
       clearInterval(this._heartbeat);
       if (this.openId === id && !this.stale) this._markStale();
