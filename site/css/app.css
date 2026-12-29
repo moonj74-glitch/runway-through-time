@@ -52,7 +52,11 @@ button, .btn, [role="button"], .chip, .tile {
 input, textarea, select { font-size: 16px; font-family: inherit; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 [tabindex="-1"]:focus { outline: none; }
-.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.visually-hidden, .skip-link:not(:focus) { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip-link:focus {
+  position: fixed; z-index: 1000; top: calc(8px + var(--safe-t)); left: calc(8px + var(--safe-l));
+  padding: 10px 16px; background: var(--card); color: var(--ink);
+}
 
 #app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .topbar {
