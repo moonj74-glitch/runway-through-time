@@ -73,6 +73,15 @@ function reconcileDraft(s, owned, avatar) {
   s.undo = s.undo.map(clean);
 }
 
+function edit(s, fn, paint) {
+  const next = fn(s.look.map(e => ({ ...e })));
+  if (JSON.stringify(normalizeLook(next)) === JSON.stringify(normalizeLook(s.look))) return;
+  s.undo.push(s.look);
+  if (s.undo.length > 60) s.undo.shift();
+  s.look = next;
+  paint();
+}
+
 // The wardrobe: section tabs, era filters, colors for the piece that's on, and the pieces themselves.
 // Shared by Styling and the Design Studio. `change` records an undo step and repaints; `repaint` only repaints.
 function wardrobe(s, owned, avatar, homeTheme, change, repaint) {
@@ -146,7 +155,7 @@ function wardrobe(s, owned, avatar, homeTheme, change, repaint) {
         for (const cw of it.colorways) {
           const name = colorwayName(CONTENT, it, cw.id);
           const c = h('button', { type: 'button', class: 'cw', 'aria-pressed': String(cw.id === cur.cw), 'aria-label': name, title: name, id: `cw-${it.id}-${cw.id}` }, dots(colorsFor(it, cw.id)));
-          c.addEventListener('click', () => { swish(); change((look) => look.map((e) => (e.id === it.id ? { ...e, cw: cw.id } : e))); });
+          c.addEventListener('click', () => { if (cw.id === cur.cw) return; swish(); change((look) => look.map((e) => (e.id === it.id ? { ...e, cw: cw.id } : e))); });
           cwRow.append(c);
         }
         cwRow.append(h('span', { class: 'small', 'aria-live': 'polite' }, ` ${colorwayName(CONTENT, it, cur.cw)}`));
@@ -206,12 +215,7 @@ export function stylingScreen() {
   const timerEl = h('span', { class: 'timer', id: 'timer', role: 'timer', 'aria-live': 'off' });
   const alts = h('div', { id: 'alterations' });
 
-  const change = (fn) => {
-    s.undo.push(s.look.map((e) => ({ ...e })));
-    if (s.undo.length > 60) s.undo.shift();
-    s.look = fn(s.look.map((e) => ({ ...e })));
-    paint();
-  };
+  const change = fn => edit(s, fn, paint);
   const w = wardrobe(s, owned, avatar, brief.theme, change, () => paint());
 
   const paint = () => keepFocus(draw);
@@ -380,12 +384,7 @@ export function studioScreen() {
   const photoBtn = btn('Take a photo', photo, { class: 'btn big', id: 'studio-photo' });
   const miniPhoto = btn('Photo', photo, { class: 'btn', id: 'studio-photo-mini' });
   const mini = lookBar(preview, { id: 'look-bar', figureLabel: 'Back to the full view of your look', action: miniPhoto, status: true });
-  const change = (fn) => {
-    s.undo.push(s.look.map((e) => ({ ...e })));
-    if (s.undo.length > 60) s.undo.shift();
-    s.look = fn(s.look.map((e) => ({ ...e })));
-    paint();
-  };
+  const change = fn => edit(s, fn, paint);
   const w = wardrobe(s, owned, avatar, s.theme, change, () => paint());
   const undoBtn = btn('Undo', () => { if (!s.undo.length) return; s.look = s.undo.pop(); announce('Undone.'); paint(); }, { class: 'btn secondary small', id: 'undo' });
   const clearBtn = btn('Clear', () => change(() => []), { class: 'btn secondary small', id: 'clear' });
