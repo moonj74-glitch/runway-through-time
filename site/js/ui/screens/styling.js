@@ -65,6 +65,14 @@ export function lookStatus(look) {
 
 const bySlot = (look) => new Map(look.map((e) => [ITEMS_BY_ID[e.id].slot, e]));
 
+// A draft belongs to an admission, not to the historical attempt it came from.
+function reconcileDraft(s, owned, avatar) {
+  const allowed = new Set(owned);
+  const clean = look => look.filter(e => allowed.has(e.id) && headwearFits(e.id, avatar).ok);
+  s.look = clean(s.look);
+  s.undo = s.undo.map(clean);
+}
+
 // The wardrobe: section tabs, era filters, colors for the piece that's on, and the pieces themselves.
 // Shared by Styling and the Design Studio. `change` records an undo step and repaints; `repaint` only repaints.
 function wardrobe(s, owned, avatar, homeTheme, change, repaint) {
@@ -74,6 +82,7 @@ function wardrobe(s, owned, avatar, homeTheme, change, repaint) {
   const filters = h('div', { class: 'tabs filters', role: 'group', 'aria-label': 'Show pieces from' });
   s.tab = s.tab || 'dress';
   s.filter = s.filter || 'all';
+  reconcileDraft(s, owned, avatar);
   const toggleItem = (id) => change((look) => {
     const it = ITEMS_BY_ID[id];
     const cur = bySlot(look).get(it.slot);
