@@ -22,7 +22,7 @@ export function pinPrompt({ title, text }) {
       onClose: (v) => { if (v === null) resolve(null); },
     });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); d.box.querySelector('.actions .btn:last-child').click(); } });
-    setTimeout(() => input.focus(), 50);
+    input.focus();
   });
 }
 
@@ -128,7 +128,7 @@ async function newProfileDialog() {
       } },
     ],
   });
-  setTimeout(() => input.focus(), 50);
+  input.focus();
 }
 
 export async function runImport(text, { after } = {}) {
@@ -245,7 +245,7 @@ export function pasteCodeDialog(after) {
     body: h('div', {}, h('p', { class: 'small' }, 'Paste a Save Code (it starts with RTT1.) or the text of a backup file.'), ta),
     actions: [{ label: 'Cancel', value: null }, { label: 'Check and restore', kind: '', onClick: (close) => { const t = ta.value; close(); runImport(t, { after }); return true; } }],
   });
-  setTimeout(() => ta.focus(), 50);
+  ta.focus();
 }
 
 export function profilesScreen() {
