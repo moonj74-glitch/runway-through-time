@@ -318,7 +318,7 @@ export class Store {
       const written = this._replace(id, ready.text, undefined, pair);
       if (!written.ok) return written;
       this.lastSeq = ready.profile.saveSeq;
-      return { ok: true, profile: ready.profile };
+      return { ok: true, profile: ready.profile, versionClosed: ready.versionClosed };
     });
   }
 
@@ -341,7 +341,7 @@ export class Store {
       const written = this._replace(id, text, ready.backupRaw === null ? undefined : ready.backupRaw, pair);
       if (!written.ok) return written;
       if (this.openId === id) this.lastSeq = next.saveSeq;
-      return { ok: true, profile: next };
+      return { ok: true, profile: next, versionClosed: ready.versionClosed };
     });
   }
 

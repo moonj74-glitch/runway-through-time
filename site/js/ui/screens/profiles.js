@@ -1,6 +1,7 @@
 // Profiles: local nicknames only. Optional 4-digit PIN. Restores from a backup file or a Save Code.
 import { h, btn, openDialog, confirmDialog, toast } from '../dom.js';
-import { app, go, listProfiles, createProfile, openProfile, adoptProfile, applySettings, topbar, rerender } from '../app.js';
+import { app, go, listProfiles, createProfile, openProfile, adoptRestored, topbar, rerender } from '../app.js';
+import { closeStaleShows } from '../../core/game.js';
 import { NICKNAME_RE } from '../../save/validate.js';
 import { checkPin, authorizeReplacement } from '../../save/pin.js';
 import { importInWorker } from '../../save/importer.js';
@@ -94,8 +95,7 @@ async function damaged(p) {
       if (!o.ok) { toast('This profile is open in another tab.'); return; }
       const u = await app.store.useBackup(p.profileId, pin);
       if (!u.ok) { toast(u.reason === 'partial' ? 'Recovery could not finish and storage could not be rolled back. Keep your downloaded backup and reopen the game before trying again.' : 'The backup could not be restored. Your existing saves were kept.'); await app.store.close(); return; }
-      adoptProfile(u.profile);
-      applySettings(app.profile.settings);
+      adoptRestored(u.profile, u.versionClosed);
       toast('Switched to the backup save.');
       go('house');
     },
@@ -203,8 +203,9 @@ export async function runImport(text, { after } = {}) {
   if (!authorized.ok) { await release(); toast('That PIN didn\'t match. Nothing was changed.'); return; }
   if (app.memoryOnly) {
     if (app.memoryProfiles.get(s.profileId) !== destination) { toast('That profile changed. Please try again.'); return; }
-    app.memoryProfiles.set(s.profileId, authorized.profile);
-    if (wasOpen) { adoptProfile(authorized.profile); applySettings(app.profile.settings); }
+    const { profile, changed } = closeStaleShows(authorized.profile);
+    app.memoryProfiles.set(s.profileId, profile);
+    if (wasOpen) adoptRestored(profile, changed);
     toast('Restored for this session.');
     if (after) after(); else rerender();
     return;
@@ -218,7 +219,7 @@ export async function runImport(text, { after } = {}) {
     if (!wasOpen) await app.store.close();
     return;
   }
-  if (wasOpen) { adoptProfile(w.profile); applySettings(app.profile.settings); } else await app.store.close();
+  if (wasOpen) { adoptRestored(w.profile, w.versionClosed); } else await app.store.close();
   toast('Backup restored and saved.');
   if (after) after(); else rerender();
 }

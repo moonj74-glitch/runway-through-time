@@ -34,10 +34,20 @@ export function working() {
   return app.profile && app.pending?.profile.profileId === app.profile.profileId ? app.pending.profile : app.profile;
 }
 
-export function adoptProfile(profile) {
+export function adoptProfile(profile, versionClosed = false) {
   app.admission++;
   app.profile = profile;
   app.pending = null;
+  // Replacement is a new admission even if the profile ID has not changed.
+  app.session = app.studio = app.avatarDraft = null;
+  app.versionClosed = versionClosed;
+  app.busy = false;
+}
+
+export function adoptRestored(profile, versionClosed) {
+  adoptProfile(profile, versionClosed);
+  applySettings(profile.settings);
+  renderBanner();
 }
 
 export async function waitForSave() {
@@ -208,7 +218,6 @@ export async function closeProfile({ drop = false } = {}) {
     return false;
   }
   adoptProfile(null); // invalidate pending results before the first asynchronous boundary
-  app.session = null;
   applySettings(defaultSettings());
   renderBanner();
   if (!app.memoryOnly && app.store) await app.store.close();
