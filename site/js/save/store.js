@@ -11,6 +11,8 @@ export const keyMain = (id) => `${NS}:profile:${id}`;
 export const keyBackup = (id) => `${NS}:backup:${id}`;
 const keyLease = (id) => `${NS}:lease:${id}`;
 const LEASE_MS = 6000;
+// localStorage returns null for an absent key. An exception is NOT absence.
+const UNREADABLE = Symbol('unreadable');
 
 export function newId(prefix, bytes = 6) {
   const b = crypto.getRandomValues(new Uint8Array(bytes));
@@ -45,7 +47,12 @@ export class Store {
   }
 
   _get(key) {
-    try { return this.storage ? this.storage.getItem(key) : null; } catch { return null; }
+    try { return this.storage ? this.storage.getItem(key) : UNREADABLE; } catch { return UNREADABLE; }
+  }
+
+  _pair(id) {
+    const mainRaw = this._get(keyMain(id)), backupRaw = this._get(keyBackup(id));
+    return mainRaw === UNREADABLE || backupRaw === UNREADABLE ? null : { mainRaw, backupRaw };
   }
 
   async _parse(raw, id, options) {
@@ -56,7 +63,7 @@ export class Store {
 
   // A check that could not finish says nothing about the save: it is never called damaged.
   static unchecked(r) {
-    return !!r && !r.valid && (r.timeout || ['stale', 'timeout', 'worker', 'cancelled'].includes(r.reason));
+    return !!r && !r.valid && (r.timeout || ['blocked', 'stale', 'timeout', 'worker', 'cancelled'].includes(r.reason));
   }
 
   async listProfiles(options) {
@@ -66,7 +73,8 @@ export class Store {
     try { n = this.storage.length; } catch { return out; }
     const ids = new Set();
     for (let i = 0; i < n; i++) {
-      const k = this.storage.key(i);
+      let k;
+      try { k = this.storage.key(i); } catch { continue; }
       const m = k && k.match(/^rtt1:(profile|backup):(p-[a-z0-9]+)$/);
       if (m) ids.add(m[2]);
     }
@@ -82,10 +90,15 @@ export class Store {
   }
 
   async read(id, options) {
-    const mainRaw = this._get(keyMain(id)), backupRaw = this._get(keyBackup(id));
+    const pair = this._pair(id);
+    const unchecked = reason => ({ main: { valid:false,error:'Save changed. Try again.',reason }, backup:null });
+    if (!pair) return unchecked('blocked');
+    const { mainRaw, backupRaw } = pair;
     const main = await this._parse(mainRaw, id, options);
     const backup = await this._parse(backupRaw, id, options);
-    if (this._get(keyMain(id)) !== mainRaw || this._get(keyBackup(id)) !== backupRaw) return { main: { valid:false,error:'Save changed. Try again.',reason:'stale' }, backup:null };
+    const latest = this._pair(id);
+    if (!latest) return unchecked('blocked');
+    if (latest.mainRaw !== mainRaw || latest.backupRaw !== backupRaw) return unchecked('stale');
     return { main, backup };
   }
 
@@ -138,11 +151,14 @@ export class Store {
     const opened = await this.open(id);
     if (!opened.ok) return opened;
     if (options?.signal?.aborted) { await this.close(); return {ok:false,reason:'cancelled'}; }
-    const raw = this._get(keyMain(id)), loaded = await this._parse(raw, id, options);
+    const raw = this._get(keyMain(id));
+    if (raw === UNREADABLE) { await this.close(); return { ok: false, reason: 'blocked' }; }
+    const loaded = await this._parse(raw, id, options);
     if (!loaded?.valid) { await this.close(); return { ok: false, reason: loaded?.reason === 'cancelled' ? 'cancelled' : Store.unchecked(loaded) ? 'timeout' : 'damaged' }; }
     if (loaded.profile.pin && !(await checkPin(pin, loaded.profile.pin))) { await this.close(); return { ok: false, reason: 'pin' }; }
     if (options?.signal?.aborted) { await this.close(); return {ok:false,reason:'cancelled'}; }
-    if (this.stale || this._get(keyMain(id)) !== raw) { await this.close(); return { ok: false, reason: 'stale' }; }
+    const current = this._get(keyMain(id));
+    if (this.stale || current !== raw) { await this.close(); return { ok: false, reason: current === UNREADABLE ? 'blocked' : 'stale' }; }
     this.lastSeq = loaded.profile.saveSeq;
     return { ok: true, profile: loaded.profile };
   }
@@ -158,7 +174,9 @@ export class Store {
       opened = await this.open(id);
     }
     if (!opened.ok) return opened;
-    const raw = this._get(keyMain(id)), loaded = await this._parse(raw, id);
+    const raw = this._get(keyMain(id));
+    if (raw === UNREADABLE) { await this.close(); return { ok: false, reason: 'blocked' }; }
+    const loaded = await this._parse(raw, id);
     if (!loaded?.valid || loaded.profile.saveSeq !== profile.saveSeq || loaded.profile.writer !== profile.writer || this.stale || this._get(keyMain(id)) !== raw) {
       await this.close();
       return { ok: false, reason: 'stale' };
@@ -169,10 +187,12 @@ export class Store {
 
   // Compensating transaction for the two localStorage records. Report partial mutation
   // explicitly if the storage provider refuses rollback; never claim nothing changed then.
-  _replace(id, text, nextBackup) {
+  _replace(id, text, nextBackup, expected) {
     const keys = [keyMain(id), keyBackup(id)];
     let before;
     try { before = keys.map(k => this.storage.getItem(k)); } catch { return { ok: false, reason: 'blocked' }; }
+    // Compare the very bytes used for rollback, not a separate earlier read.
+    if (expected && (expected.mainRaw !== before[0] || expected.backupRaw !== before[1])) return { ok: false, reason: 'stale' };
     const desired = [text, nextBackup === undefined ? before[1] : nextBackup];
     const put = (key, value) => value === null ? this.storage.removeItem(key) : this.storage.setItem(key, value);
     const matches = values => { try { return keys.every((k,i) => this.storage.getItem(k) === values[i]); } catch { return false; } };
@@ -236,16 +256,16 @@ export class Store {
     const id = profile.profileId;
     if (!create && this.openId !== id) return { ok: false, reason: 'not-open' };
     return this._withWriteLock(id, async () => {
-      const mainRaw = this._get(keyMain(id)), backupRaw = this._get(keyBackup(id));
+      const pair = this._pair(id);
+      if (!pair) return { ok: false, reason: 'blocked' };
+      const { mainRaw, backupRaw } = pair;
       const ready = await prepareWriteInWorker({ profile, mainRaw, backupRaw, writer: this.sessionId, lastSeq: this.lastSeq, create });
       if (!ready.ok) { if (ready.reason === 'stale') this._markStale(); return ready; }
       if(!create && this.openId !== id) return {ok:false,reason:'not-open'};
-      if (this.stale || this._get(keyMain(id)) !== mainRaw || this._get(keyBackup(id)) !== backupRaw) {
-        this._markStale();
-        return { ok: false, reason: 'stale' };
-      }
+      if (this.stale) return { ok: false, reason: 'stale' };
       const next = ready.profile;
-      const written = this._replace(id, ready.text, ready.backupRaw === null ? undefined : ready.backupRaw);
+      const written = this._replace(id, ready.text, ready.backupRaw === null ? undefined : ready.backupRaw, pair);
+      if (written.reason === 'stale') this._markStale();
       if (!written.ok) return written;
       if (this.openId === id || create) this.lastSeq = next.saveSeq;
       return { ok: true, profile: next };
@@ -256,14 +276,18 @@ export class Store {
   async useBackup(id, pin = null) {
     if (this.openId !== id || this.stale) return { ok: false, reason: 'not-open' };
     return this._withWriteLock(id, async () => {
-      const mainRaw = this._get(keyMain(id)), backupRaw = this._get(keyBackup(id));
-      if ((await this._parse(mainRaw, id))?.valid) return { ok: false, reason: 'stale' };
+      const pair = this._pair(id);
+      if (!pair) return { ok: false, reason: 'blocked' };
+      const { mainRaw, backupRaw } = pair;
+      const main = await this._parse(mainRaw, id);
+      if (Store.unchecked(main)) return { ok: false, reason: 'blocked' };
+      if (main?.valid) return { ok: false, reason: 'stale' };
       const bak = await this._parse(backupRaw, id);
       if (!bak?.valid) return { ok: false, reason: 'no-backup' };
       const ready = await prepareRestoreInWorker({ snapshot: bak.profile, mainRaw, backupRaw, writer: this.sessionId, pin });
       if (!ready.ok) return ready;
-      if (this.stale || this._get(keyMain(id)) !== mainRaw || this._get(keyBackup(id)) !== backupRaw) return { ok: false, reason: 'stale' };
-      const written = this._replace(id, ready.text, undefined);
+      if (this.stale || this.openId !== id) return { ok: false, reason: 'stale' };
+      const written = this._replace(id, ready.text, undefined, pair);
       if (!written.ok) return written;
       this.lastSeq = ready.profile.saveSeq;
       return { ok: true, profile: ready.profile };
@@ -275,13 +299,15 @@ export class Store {
     if (!snapshot || !/^p-[a-z0-9]+$/.test(snapshot.profileId)) return { ok: false, reason: 'invalid' };
     const id = snapshot.profileId;
     return this._withWriteLock(id, async () => {
-      const mainRaw = this._get(keyMain(id)), backupRaw = this._get(keyBackup(id));
+      const pair = this._pair(id);
+      if (!pair) return { ok: false, reason: 'blocked' };
+      const { mainRaw, backupRaw } = pair;
       const ready = await prepareRestoreInWorker({ snapshot, mainRaw, backupRaw, writer: this.sessionId, pin }, { signal });
       if (!ready.ok) return ready;
       if (signal?.aborted) return { ok: false, reason: 'cancelled' };
-      if (this._get(keyMain(id)) !== mainRaw || this._get(keyBackup(id)) !== backupRaw || (this.openId === id && this.stale)) return { ok: false, reason: 'stale' };
+      if ((this.openId === id && this.stale)) return { ok: false, reason: 'stale' };
       const { text, profile: next } = ready;
-      const written = this._replace(id, text, ready.backupRaw === null ? undefined : ready.backupRaw);
+      const written = this._replace(id, text, ready.backupRaw === null ? undefined : ready.backupRaw, pair);
       if (!written.ok) return written;
       if (this.openId === id) this.lastSeq = next.saveSeq;
       return { ok: true, profile: next };

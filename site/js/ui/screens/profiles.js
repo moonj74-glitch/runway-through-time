@@ -153,6 +153,10 @@ export async function runImport(text, { after } = {}) {
     return;
   }
   const existing = (await listProfiles()).find((p) => p.profileId === s.profileId);
+  if (existing?.status === 'unchecked') {
+    toast('This save could not be checked just now. It was kept; please try again.');
+    return;
+  }
   const lines = [
     `Profile: ${s.nickname}`,
     `${s.shows} shows, ${s.attempts} walks, ${s.balance} thread, ${s.lookbook} Lookbook looks, ${s.owned} unlocked pieces, ${s.cards} cards.`,
@@ -167,6 +171,11 @@ export async function runImport(text, { after } = {}) {
   }
   const release = async () => { if (!app.memoryOnly && !wasOpen) await app.store.close(); };
   const stored = app.memoryOnly ? null : await app.store.read(s.profileId);
+  if (stored && (Store.unchecked(stored.main) || (!stored.main?.valid && Store.unchecked(stored.backup)))) {
+    await release();
+    toast('This save could not be checked just now. It was kept; please try again.');
+    return;
+  }
   const local = stored && (stored.main?.valid ? stored.main : stored.backup?.valid ? stored.backup : null);
   const destination = app.memoryOnly ? app.memoryProfiles.get(s.profileId) : (local ? local.profile : null);
   let pin = null;
