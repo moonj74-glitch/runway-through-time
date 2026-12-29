@@ -40,6 +40,10 @@ export function adoptProfile(profile) {
   app.pending = null;
 }
 
+export async function waitForSave() {
+  while (app.savingPromise) await app.savingPromise.catch(() => {});
+}
+
 export function applySettings(settings = (app.profile && app.profile.settings) || defaultSettings()) {
   const root = document.documentElement;
   root.dataset.text = settings.textSize;
@@ -196,8 +200,12 @@ export async function openProfile(id, { pin = null, signal } = {}) {
 export async function closeProfile({ drop = false } = {}) {
   if (app.savingPromise) {
     toast('Finishing your save…');
-    while (app.savingPromise) await app.savingPromise.catch(() => {});
-    if (!drop && !app.stale && app.pending && working() === app.pending.profile) return false;
+    await waitForSave();
+  }
+  if (!drop && app.pending && working() === app.pending.profile) {
+    renderBanner();
+    document.querySelectorAll('#banner-slot [role=alert] button')[0]?.focus();
+    return false;
   }
   adoptProfile(null); // invalidate pending results before the first asynchronous boundary
   app.session = null;

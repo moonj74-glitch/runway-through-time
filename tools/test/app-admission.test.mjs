@@ -28,7 +28,15 @@ test('switching profile waits for the save being written, and a failed one keeps
     finish(outcome==='ok'?{ok:true,profile:next}:{ok:false,reason:outcome});
     assert.equal((await save).ok,outcome==='ok');assert.equal(await closing,outcome==='ok');
     if(outcome==='ok'){assert.equal(app.profile,null);assert.equal(closed,1);renderBanner();assert.equal(banner.children.length,0);}
-    else {assert.equal(working(),next);assert.equal(banner.children.length,1);assert.equal(closed,0);assert.equal(await closeProfile(),true,'a second Switch profile leaves');assert.equal(app.profile,null);}
+    else {
+      assert.equal(working(),next);assert.equal(banner.children.length,1);assert.equal(closed,0);
+      assert.equal(await closeProfile(),false,'another switch cannot discard a settled failure');
+      assert.equal(working(),next);assert.equal(closed,0);
+      app.store.write=async profile=>({ok:true,profile});
+      assert.ok((await commit(working())).ok);
+      assert.equal(await closeProfile(),true);
+      assert.equal(app.profile,null);assert.equal(closed,1);
+    }
   }
 });
 
