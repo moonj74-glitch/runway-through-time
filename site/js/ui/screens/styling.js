@@ -92,6 +92,18 @@ function wardrobe(s, owned, avatar, homeTheme, change, repaint) {
   s.tab = s.tab || 'dress';
   s.filter = s.filter || 'all';
   reconcileDraft(s, owned, avatar);
+  tabs.addEventListener('keydown', event => {
+    const list = [...tabs.children];
+    const i = list.indexOf(event.target);
+    if (i < 0) return;
+    const next = { ArrowLeft: (i + list.length - 1) % list.length,
+      ArrowRight: (i + 1) % list.length, Home: 0, End: list.length - 1 }[event.key];
+    if (!Number.isInteger(next)) return;
+    event.preventDefault();
+    const id = list[next].id;
+    list[next].click();
+    document.getElementById(id)?.focus();
+  });
   const toggleItem = (id) => change((look) => {
     const it = ITEMS_BY_ID[id];
     const cur = bySlot(look).get(it.slot);
@@ -108,9 +120,11 @@ function wardrobe(s, owned, avatar, homeTheme, change, repaint) {
     const equipped = bySlot(s.look);
     // tabs
     tabs.replaceChildren();
+    items.setAttribute('aria-labelledby', `tab-${s.tab}`);
     for (const slot of SLOT_ORDER) {
       if (!owned.some((id) => ITEMS_BY_ID[id].slot === slot)) continue;
       const t = h('button', { type: 'button', class: `chip${equipped.has(slot) ? ' has' : ''}`, role: 'tab', 'aria-selected': String(s.tab === slot), id: `tab-${slot}` }, SLOT_LABELS[slot]);
+      t.setAttribute('aria-controls', 'items');
       t.addEventListener('click', () => { s.tab = slot; repaint(); });
       tabs.append(t);
     }
