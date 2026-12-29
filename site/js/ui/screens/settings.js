@@ -23,7 +23,8 @@ function slider(label, key, min, max) {
   const input = h('input', { type: 'range', min: String(min), max: String(max), step: '1', value: String(s[key]), id: `set-${key}` });
   input.addEventListener('input', () => { out.textContent = input.value; });
   input.addEventListener('change', () => updateSettings((st) => { st[key] = Number(input.value); }));
-  return h('label', { class: 'field' }, h('span', {}, label, ': ', out), input);
+  return h('div', { class: 'field' },
+    h('span', {}, h('label', { for: input.id }, label), ': ', out), input);
 }
 
 function choice(label, key, options) {
