@@ -14,6 +14,8 @@ const RIVAL_HEADWEAR_SET = new Set(RIVAL_HEADWEAR);
 // 2: look entries may carry `alt` (cosmetic alterations; never scored). Version 1 saves still load.
 export const FORMAT_VERSION = 2;
 export const LOOKBOOK_SIZE = 10;
+// Keep gameplay and the portable save schema on the same history limits.
+export const HISTORY_LIMITS = Object.freeze({ shows: 400, attempts: 100 });
 const STARTER_SET = new Set(STARTER);
 
 export function clone(x) {
@@ -133,7 +135,7 @@ export function surpriseRecord(profile, show) {
 // ---------- Shows ----------
 
 export function canStartShow(profile) {
-  return !profile.readOnly;
+  return !profile.readOnly && profile.shows.length < HISTORY_LIMITS.shows;
 }
 
 export function rivalCast(showId) {
@@ -142,6 +144,7 @@ export function rivalCast(showId) {
 
 // Creates a show: freezes the brief, versions, unlocked snapshot, seeds and rival looks.
 export function createShow(profile, briefId, showId, headwearForRivals = RIVAL_HEADWEAR_SET) {
+  if (!canStartShow(profile)) return { ok: false, reason: 'capacity' };
   const brief = BRIEFS[briefId];
   if (!brief) throw new Error(`unknown brief ${briefId}`);
   const unlocked = ownedItems(profile);
@@ -213,6 +216,7 @@ export function closeShow(profile, showId, reason) {
 
 // Adds a new show, closing any open one first (a new brief closes the previous show).
 export function startShow(profile, show) {
+  if (!canStartShow(profile)) throw new RangeError('capacity');
   const p = clone(profile);
   for (const s of p.shows) if (s.status === 'open') { s.status = 'closed'; s.closedReason = 'new-show'; }
   p.shows.push(show);
@@ -253,6 +257,7 @@ export function commitAttempt(profile, showId, look) {
   const key = lookKey(norm);
   const dup = show0.attempts.find((a) => lookKey(a.look) === key);
   if (dup) return { ok: true, duplicate: true, profile, attempt: dup, events: { paid: 0, surprise: null, card: null } };
+  if (show0.attempts.length >= HISTORY_LIMITS.attempts) return { ok: false, reason: 'capacity' };
   for (const e of norm) {
     if (!show0.unlocked.includes(e.id)) return { ok: false, reason: 'item-not-unlocked', detail: e.id };
   }

@@ -9,7 +9,7 @@ import { STARTER } from '../content/index.js';
 import { PERSONAS } from '../content/cast.js';
 import { fnv1a32, hex32 } from '../core/hash.js';
 import { parsePinRecord } from './pin.js';
-import { credits, showLifecycleValid } from '../core/game.js';
+import { credits, showLifecycleValid, HISTORY_LIMITS } from '../core/game.js';
 import { canonicalAlt } from '../content/alterations.js';
 
 export const MAX_TEXT_BYTES = 1_500_000;
@@ -17,7 +17,7 @@ export const MAX_TEXT_BYTES = 1_500_000;
 // always makes a backup that can come back. The save inside is still held to the limit above.
 export const MAX_IMPORT_BYTES = 3 * MAX_TEXT_BYTES;
 export const MAX_DEPTH = 12;
-const LIMITS = { shows: 400, attempts: 100, purchases: 40, lookbook: LOOKBOOK_SIZE, look: 20 };
+const LIMITS = { ...HISTORY_LIMITS, purchases: 40, lookbook: LOOKBOOK_SIZE, look: 20 };
 const UNSAFE = new Set(['__proto__', 'constructor', 'prototype']);
 const KNOWN_SCORERS = new Set([SCORER_VERSION]);
 const KNOWN_CONTENT = new Set(Object.keys(CONTENT_BY_VERSION));
