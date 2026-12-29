@@ -46,3 +46,34 @@ test('a change followed by leaving at once is kept', { timeout: 180000 }, async 
     }
   } finally { await browser.close(); await server.close(); }
 });
+
+test('leaving never writes over newer progress or stores something broken', { timeout: 120000 }, async () => {
+  const server = await startServer(), url = `http://127.0.0.1:${server.port}/`;
+  const browser = await chromium.launch();
+  try {
+    for (const how of ['newer', 'damaged', 'gone', 'invalid']) {
+      const { context, page } = await openPage(browser, url);
+      await newProfile(page);
+      await page.click('#nav-settings');
+      await page.waitForSelector('#set-music');
+      const r = await page.evaluate(async (how) => {
+        const key = Object.keys(localStorage).find((x) => /^rtt1:profile:/.test(x));
+        const real = window.Worker; window.Worker = function (...a) { const w = new real(...a); w.postMessage = () => {}; return w; }; // no answer from the helper
+        const e = document.querySelector('#set-music');
+        if (how === 'invalid') { e.max = '9999'; }
+        e.value = how === 'invalid' ? '9999' : '3';
+        e.dispatchEvent(new Event('change', { bubbles: true }));
+        for (let k = 0; k < 20; k++) await null;
+        const p = JSON.parse(localStorage.getItem(key));
+        if (how === 'newer') { p.saveSeq += 5; p.nickname = 'Newer'; p.writer = 't-otherwindow'; localStorage.setItem(key, JSON.stringify(p)); }
+        if (how === 'damaged') localStorage.setItem(key, '{"half":');
+        if (how === 'gone') localStorage.removeItem(key);
+        const before = JSON.stringify(Object.entries(localStorage).sort());
+        window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
+        return { before, after: JSON.stringify(Object.entries(localStorage).sort()) };
+      }, how);
+      assert.equal(r.after, r.before, how);
+      await context.close();
+    }
+  } finally { await browser.close(); await server.close(); }
+});
