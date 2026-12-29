@@ -4,6 +4,7 @@
 // missing, a localStorage lease with a heartbeat, which is best-effort), plus saveSeq checks before every
 // write and the storage event, which marks other tabs stale immediately. There is never any merging.
 import { prepareRestoreInWorker, prepareWriteInWorker, validateRawInWorker } from './importer.js';
+import { prepareWrite } from './restore.js';
 import { checkPin } from './pin.js';
 
 export const NS = 'rtt1';
@@ -30,6 +31,7 @@ export class Store {
     this.stale = false;
     this._release = null;
     this._heartbeat = null;
+    this._job = null; // the snapshot being written now, for finishNow()
     if (typeof window !== 'undefined') window.addEventListener('storage', (e) => this._onStorage(e));
   }
 
@@ -283,11 +285,14 @@ export class Store {
     if (!this.storage) return { ok: false, reason: 'blocked' };
     const id = profile.profileId;
     if (!create && this.openId !== id) return { ok: false, reason: 'not-open' };
-    return this._withWriteLock(id, async () => {
+    const job = this._job = { profile, create, done: null };
+    try { return await this._withWriteLock(id, async () => {
+      if (job.done) return job.done;
       const pair = this._pair(id);
       if (!pair) return { ok: false, reason: 'blocked' };
       const { mainRaw, backupRaw } = pair;
       const ready = await prepareWriteInWorker({ profile, mainRaw, backupRaw, writer: this.sessionId, lastSeq: this.lastSeq, create });
+      if (job.done) return job.done; // the page was left meanwhile, and finishNow() has written this snapshot
       if (!ready.ok) { if (ready.reason === 'stale') this._markStale(); return ready; }
       if(!create && this.openId !== id) return {ok:false,reason:'not-open'};
       if (this.stale) return { ok: false, reason: 'stale' };
@@ -297,7 +302,24 @@ export class Store {
       if (!written.ok) return written;
       if (this.openId === id || create) this.lastSeq = next.saveSeq;
       return { ok: true, profile: next };
-    });
+    }); } finally { if (this._job === job) this._job = null; }
+  }
+
+  // The page is being left, or a phone puts it to sleep: the checking worker may never answer. A write that is
+  // under way is then finished here and now, by the same checks, the same rollback and against the same records.
+  finishNow() {
+    const job = this._job;
+    if (!job || job.done || this.stale || !this.storage) return false;
+    const id = job.profile.profileId;
+    if (!job.create && this.openId !== id) return false;
+    const pair = this._pair(id);
+    if (!pair) return false;
+    const ready = prepareWrite({ profile: job.profile, ...pair, writer: this.sessionId, lastSeq: this.lastSeq, create: job.create });
+    if (!ready.ok) return false;
+    if (!this._replace(id, ready.text, ready.backupRaw === null ? undefined : ready.backupRaw, pair).ok) return false;
+    if (this.openId === id || job.create) this.lastSeq = ready.profile.saveSeq;
+    job.done = { ok: true, profile: ready.profile };
+    return true;
   }
 
   // Replaces a damaged main save with the whole backup snapshot (never a partial merge).

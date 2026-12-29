@@ -1,4 +1,4 @@
-// Worker-only: authenticate local identity, then validate and serialize the finalized save once.
+// Used in the worker (and prepareWrite also in the page, only when it is being left: store.js finishNow): authenticate local identity, then validate and serialize the finalized save once.
 import { validateProfile, MAX_TEXT_BYTES, safeParse } from './validate.js';
 import { authorizeReplacement } from './pin.js';
 import { FORMAT_VERSION, closeStaleShows } from '../core/game.js';

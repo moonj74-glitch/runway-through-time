@@ -1,5 +1,11 @@
 # Change notes
 
+## v0.3.6 (December 29, 2026, branch `claude/20261229-save-on-leave`; not merged, not a release)
+
+Claude, Opus 5.6 (claude-opus-5-6). No save-format, scorer or content-version change.
+
+- **Saves.** Every save is checked in a worker, which takes 20 to 30 thousandths of a second. Leaving the page in that moment lost the last change (found on Windows in 0.3.5: 0 of 18 kept). When the page is left, closed or hidden, a save under way is now finished at once in the page itself, with the same checks, the same backup and the same undo if storage refuses. The worker's late answer then changes nothing. Test: `tools/e2e/leaving.test.mjs`.
+
 ## v0.3.5 (December 28, 2026, branch `claude/20261228-px16-joined`; not merged, not a release)
 
 - Perplexity's 23 repairs of job 16 are joined: saves (unreadable is not the same as missing, two windows, a full device, restores and imports that arrive late), drafts kept on Back, the timer while saving, and the keyboard and screen-reader paths.

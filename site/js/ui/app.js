@@ -334,7 +334,9 @@ export async function boot(screens) {
   document.addEventListener('pointerdown', unlock, { capture: true });
   document.addEventListener('keydown', unlock, { capture: true });
   requestPersistence().then((r) => { app.persist = r; });
-  window.addEventListener('pagehide', () => { if (app.store) app.store.close(); });
+  window.addEventListener('pagehide', () => { if (app.store) { app.store.finishNow(); app.store.close(); } });
+  // A phone may put a hidden page to sleep without another word.
+  document.addEventListener('visibilitychange', () => { if (document.hidden && app.store) app.store.finishNow(); });
   // Safari and Firefox can bring a page back exactly as it was. Its profile was given up above, so take it again.
   window.addEventListener('pageshow', async (e) => {
     if (!e.persisted || app.memoryOnly || !app.profile || app.stale) return;
