@@ -1,5 +1,10 @@
 # Change notes
 
+## v0.3.5 (December 28, 2026, branch `claude/20261228-px16-joined`; not merged, not a release)
+
+- Perplexity's 23 repairs of job 16 are joined: saves (unreadable is not the same as missing, two windows, a full device, restores and imports that arrive late), drafts kept on Back, the timer while saving, and the keyboard and screen-reader paths.
+- One museum number corrected: Peggy Hoyt's evening dress of 1928 is Met 2009.300.1315 (read on the museum's own page).
+
 ## v0.3.4 (December 26, 2026, branch `claude/20261226-runway-facts`; not merged, not a release)
 
 One wording, from the fact check of December 26 (Claude, Opus 5.6, claude-opus-5-6). The New York brief said that nobody has found the glove rules of 1953 to 1958 written down. They were: Emily Post and Amy Vanderbilt printed them. The brief now says that this game has not checked them, which is why it does not grade gloves. The save format and the grading have not changed.

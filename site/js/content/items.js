@@ -33,7 +33,7 @@ const ITEMS = [
     visiblePattern: 'motif', technique: 'beaded', textile: 'silk', statement: true,
     tags: ['beaded-dress', 'body-garment'], occasions: ['portrait', 'evening'],
     uses: [use('harlem', 1924, 1924, 'worn', 'DOCUMENTED', 'Harlem S1 (NGA 2000.83.1: ankle-length, sleeveless, geometric and scrolling beadwork)')],
-    cloth: null, origin: 'United States', provenance: 'Described in NGA 2000.83.1; cut after Peggy Hoyt, New York, 1928 (Met 2009.300.1279)',
+    cloth: null, origin: 'United States', provenance: 'Described in NGA 2000.83.1; cut after Peggy Hoyt, New York, 1928 (Met 2009.300.1315)',
     credit: 'after the 1924 Van Der Zee portrait, NGA 2000.83.1',
     info: 'An ankle-length sleeveless dress with geometric beadwork, like the one in a 1924 Harlem studio portrait. ' + INTERP_NOTE,
     art: { g: 'dress', neck: 'vee', sleeve: 'none', waist: 'dropped', skirt: 'tube', length: 'ankle', texture: 'beads-geo' },
