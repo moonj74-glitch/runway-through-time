@@ -55,6 +55,16 @@ export class Store {
     return mainRaw === UNREADABLE || backupRaw === UNREADABLE ? null : { mainRaw, backupRaw };
   }
 
+  // Keep the confirmation bound to both exact records, including absence.
+  // Do not hold the profile lock while waiting for a human decision.
+  watchDestination(id) {
+    const seen = this._pair(id);
+    return () => {
+      const now = this._pair(id);
+      return !!seen && !!now && seen.mainRaw === now.mainRaw && seen.backupRaw === now.backupRaw;
+    };
+  }
+
   async _parse(raw, id, options) {
     if (raw == null) return null;
     const v = await validateRawInWorker(raw, id, options);
@@ -304,17 +314,20 @@ export class Store {
   }
 
   // Final authentication, semantic validation and serialization stay in a bounded worker.
-  async restore(snapshot, { pin = null, signal } = {}) {
+  async restore(snapshot, { pin = null, signal, stillCurrent } = {}) {
     if (!snapshot || !/^p-[a-z0-9]+$/.test(snapshot.profileId)) return { ok: false, reason: 'invalid' };
     const id = snapshot.profileId;
+    const owner = this.openId;
+    if (owner && owner !== id) return { ok: false, reason: 'not-open' };
     return this._withWriteLock(id, async () => {
       const pair = this._pair(id);
       if (!pair) return { ok: false, reason: 'blocked' };
       const { mainRaw, backupRaw } = pair;
+      if (stillCurrent && !stillCurrent()) return { ok: false, reason: 'stale' };
       const ready = await prepareRestoreInWorker({ snapshot, mainRaw, backupRaw, writer: this.sessionId, pin }, { signal });
       if (!ready.ok) return ready;
       if (signal?.aborted) return { ok: false, reason: 'cancelled' };
-      if ((this.openId === id && this.stale)) return { ok: false, reason: 'stale' };
+      if (this.openId !== owner || (this.openId === id && this.stale)) return { ok: false, reason: 'stale' };
       const { text, profile: next } = ready;
       const written = this._replace(id, text, ready.backupRaw === null ? undefined : ready.backupRaw, pair);
       if (!written.ok) return written;

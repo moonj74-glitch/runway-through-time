@@ -152,6 +152,10 @@ export async function runImport(text, { after } = {}) {
       actions: [{ label: 'OK', kind: '' }] });
     return;
   }
+  const prior = app.memoryOnly ? app.memoryProfiles.get(s.profileId) : null;
+  const stillCurrent = app.memoryOnly
+    ? () => app.memoryProfiles.get(s.profileId) === prior
+    : app.store.watchDestination(s.profileId);
   const existing = (await listProfiles()).find((p) => p.profileId === s.profileId);
   if (existing?.status === 'unchecked') {
     toast('This save could not be checked just now. It was kept; please try again.');
@@ -170,6 +174,7 @@ export async function runImport(text, { after } = {}) {
     if (!o.ok) { toast('That profile is open in another tab. Nothing was changed.'); return; }
   }
   const release = async () => { if (!app.memoryOnly && !wasOpen) await app.store.close(); };
+  if (!stillCurrent()) { await release(); toast('That profile changed. Please try again.'); return; }
   const stored = app.memoryOnly ? null : await app.store.read(s.profileId);
   if (stored && (Store.unchecked(stored.main) || (!stored.main?.valid && Store.unchecked(stored.backup)))) {
     await release();
@@ -195,7 +200,7 @@ export async function runImport(text, { after } = {}) {
   }
   const controller = new AbortController();
   const finalCheck = openDialog({ title: 'Preparing restore', body: h('p', {}, 'Checking the final save. Nothing is replaced until this finishes.'), actions: [{ label: 'Cancel', value: 'cancel' }], onClose: (v) => { if (v !== 'done') controller.abort(); } });
-  const w = await app.store.restore(authorized.profile, { pin, signal: controller.signal });
+  const w = await app.store.restore(authorized.profile, { pin, signal: controller.signal, stillCurrent });
   finalCheck.close('done');
   if (!w.ok) {
     toast(w.reason === 'partial' ? 'Storage failed and recovery could not be verified. Keep your downloaded backup, close this game, and reopen it to inspect the saved profile.' : w.reason === 'pin' ? 'The destination PIN changed or did not match. Nothing was changed.' : w.reason === 'quota' ? 'This device\'s storage is full. Nothing was changed.' : 'The restore could not be completed. Nothing was changed.');
